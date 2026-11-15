@@ -31,7 +31,8 @@ def registry(tmp_path):
         (directory / ".venv").symlink_to(project_root() / "mcp_server/.venv", target_is_directory=True)
         value["runtimes"][runtime_id] = {"kind": "mcp", "directory": f"tools/{runtime_id}", "module": "fake_backend"}
         value["tools"].append({"tool_id": runtime_id + "_probe", "method_id": runtime_id,
-                              "runtime_id": runtime_id, "category": "analysis"})
+                              "runtime_id": runtime_id, "category": "analysis",
+                              "physical_types": ["optical_rgb"]})
     return value
 
 
