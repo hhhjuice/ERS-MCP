@@ -1,0 +1,10 @@
+{
+  "components": [
+    {
+      "role": "checkpoint-nometa",
+      "file": "fmow_cnn_no_metadata.model",
+      "sha256": "f84413ce4324a68d088b08f00796257005b55026d88713f63235bcd9d851b2ab",
+      "size_bytes": 212708016
+    }
+  ]
+}

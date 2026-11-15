@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "global-element-list 3.1.0",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "const": "schemas/global-element-list.schema.json"
+    },
+    "schema_version": {
+      "const": "3.1.0"
+    },
+    "catalog_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "elements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "element_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "name": {
+            "$ref": "benchmark-common.schema.json#/$defs/text"
+          },
+          "semantic_kind": {
+            "enum": [
+              "object",
+              "part",
+              "region",
+              "category"
+            ]
+          },
+          "parent_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "definition": {
+            "$ref": "benchmark-common.schema.json#/$defs/text"
+          },
+          "boundary_policy": {
+            "$ref": "benchmark-common.schema.json#/$defs/text"
+          },
+          "identity_policy": {
+            "$ref": "benchmark-common.schema.json#/$defs/text"
+          },
+          "observability_limits": {
+            "$ref": "benchmark-common.schema.json#/$defs/text_list"
+          }
+        },
+        "required": [
+          "element_id",
+          "name",
+          "semantic_kind",
+          "definition",
+          "boundary_policy",
+          "identity_policy",
+          "observability_limits"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "$schema",
+    "schema_version",
+    "catalog_version",
+    "elements"
+  ],
+  "additionalProperties": false
+}

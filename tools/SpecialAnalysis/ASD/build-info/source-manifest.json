@@ -1,0 +1,105 @@
+{
+  "repository": "https://github.com/Jingtao-Li-CVer/ASD",
+  "commit": "f714f83381364ffe11aae390eb56c1de1fb47a5c",
+  "sources": [
+    {
+      "upstream_path": "models/asd_encoder.py",
+      "upstream_sha256": "065869caf20eb15ec4ea8b5c1d0a345dc97d51ea82bb97c3d56b8cbbcc193fea",
+      "deployed_path": "asd_tool/vendor/encoder.py",
+      "deployed_sha256": "93069e1b26206824acba9e83582e8bc01c13297ebad8f8df5a3efc044bf9a04e"
+    },
+    {
+      "upstream_path": "utils/FDFE.py",
+      "upstream_sha256": "95a522c9ea88c497904279819dc81f0b3604d5aa1728119b32132cac9c250bef",
+      "deployed_path": "asd_tool/vendor/pooling.py",
+      "deployed_sha256": "9ed5647164bd3f2ab243d960ea7d3b1f7fbae06149043e77e48f1d6258413248"
+    },
+    {
+      "upstream_path": "criterions/density.py",
+      "upstream_sha256": "ec6e203d42d2d3a53ab07553af9cca8cc5e7125019aa74de09e88e578cb79f10",
+      "deployed_path": "asd_tool/vendor/density.py",
+      "deployed_sha256": "9a27c418ff535cc607741ae4176e9bd90ad45b99753182ca9eb7f8b62199d512"
+    }
+  ],
+  "inference_only": true,
+  "alterations": [
+    "package-relative imports; remove unused dependencies",
+    "omit unused multiConv pooling class",
+    "omit background fitting and alternative density estimators"
+  ],
+  "retained_numerics": [
+    "network forward and interpolation",
+    "pooling forward",
+    "Gaussian distance residual precision and einsum"
+  ],
+  "runtime_files": [
+    {
+      "path": "asd_tool/runtime.py",
+      "sha256": "2436c7dc1e38b58b11309e5d163ac76fcfd2183787007c084372ca556d1f0327",
+      "size_bytes": 6436
+    },
+    {
+      "path": "asd_tool/images.py",
+      "sha256": "bb2ef51247d44e6d2dc8e4e8e91a095dc7867a312c18809ce39e2357df5a0b73",
+      "size_bytes": 10406
+    },
+    {
+      "path": "asd_tool/vendor/encoder.py",
+      "sha256": "93069e1b26206824acba9e83582e8bc01c13297ebad8f8df5a3efc044bf9a04e",
+      "size_bytes": 5825
+    },
+    {
+      "path": "asd_tool/vendor/pooling.py",
+      "sha256": "9ed5647164bd3f2ab243d960ea7d3b1f7fbae06149043e77e48f1d6258413248",
+      "size_bytes": 2852
+    },
+    {
+      "path": "asd_tool/vendor/density.py",
+      "sha256": "9a27c418ff535cc607741ae4176e9bd90ad45b99753182ca9eb7f8b62199d512",
+      "size_bytes": 1685
+    },
+    {
+      "path": "asd_tool/vendor/__init__.py",
+      "sha256": "05c631e02fbed95067152f4bd6ac1f005999c05500b1a7a677dbd4525cb89903",
+      "size_bytes": 74
+    },
+    {
+      "path": "pyproject.toml",
+      "sha256": "fc870bd4fa6b9331a6154e6271575fc4af447dd70d25c65e5f3689be3f86d9cf",
+      "size_bytes": 915
+    },
+    {
+      "path": "uv.lock",
+      "sha256": "9b4fcd40925fafd2f76aa5eea3b56d3bbb0ef32086a80eb95a88e510a272521b",
+      "size_bytes": 62445
+    },
+    {
+      "path": "weights/manifest.json",
+      "sha256": "7e48725a9cde0f185d720e3007c4151a85203db8559cdf5246f42919ced09e8f",
+      "size_bytes": 925
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "8570d8e09bef796750bf5929818f39f4549fbbeb19bc7eb52d5748cab9f2cd51",
+      "size_bytes": 1075
+    },
+    {
+      "path": "NOTICE",
+      "sha256": "38c542f69bc6b22c1a27eb72084c79034ab9a2bd53518843550f65cf1a40ba67",
+      "size_bytes": 1136
+    }
+  ],
+  "extraction_patch": {
+    "path": "build-info/upstream-extraction.patch",
+    "sha256": "0e6f91099fb54d4e2b3d1cc5ba235753e244ef05e4380929d57bbb38b96398dc",
+    "format": "git unified diff with source-to-deployment renames and explicit missing-final-newline markers",
+    "apply_from": "Root of an independent upstream source copy at the recorded commit",
+    "validation": {
+      "git_apply_numstat": true,
+      "git_apply_check": true,
+      "forward_matches_all_deployed_sha256": true,
+      "reverse_restores_all_upstream_sha256": true,
+      "verified_source_files": 3
+    }
+  }
+}

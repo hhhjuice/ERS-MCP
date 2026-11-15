@@ -1,0 +1,356 @@
+{
+  "type": "object",
+  "$defs": {
+    "Feature": {
+      "additionalProperties": false,
+      "properties": {
+        "feature_id": {
+          "minLength": 1,
+          "title": "Feature Id",
+          "type": "string"
+        },
+        "geometry": {
+          "$ref": "#/$defs/Geometry"
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "feature_id",
+        "geometry"
+      ],
+      "title": "Feature",
+      "type": "object"
+    },
+    "Frame": {
+      "additionalProperties": false,
+      "properties": {
+        "reference_path": {
+          "title": "Reference Path",
+          "type": "string"
+        },
+        "space": {
+          "default": "pixel",
+          "enum": [
+            "pixel",
+            "map"
+          ],
+          "title": "Space",
+          "type": "string"
+        },
+        "crs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Crs"
+        },
+        "convention": {
+          "default": "continuous_pixel_xy_top_left_corner",
+          "enum": [
+            "continuous_pixel_xy_top_left_corner",
+            "map_xy"
+          ],
+          "title": "Convention",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference_path"
+      ],
+      "title": "Frame",
+      "type": "object"
+    },
+    "Geometry": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "Point",
+            "MultiPoint",
+            "LineString",
+            "MultiLineString",
+            "Polygon",
+            "MultiPolygon",
+            "GeometryCollection"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "coordinates": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "items": {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "items": {
+                "items": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Coordinates"
+        },
+        "geometries": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Geometry"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Geometries"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Geometry",
+      "type": "object"
+    },
+    "GeometryLayer": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "frame": {
+          "$ref": "#/$defs/Frame"
+        },
+        "features": {
+          "items": {
+            "$ref": "#/$defs/Feature"
+          },
+          "title": "Features",
+          "type": "array"
+        }
+      },
+      "required": [
+        "frame",
+        "features"
+      ],
+      "title": "GeometryLayer",
+      "type": "object"
+    },
+    "InlineGeometrySource": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "inline",
+          "default": "inline",
+          "title": "Kind",
+          "type": "string"
+        },
+        "layer": {
+          "$ref": "#/$defs/GeometryLayer"
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "title": "InlineGeometrySource",
+      "type": "object"
+    },
+    "LayerGeometrySource": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "layer",
+          "default": "layer",
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "LayerGeometrySource",
+      "type": "object"
+    },
+    "ResultGeometrySource": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "result",
+          "default": "result",
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "ids": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ids"
+        },
+        "image_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image Path"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "ResultGeometrySource",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "source": {
+      "discriminator": {
+        "mapping": {
+          "inline": "#/$defs/InlineGeometrySource",
+          "layer": "#/$defs/LayerGeometrySource",
+          "result": "#/$defs/ResultGeometrySource"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/InlineGeometrySource"
+        },
+        {
+          "$ref": "#/$defs/LayerGeometrySource"
+        },
+        {
+          "$ref": "#/$defs/ResultGeometrySource"
+        }
+      ],
+      "title": "Source"
+    },
+    "target_frame": {
+      "$ref": "#/$defs/Frame"
+    },
+    "transforms": {
+      "description": "Affine [a,b,c,d,e,f] matrices, applied in list order: x'=a*x+b*y+c; y'=d*x+e*y+f. Empty requests a trustworthy frame-derived mapping.",
+      "items": {
+        "maxItems": 6,
+        "minItems": 6,
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "type": "array"
+      },
+      "maxItems": 64,
+      "title": "Transforms",
+      "type": "array"
+    },
+    "inverse": {
+      "default": false,
+      "description": "Invert the complete composed mapping; source and target frame declarations must describe the actual input and output.",
+      "title": "Inverse",
+      "type": "boolean"
+    },
+    "source_coordinates": {
+      "default": "pixel_edge",
+      "enum": [
+        "pixel_edge",
+        "pixel_index_center"
+      ],
+      "title": "Source Coordinates",
+      "type": "string"
+    }
+  },
+  "required": [
+    "source",
+    "target_frame"
+  ],
+  "title": "TransformRequest"
+}

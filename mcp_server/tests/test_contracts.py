@@ -1,0 +1,130 @@
+import json
+from pathlib import Path
+import threading
+
+import pytest
+from pydantic import ValidationError
+from rs_tool_contracts.catalog import Registry
+from rs_tool_contracts.models import AssetInput, ModelListRequest, OrientedDetectionRequest, ShipClassificationRequest
+from rs_tool_contracts.paths import AssetPaths, project_root
+from rs_tool_contracts.execution import RunFiles, ToolFailure
+
+
+@pytest.mark.parametrize("path", ["/tmp/a.png", "data/../escape", "data/a/../../escape", "~/a", "C:\\image.png", "data//a", "unknown/image.png"])
+def test_asset_rejects_nonportable_paths(path):
+    with pytest.raises(ValidationError):
+        AssetInput(path=path)
+
+
+@pytest.mark.parametrize("settings,overrides,data,outputs", [
+    (None, {}, "RS-Dataset/data", "RS-Dataset/outputs"),
+    ('[paths]\n', {}, "RS-Dataset/data", "RS-Dataset/outputs"),
+    (None, {"RS_BENCHMARK_DATA_ROOT": "inputs"}, "inputs", "inputs/tool-results"),
+    (None, {"RS_BENCHMARK_OUTPUT_ROOT": "results"}, "RS-Dataset/data", "results"),
+    ('[paths]\ndata_root = "inputs"\n', {}, "configuration/inputs", "configuration/inputs/tool-results"),
+    ('[paths]\noutput_root = "results"\n', {}, "RS-Dataset/data", "configuration/results"),
+])
+def test_default_and_partial_roots_ignore_cwd(tmp_path, monkeypatch, settings, overrides, data, outputs):
+    repo = tmp_path / "部署 with spaces"
+    for name in ("RS_BENCHMARK_CONFIG", "RS_BENCHMARK_DATA_ROOT", "RS_BENCHMARK_OUTPUT_ROOT"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("RS_BENCHMARK_ROOT", str(repo))
+    if settings is not None:
+        config = repo / "configuration/roots.toml"
+        config.parent.mkdir(parents=True)
+        config.write_text(settings)
+        monkeypatch.setenv("RS_BENCHMARK_CONFIG", "configuration/roots.toml")
+    for name, value in overrides.items():
+        monkeypatch.setenv(name, value)
+    source = repo / data / "image.png"
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_bytes(b"input")
+    monkeypatch.chdir(tmp_path)
+
+    assets = AssetPaths.from_environment()
+
+    assert assets.resolve("data/image.png", must_exist=True).read_bytes() == b"input"
+    destination = assets.resolve("outputs/result.json")
+    assert destination == repo / outputs / "result.json"
+    assert assets.reference(destination) == "outputs/result.json"
+
+
+def test_roots_ignore_cwd_and_prevent_symlink_escape(tmp_path, monkeypatch):
+    data = tmp_path / "数据 with space"
+    data.mkdir()
+    (data / "image.png").write_bytes(b"data")
+    config = tmp_path / "roots.toml"
+    config.write_text('[paths]\ndata_root = "数据 with space"\n')
+    monkeypatch.setenv("RS_BENCHMARK_CONFIG", str(config))
+    monkeypatch.delenv("RS_BENCHMARK_DATA_ROOT", raising=False)
+    monkeypatch.delenv("RS_BENCHMARK_OUTPUT_ROOT", raising=False)
+    monkeypatch.chdir(tmp_path.parent)
+    assets = AssetPaths.from_environment()
+    assert assets.resolve("data/image.png", must_exist=True).read_bytes() == b"data"
+    assert assets.reference(assets.resolve("outputs/new/file.json")) == "outputs/new/file.json"
+    (data / "escape").symlink_to(tmp_path.parent, target_is_directory=True)
+    with pytest.raises(ValueError, match="escapes"):
+        assets.resolve("data/escape/another.png")
+
+
+def test_deployment_root_does_not_require_public_catalogs(tmp_path, monkeypatch):
+    from rs_tool_contracts import paths
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools/registry.json").write_text('{}')
+    monkeypatch.delenv("RS_BENCHMARK_ROOT", raising=False)
+    monkeypatch.setattr(paths, "__file__", str(tmp_path / "tools/contracts/rs_tool_contracts/paths.py"))
+    assert paths.project_root() == tmp_path
+    assert not (tmp_path / "TaskSet.json").exists()
+
+
+@pytest.mark.parametrize("payload", [
+    {"inputs": []}, {"inputs": [{"path": "data/x"}], "dataset": "FGSC-23"},
+    {"inputs": [{"path": "data/x"}], "device": "cuda"},
+    {"inputs": [{"path": "data/x"}], "top_k": True},
+    {"inputs": [{"path": "data/x"}], "model_id": "p2net-ship-set-a-base-v1", "top_k": 24},
+    {"inputs": [{"path": "data/x"}], "output_dir": "repo/overwrite"},
+    {"inputs": [{"path": "data/x"}], "preview_limit": 101},
+])
+def test_invalid_classification_contract(payload):
+    with pytest.raises(ValidationError):
+        ShipClassificationRequest.model_validate(payload)
+
+
+def test_cardinality_numeric_schema_and_registry():
+    with pytest.raises(ValidationError):
+        OrientedDetectionRequest(inputs=[{"path": "data/a"}, {"path": "data/b"}])
+    with pytest.raises(ValidationError):
+        OrientedDetectionRequest(inputs=[{"path": "data/a"}], score_threshold=True)
+    props = ShipClassificationRequest.model_json_schema()["properties"]
+    assert props["inputs"]["minItems"] == 1 and props["top_k"]["minimum"] == 1
+    assert not {"device", "batch_size", "model_id", "output_dir", "preview_limit", "response_format"} & props.keys()
+    assert ModelListRequest.model_json_schema()["properties"] == {}
+    registry = Registry.model_validate_json((project_root() / "tools/registry.json").read_text())
+    expected = [
+        "p2net", "p2net", "drnet", "polyworld", "pix2poly", "pix2poly",
+        "roofmapnet", "asd",
+    ] + ["basic_shared"] * 12 + [
+        "flair", "flair", "dpa", "dpa", "satmae", "satmae", "fmow", "fmow",
+        "samroad", "prithvi", "roofmaterial", "damagetriage",
+        "mstar_sca_conet", "hifrd_segformer", "tornadonet", "sgg", "sgg",
+    ]
+    assert [t.runtime_id for t in registry.tools] == expected
+    assert registry.runtimes["p2net"].directory != registry.runtimes["drnet"].directory
+    anomaly = next(tool for tool in registry.tools if tool.tool_id == "asd_detect_anomalies")
+    assert anomaly.task_ids == ["T07"] and anomaly.task_support == {"T07": "partial"}
+    assert anomaly.element_ids == []
+    assert registry.runtimes["asd"].module == "asd_tool.server"
+    assert registry.runtimes["basic_shared"].module == "rs_basic_operations.server"
+    assert registry.runtimes["basic_shared"].kind == "mcp"
+    assert all(not tool.task_ids and not tool.element_ids for tool in registry.tools if tool.category == "basic")
+
+
+def test_cancelled_run_never_publishes_success(tmp_path):
+    cancel = threading.Event()
+    run = RunFiles(AssetPaths(data=tmp_path), "test", "run", cancel=cancel)
+    cancel.set()
+    with pytest.raises(ToolFailure):
+        run.complete(None, "predictions", 20)
+    run.fail(ToolFailure("CANCELLED", "cancelled").info)
+    assert json.loads((run.path / "status.json").read_text())["status"] == "cancelled"
+    assert not (run.path / "summary.json").exists()

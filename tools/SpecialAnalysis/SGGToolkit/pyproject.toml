@@ -1,0 +1,69 @@
+[project]
+name = "rs-benchmark-sgg-toolkit-tool"
+version = "0.2.0"
+description = "Frozen RPCM HBB SGDet scene-graph contracts on the compiled STAR engine"
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "rs-tool-contracts==4.0.0",
+    "numpy==1.23.5",
+    "pillow==10.4.0",
+    "torch==2.0.0+cu118",
+    "torchvision==0.15.1+cu118",
+    "mmcv-full==1.7.2",
+    "mmdet==2.28.2",
+    "shapely==1.8.5.post1",
+    "yacs==0.1.8",
+    "tqdm==4.67.1",
+    "torch-geometric==2.3.1",
+    "torch-scatter==2.1.1+pt20cu118",
+    "pandas==2.0.3",
+    "mmrotate==0.3.4",
+    "h5py==3.10.0",
+    "scikit-learn==1.3.2",
+    "setuptools==69.5.1",
+    "wheel==0.43.0",
+    "ninja==1.11.1.1",
+    "pip==24.0",
+]
+
+[dependency-groups]
+dev = ["pytest==8.3.5"]
+
+[tool.uv]
+package = true
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+rs-tool-contracts = { path = "../../contracts", editable = true }
+mmcv-full = { path = ".wheels/mmcv_full-1.7.2-cp310-cp310-linux_x86_64.whl" }
+
+[[tool.uv.index]]
+name = "pyg-cu118"
+url = "https://data.pyg.org/whl/torch-2.0.0+cu118.html"
+format = "flat"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu118"
+url = "https://download.pytorch.org/whl/cu118"
+explicit = true
+
+[tool.uv.sources.torch-scatter]
+index = "pyg-cu118"
+
+[tool.uv.sources.torch]
+index = "pytorch-cu118"
+
+[tool.uv.sources.torchvision]
+index = "pytorch-cu118"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["sgg_tool"]

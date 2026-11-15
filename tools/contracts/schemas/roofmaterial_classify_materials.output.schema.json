@@ -1,0 +1,463 @@
+{
+  "$defs": {
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "media_type": {
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "path",
+        "media_type",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "AssetInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Root-relative asset reference, e.g. data/incoming/ship.png",
+          "pattern": "^(data|outputs)(/(?!\\.{1,2}(/|$))[^/\\\\\\x00]+)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "AssetInput",
+      "type": "object"
+    },
+    "ClassScore": {
+      "additionalProperties": false,
+      "properties": {
+        "class_index": {
+          "minimum": 0,
+          "title": "Class Index",
+          "type": "integer"
+        },
+        "class_name": {
+          "title": "Class Name",
+          "type": "string"
+        },
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        }
+      },
+      "required": [
+        "class_index",
+        "class_name",
+        "confidence"
+      ],
+      "title": "ClassScore",
+      "type": "object"
+    },
+    "ErrorInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "suggestion": {
+          "title": "Suggestion",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "suggestion"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "MaterialPrediction": {
+      "additionalProperties": false,
+      "properties": {
+        "input_index": {
+          "minimum": 0,
+          "title": "Input Index",
+          "type": "integer"
+        },
+        "object_id": {
+          "title": "Object Id",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "label_index": {
+          "maximum": 11,
+          "minimum": 0,
+          "title": "Label Index",
+          "type": "integer"
+        },
+        "label_name": {
+          "title": "Label Name",
+          "type": "string"
+        },
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "class_scores": {
+          "items": {
+            "$ref": "#/$defs/ClassScore"
+          },
+          "maxItems": 12,
+          "minItems": 12,
+          "title": "Class Scores",
+          "type": "array"
+        },
+        "ensemble_members": {
+          "minimum": 1,
+          "title": "Ensemble Members",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "input_index",
+        "object_id",
+        "path",
+        "label_index",
+        "label_name",
+        "confidence",
+        "class_scores",
+        "ensemble_members"
+      ],
+      "title": "MaterialPrediction",
+      "type": "object"
+    },
+    "RoofMaterialImage": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "title": "Object Id",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "source_channels": {
+          "exclusiveMinimum": 0,
+          "title": "Source Channels",
+          "type": "integer"
+        },
+        "stored_dtypes": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Stored Dtypes",
+          "type": "array"
+        },
+        "median_brightness": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Median Brightness",
+          "type": "number"
+        },
+        "brightness_in_training_domain": {
+          "title": "Brightness In Training Domain",
+          "type": "boolean"
+        },
+        "valid_pixels": {
+          "minimum": 0,
+          "title": "Valid Pixels",
+          "type": "integer"
+        },
+        "observation_status": {
+          "enum": [
+            "observed",
+            "unobservable"
+          ],
+          "title": "Observation Status",
+          "type": "string"
+        },
+        "preprocessing": {
+          "const": "per-channel-clahe-hog-rotation-bgr-v1",
+          "default": "per-channel-clahe-hog-rotation-bgr-v1",
+          "title": "Preprocessing",
+          "type": "string"
+        },
+        "source_crs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Crs"
+        },
+        "source_crs_wkt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Crs Wkt"
+        },
+        "affine": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Affine"
+        },
+        "georeferenced": {
+          "default": false,
+          "title": "Georeferenced",
+          "type": "boolean"
+        },
+        "georeference_note": {
+          "title": "Georeference Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "object_id",
+        "width",
+        "height",
+        "source_channels",
+        "stored_dtypes",
+        "median_brightness",
+        "brightness_in_training_domain",
+        "valid_pixels",
+        "observation_status",
+        "georeference_note"
+      ],
+      "title": "RoofMaterialImage",
+      "type": "object"
+    },
+    "RoofMaterialResult": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "roof_material_classifications",
+          "default": "roof_material_classifications",
+          "title": "Kind",
+          "type": "string"
+        },
+        "label_set_id": {
+          "const": "namur-roof-material-12-v1",
+          "default": "namur-roof-material-12-v1",
+          "title": "Label Set Id",
+          "type": "string"
+        },
+        "closed_set": {
+          "const": true,
+          "default": true,
+          "title": "Closed Set",
+          "type": "boolean"
+        },
+        "confidence_type": {
+          "const": "uncalibrated_softmax",
+          "default": "uncalibrated_softmax",
+          "title": "Confidence Type",
+          "type": "string"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/RoofMaterialImage"
+          },
+          "minItems": 1,
+          "title": "Images",
+          "type": "array"
+        },
+        "predictions": {
+          "items": {
+            "$ref": "#/$defs/MaterialPrediction"
+          },
+          "title": "Predictions",
+          "type": "array"
+        },
+        "total_count": {
+          "exclusiveMinimum": 0,
+          "title": "Total Count",
+          "type": "integer"
+        },
+        "returned_count": {
+          "minimum": 0,
+          "title": "Returned Count",
+          "type": "integer"
+        },
+        "preview_truncated": {
+          "default": false,
+          "title": "Preview Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "images",
+        "predictions",
+        "total_count",
+        "returned_count"
+      ],
+      "title": "RoofMaterialResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "4.0",
+      "default": "4.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tool_id": {
+      "const": "roofmaterial_classify_materials",
+      "default": "roofmaterial_classify_materials",
+      "title": "Tool Id",
+      "type": "string"
+    },
+    "tool_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "default": "success",
+      "enum": [
+        "success",
+        "error",
+        "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/AssetInput"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RoofMaterialResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "RoofMaterialResponse",
+  "type": "object"
+}

@@ -1,0 +1,7 @@
+This package vendors the released TornadoNet ordinal RT-DETR inference recipe
+and uses the public TornadoNet checkpoint.
+
+Upstream:
+- https://github.com/crumeike/TornadoNet (MIT)
+- TornadoNet data: https://huggingface.co/datasets/crumeike/tornadonet-datasets (CC-BY-4.0)
+- Weights: https://huggingface.co/crumeike/tornadonet-checkpoints (ungated)

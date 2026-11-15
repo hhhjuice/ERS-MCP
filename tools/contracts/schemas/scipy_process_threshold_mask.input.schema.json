@@ -1,0 +1,165 @@
+{
+  "type": "object",
+  "$defs": {
+    "AssetInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Root-relative asset reference, e.g. data/incoming/ship.png",
+          "pattern": "^(data|outputs)(/(?!\\.{1,2}(/|$))[^/\\\\\\x00]+)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "AssetInput",
+      "type": "object"
+    },
+    "MaskRef": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "reference_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Path"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "MaskRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/AssetInput"
+      },
+      "maxItems": 1,
+      "minItems": 1,
+      "title": "Inputs",
+      "type": "array"
+    },
+    "bands": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Bands"
+    },
+    "mask": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MaskRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "threshold": {
+      "title": "Threshold",
+      "type": "number"
+    },
+    "comparison": {
+      "default": "ge",
+      "enum": [
+        "ge",
+        "gt",
+        "le",
+        "lt"
+      ],
+      "title": "Comparison",
+      "type": "string"
+    },
+    "opening_radius_px": {
+      "default": 0,
+      "maximum": 64,
+      "minimum": 0,
+      "title": "Opening Radius Px",
+      "type": "integer"
+    },
+    "closing_radius_px": {
+      "default": 0,
+      "maximum": 64,
+      "minimum": 0,
+      "title": "Closing Radius Px",
+      "type": "integer"
+    },
+    "fill_holes": {
+      "default": false,
+      "title": "Fill Holes",
+      "type": "boolean"
+    },
+    "min_component_pixels": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Min Component Pixels",
+      "type": "integer"
+    },
+    "connectivity": {
+      "default": 4,
+      "enum": [
+        4,
+        8
+      ],
+      "title": "Connectivity",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "inputs",
+    "threshold"
+  ],
+  "title": "ThresholdRequest"
+}

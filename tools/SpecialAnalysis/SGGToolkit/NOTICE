@@ -1,0 +1,28 @@
+SGG-ToolKit tool package
+Upstream SGG-ToolKit (c) Zhuzi24 and authors, released under Apache-2.0
+according to the upstream README badge; the upstream repository currently
+ships no LICENSE file — verify with the authors before redistribution.
+
+This package vendors the following upstream components from
+https://github.com/Zhuzi24/SGG-ToolKit (local reproduction workspace
+methods/SGG-ToolKit, upstream HEAD a58e2d5):
+
+- maskrcnn_benchmark/ (SGG framework incl. RPCM relation head and the two
+  bundled 55KB PPG pair-pruning autoencoder priors best_model_HBB.pth /
+  best_model_OBB.pth)
+- lib_mmdet/ (the mmdet replacement required by the upstream HBB pipeline)
+- configs/ and Scripts/ (upstream configuration and reference test commands)
+
+NOT vendored: mmrote_RS, mmdetection_RS, csrc_backup, demo, docker, training
+entry points, dataset material.
+
+Engine built (0.2.0): torch 2.0.0+cu118 with a locally built mmcv-full 1.7.2
+wheel, mmdet 2.28.2 shadowed by the vendored lib_mmdet, compiled
+maskrcnn_benchmark C++/CUDA extensions and an inference-only apex.amp shim.
+Deployment adaptations to the vendored sources are kept minimal and logged in
+SOURCE.md ('引擎环境' section): torch 2.0 API migration of csrc, a device fix
+in sema_filter.py, one removed dangling import in lib_mmdet, checkpoint key
+remapping (CF -> PPG) at load time and a fabricated one-box driver that
+replaces the STAR HDF5 ground truth. The engine runs on CUDA only; weights,
+GloVe assets and the frozen statistics cache deploy centrally under
+RS-Weights/SGGToolkit/ and never trigger downloads at inference.

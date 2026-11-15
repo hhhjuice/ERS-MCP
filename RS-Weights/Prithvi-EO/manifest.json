@@ -1,0 +1,16 @@
+{
+  "components": [
+    {
+      "role": "flood_v2",
+      "file": "Prithvi-EO-V2-300M-TL-Sen1Floods11.pt",
+      "sha256": "76eed77d8bd543ae441308b80e8408502243a871cb8a338ddc8220ed96dfc270",
+      "size_bytes": 1276843350
+    },
+    {
+      "role": "burn_scar_v2",
+      "file": "Prithvi_EO_V2_300M_BurnScars.pt",
+      "sha256": "0c5f9334be9a75c9006387ab8f3dc05a55ea7fb5ef7956717316be57c62954d3",
+      "size_bytes": 1297798380
+    }
+  ]
+}

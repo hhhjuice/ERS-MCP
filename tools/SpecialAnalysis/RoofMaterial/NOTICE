@@ -1,0 +1,7 @@
+This package vendors no upstream training framework. It implements the released
+twelve-model inference recipe, per-channel CLAHE, HOG anisotropy rotation and
+MCP artifacts around public Keras model weights.
+
+Upstream:
+- https://github.com/cwyard/CNN_roof_materials_classification (MIT)
+- https://doi.org/10.5281/zenodo.10406843 (dataset, CC-BY-NC-SA-4.0)

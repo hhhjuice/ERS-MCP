@@ -1,0 +1,56 @@
+{
+  "type": "object",
+  "$defs": {
+    "AssetInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Root-relative asset reference, e.g. data/incoming/ship.png",
+          "pattern": "^(data|outputs)(/(?!\\.{1,2}(/|$))[^/\\\\\\x00]+)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "AssetInput",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Submit 512x512 four-band aerial patches to the frozen FLAIR LC model.",
+  "properties": {
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/AssetInput"
+      },
+      "minItems": 1,
+      "title": "Inputs",
+      "type": "array"
+    },
+    "model_id": {
+      "const": "flair-lc-aerial-v1",
+      "default": "flair-lc-aerial-v1",
+      "title": "Model Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "inputs"
+  ],
+  "title": "LandCoverRequest"
+}

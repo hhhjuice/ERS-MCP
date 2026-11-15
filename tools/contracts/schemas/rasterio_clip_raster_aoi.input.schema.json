@@ -1,0 +1,489 @@
+{
+  "type": "object",
+  "$defs": {
+    "AssetInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Root-relative asset reference, e.g. data/incoming/ship.png",
+          "pattern": "^(data|outputs)(/(?!\\.{1,2}(/|$))[^/\\\\\\x00]+)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "AssetInput",
+      "type": "object"
+    },
+    "Feature": {
+      "additionalProperties": false,
+      "properties": {
+        "feature_id": {
+          "minLength": 1,
+          "title": "Feature Id",
+          "type": "string"
+        },
+        "geometry": {
+          "$ref": "#/$defs/Geometry"
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "feature_id",
+        "geometry"
+      ],
+      "title": "Feature",
+      "type": "object"
+    },
+    "Frame": {
+      "additionalProperties": false,
+      "properties": {
+        "reference_path": {
+          "title": "Reference Path",
+          "type": "string"
+        },
+        "space": {
+          "default": "pixel",
+          "enum": [
+            "pixel",
+            "map"
+          ],
+          "title": "Space",
+          "type": "string"
+        },
+        "crs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Crs"
+        },
+        "convention": {
+          "default": "continuous_pixel_xy_top_left_corner",
+          "enum": [
+            "continuous_pixel_xy_top_left_corner",
+            "map_xy"
+          ],
+          "title": "Convention",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference_path"
+      ],
+      "title": "Frame",
+      "type": "object"
+    },
+    "Geometry": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "Point",
+            "MultiPoint",
+            "LineString",
+            "MultiLineString",
+            "Polygon",
+            "MultiPolygon",
+            "GeometryCollection"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "coordinates": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "items": {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "items": {
+                "items": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Coordinates"
+        },
+        "geometries": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Geometry"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Geometries"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Geometry",
+      "type": "object"
+    },
+    "GeometryLayer": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "frame": {
+          "$ref": "#/$defs/Frame"
+        },
+        "features": {
+          "items": {
+            "$ref": "#/$defs/Feature"
+          },
+          "title": "Features",
+          "type": "array"
+        }
+      },
+      "required": [
+        "frame",
+        "features"
+      ],
+      "title": "GeometryLayer",
+      "type": "object"
+    },
+    "InlineGeometrySource": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "inline",
+          "default": "inline",
+          "title": "Kind",
+          "type": "string"
+        },
+        "layer": {
+          "$ref": "#/$defs/GeometryLayer"
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "title": "InlineGeometrySource",
+      "type": "object"
+    },
+    "LayerGeometrySource": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "layer",
+          "default": "layer",
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "LayerGeometrySource",
+      "type": "object"
+    },
+    "MaskRef": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "reference_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Path"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "MaskRef",
+      "type": "object"
+    },
+    "PixelWindow": {
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "x": {
+          "default": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "default": 0,
+          "title": "Y",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "title": "PixelWindow",
+      "type": "object"
+    },
+    "ResultGeometrySource": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "result",
+          "default": "result",
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "ids": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ids"
+        },
+        "image_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image Path"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "ResultGeometrySource",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/AssetInput"
+      },
+      "maxItems": 1,
+      "minItems": 1,
+      "title": "Inputs",
+      "type": "array"
+    },
+    "bands": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Bands"
+    },
+    "mask": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MaskRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "window": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PixelWindow"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "aoi": {
+      "anyOf": [
+        {
+          "discriminator": {
+            "mapping": {
+              "inline": "#/$defs/InlineGeometrySource",
+              "layer": "#/$defs/LayerGeometrySource",
+              "result": "#/$defs/ResultGeometrySource"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/InlineGeometrySource"
+            },
+            {
+              "$ref": "#/$defs/LayerGeometrySource"
+            },
+            {
+              "$ref": "#/$defs/ResultGeometrySource"
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Aoi"
+    },
+    "mode": {
+      "default": "rectangle",
+      "enum": [
+        "rectangle",
+        "square",
+        "mask"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "margin_px": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Margin Px",
+      "type": "number"
+    },
+    "bounds": {
+      "default": "error",
+      "enum": [
+        "error",
+        "clip"
+      ],
+      "title": "Bounds",
+      "type": "string"
+    },
+    "require_all_valid": {
+      "default": false,
+      "title": "Require All Valid",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "inputs"
+  ],
+  "title": "ClipRequest"
+}

@@ -1,0 +1,7 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "description": "The deployed vocabulary is fixed; discovery takes no arguments.",
+  "properties": {},
+  "title": "ModelListRequest"
+}

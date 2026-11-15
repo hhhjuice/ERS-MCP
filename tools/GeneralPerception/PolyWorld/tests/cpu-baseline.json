@@ -1,0 +1,58 @@
+{
+  "status": "cpu_verified_gpu_pending",
+  "model_id": "polyworld-building-outline-single-v1",
+  "model_version": "single-image-train-bn-reset-1.0.0",
+  "python": "3.10.20",
+  "torch": "2.4.1+cu121",
+  "device_actual": "cpu",
+  "cpu_threads": 4,
+  "gpu_available": false,
+  "gdal": "3.9.2",
+  "geos": "3.11.4",
+  "single_image_order_independent": true,
+  "duplicate_independent": true,
+  "cold_hot_equal": true,
+  "a_b_a_equal": true,
+  "bn_buffers_unchanged": true,
+  "hot_cache_model_reused": true,
+  "samples": [
+    {
+      "maintenance_filename": "000000000000.jpg",
+      "input_sha256": "931167864173b77906b686e05224b1f3ae3532e4405b3cce0bd1a6acfaf32c9c",
+      "n_polygons": 11,
+      "geometry_sha256": "90073dad71667afa739f66a04d8d8cf0949999a3c556df58f36e066d8027f491"
+    },
+    {
+      "maintenance_filename": "000000000001.jpg",
+      "input_sha256": "cccc8db824da77893e47384eb45d9e341a052757ad6cef0d4c53e0d5af656343",
+      "n_polygons": 19,
+      "geometry_sha256": "e31eb2143c072e684f19168766b67e7d4fa31388a0e8b86c61aea75f20e576d0"
+    },
+    {
+      "maintenance_filename": "000000000002.jpg",
+      "input_sha256": "2250eac418289166dd16dd481a4f7650c649fc36b8efbd638bf099d65d94e43d",
+      "n_polygons": 4,
+      "geometry_sha256": "12285a5fd147c57bb76df4fa5340089be0550f931de6df91fe755f10fd0a6afe"
+    }
+  ],
+  "checkpoint_components": [
+    {
+      "role": "backbone",
+      "file": "backbone.pt",
+      "sha256": "1f4119fe122861e6433a3480582685647e143e79dfd73c85e9706964dcd4e228",
+      "size_bytes": 156479337
+    },
+    {
+      "role": "segmentation_head",
+      "file": "vertex_head.pt",
+      "sha256": "4e03b2a22af0d9d2bcd70229c9367cb619c5bf0fd8771d0472a55f2da703bcc8",
+      "size_bytes": 20619
+    },
+    {
+      "role": "matching",
+      "file": "matching.pt",
+      "sha256": "971a7957b8e7ea90e39cbdc8f4bd7d4315b764c872d2d1ace61846cbc82f94f8",
+      "size_bytes": 1455937
+    }
+  ]
+}

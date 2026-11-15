@@ -1,0 +1,34 @@
+{
+  "components": [
+    {
+      "role": "fold0",
+      "file": "fold0.pt",
+      "sha256": "02f1109d84800aefbc64cee1e41e2f7337df51c212e5f621a22e6c58dcd3701a",
+      "size_bytes": 110797615
+    },
+    {
+      "role": "fold1",
+      "file": "fold1.pt",
+      "sha256": "7ca3fa2b8c1dc0cc4cb3bc1c1ea69e37dca2667d07461bc602a599de1b48376a",
+      "size_bytes": 110797679
+    },
+    {
+      "role": "fold2",
+      "file": "fold2.pt",
+      "sha256": "cb0d430fa0954889cbe21a2772df6d9528cb2e0f12b25b6cc2813ba144143882",
+      "size_bytes": 110797615
+    },
+    {
+      "role": "fold3",
+      "file": "fold3.pt",
+      "sha256": "f0b464f527511128340cc505a1ad003251d6f72bdc2839be959a7c158c1229cf",
+      "size_bytes": 110797615
+    },
+    {
+      "role": "fold4",
+      "file": "fold4.pt",
+      "sha256": "f1997d24b6ef8482302c1a1229bdc7d9f2966dfbe4a9fa975c372b8d1eee1b62",
+      "size_bytes": 110797615
+    }
+  ]
+}

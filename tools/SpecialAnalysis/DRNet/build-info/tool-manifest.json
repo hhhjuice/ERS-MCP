@@ -1,0 +1,50 @@
+{
+  "tool_id": "drnet_detect_oriented_objects",
+  "tool_version": "4.0.0",
+  "schema_version": "3.0",
+  "numeric_behavior": "Unchanged native class order, preprocessing, thresholds and weights from tool 3.0.0",
+  "source_snapshot": "upstream-source.json",
+  "validation_report": "docs/候选方法复现结果记录/contract-v3-2026-10-15/README.md",
+  "previous_manifest": "docs/候选方法复现结果记录/contract-v3-2026-10-15/source-metadata/DRNet/tool-manifest-v3.json",
+  "tests": {
+    "drnet": {
+      "passed": 39,
+      "skipped": 1
+    },
+    "contracts_and_gateway": {
+      "passed": 91,
+      "skipped": 1
+    }
+  },
+  "same_device_native_comparison": {
+    "cpu": {
+      "images": 6,
+      "detections": 415,
+      "max_box_delta": 0.0,
+      "max_score_delta": 0.0
+    }
+  },
+  "gpu_revalidated": false,
+  "excluded_missing_sample": "repo/data/DRNet.tif",
+  "weights": {
+    "file": "epoch_12.pth",
+    "sha256": "194c0bd11c942924da3d11303b3570eec2b32bf7fa5f98e18775b6a44e031e58",
+    "bytes": 669308269,
+    "model": "DRNet R50-FPN FAIR1M-1.0 epoch 12",
+    "state_dict_keys": 370,
+    "source": "https://drive.google.com/file/d/1h85bHRoqsUMPkjABNGP8I14Pbdxus8wX/view"
+  },
+  "native_wheel": {
+    "path": ".wheels/mmcv_full-1.7.2-cp311-cp311-linux_x86_64.whl",
+    "sha256": "dace7a60a777d5ca1a80bf90e0a420d352370d0e519f1720e1215575a859f9ca"
+  },
+  "source_sha256": {
+    "drnet_tool/__init__.py": "6b6fd5278d128b3cdf6ef73af6f6b211f8251d197cb0262598e856d9aad06a27",
+    "drnet_tool/__main__.py": "186d6a987e56901ef0f14277b758d72d98981ef0fb12e916b361f40a11560920",
+    "drnet_tool/api.py": "564c72a0b777c4e8dda527e6bed8c01f98c4931880017a296d3d106aa2864f02",
+    "drnet_tool/images.py": "c7c2b8eb92a49e56dc81ca8665ccfe59d9e76848ab4b15bafc2690464534516c",
+    "drnet_tool/runtime.py": "1655231b00a5bb73ed204b659e2dab757eb87ceba46a8fedf6af4cbd582dc171",
+    "drnet_tool/server.py": "ff6a66f9903da2bc16a41f7c63025c36fae482a5d97ff33fa45ac893920ca083",
+    "drnet_tool/taxonomy.py": "df7e9e2bf93f1b2663ddba6be08dce951dbe070fd64c56e03f8c1a2b25b3424e"
+  }
+}

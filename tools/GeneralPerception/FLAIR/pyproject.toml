@@ -1,0 +1,53 @@
+[project]
+name = "rs-benchmark-flair-tool"
+version = "1.0.0"
+description = "Frozen FLAIR aerial land-cover inference (native flair_hub pipeline)"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "rs-tool-contracts==4.0.0",
+    "geopandas==1.1.2",
+    "jsonargparse==4.36.0",
+    "numpy==1.26.4",
+    "omegaconf==2.3.0",
+    "pandas==2.2.3",
+    "pillow==10.4.0",
+    "pyarrow==18.1.0",
+    "pyogrio==0.10.0",
+    "pytorch-lightning==2.5.1",
+    "pyyaml==6.0.2",
+    "rasterio==1.4.3",
+    "safetensors==0.4.5",
+    "scikit-image==0.24.0",
+    "scikit-learn==1.6.1",
+    "segmentation-models-pytorch==0.4.0",
+    "torch==2.6.0",
+    "torchmetrics==1.6.0",
+    "tqdm==4.66.5",
+]
+
+[dependency-groups]
+dev = ["pytest==8.3.5"]
+
+[tool.uv]
+package = true
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[tool.uv.sources]
+rs-tool-contracts = { path = "../../contracts", editable = true }
+torch = { index = "pytorch-cu124" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["flair_hub", "flair_tool"]

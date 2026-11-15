@@ -1,0 +1,40 @@
+{
+  "components": [
+    {
+      "role": "checkpoint-sgg-hbb",
+      "file": "rpcm_hbb_sgdet.pth",
+      "sha256": "684c9fb6a55a028c1b5ab46703b4c9ff7efafed5d0d08c7fb0552b9fccaa427a",
+      "size_bytes": 4970828491
+    },
+    {
+      "role": "detector-hbb",
+      "file": "hbb_swin_l_obd.pth",
+      "sha256": "efdb08eeafe5539e41cb3ad398444fca2c2957aecbc50257e1b69d3f07126ff1",
+      "size_bytes": 4286964011
+    },
+    {
+      "role": "glove-embeddings",
+      "file": "glove.6B.200d.zip",
+      "sha256": "46b624706eba5978789bc25eb2dee3ccb97e684e5ef23a940927fb64a1713b8b",
+      "size_bytes": 3588323269
+    },
+    {
+      "role": "dataset-statistics",
+      "file": "STAR_with_attribute_train_statistics.cache",
+      "sha256": "07d51e5fd489ba28b10ec4bef843092b844a944f3e6abeefe56014471fe80d6c",
+      "size_bytes": 1136247
+    },
+    {
+      "role": "pruning-autoencoder-hbb",
+      "file": "best_model_HBB.pth",
+      "sha256": "4a5a7e6ec1a7126dc3d5e9e7083615fac0cd21c82349e8719433e383d24be1b9",
+      "size_bytes": 55943
+    },
+    {
+      "role": "pruning-autoencoder-obb",
+      "file": "best_model_OBB.pth",
+      "sha256": "c2607bdce81cb2c4c5ea782be3d0a32441e26a5156f974bc1c8e7325938007e0",
+      "size_bytes": 55943
+    }
+  ]
+}

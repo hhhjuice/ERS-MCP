@@ -1,0 +1,560 @@
+{
+  "$defs": {
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "media_type": {
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "path",
+        "media_type",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "AssetInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Root-relative asset reference, e.g. data/incoming/ship.png",
+          "pattern": "^(data|outputs)(/(?!\\.{1,2}(/|$))[^/\\\\\\x00]+)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "AssetInput",
+      "type": "object"
+    },
+    "ErrorInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "suggestion": {
+          "title": "Suggestion",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "suggestion"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "Frame": {
+      "additionalProperties": false,
+      "properties": {
+        "reference_path": {
+          "title": "Reference Path",
+          "type": "string"
+        },
+        "space": {
+          "default": "pixel",
+          "enum": [
+            "pixel",
+            "map"
+          ],
+          "title": "Space",
+          "type": "string"
+        },
+        "crs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Crs"
+        },
+        "convention": {
+          "default": "continuous_pixel_xy_top_left_corner",
+          "enum": [
+            "continuous_pixel_xy_top_left_corner",
+            "map_xy"
+          ],
+          "title": "Convention",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference_path"
+      ],
+      "title": "Frame",
+      "type": "object"
+    },
+    "LabelMapping": {
+      "additionalProperties": false,
+      "properties": {
+        "feature_id": {
+          "minLength": 1,
+          "title": "Feature Id",
+          "type": "string"
+        },
+        "value": {
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "title": "Value",
+          "type": "integer"
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "pixel_count": {
+          "description": "Valid pixels in this input feature's raster footprint",
+          "minimum": 0,
+          "title": "Pixel Count",
+          "type": "integer"
+        },
+        "retained_pixel_count": {
+          "description": "Pixels owned by this feature after explicit input-order overwrite",
+          "minimum": 0,
+          "title": "Retained Pixel Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "feature_id",
+        "value",
+        "pixel_count",
+        "retained_pixel_count"
+      ],
+      "title": "LabelMapping",
+      "type": "object"
+    },
+    "MaskRef": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "reference_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Path"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "MaskRef",
+      "type": "object"
+    },
+    "RasterInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "count": {
+          "exclusiveMinimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "bands": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Bands",
+          "type": "array"
+        },
+        "dtype": {
+          "title": "Dtype",
+          "type": "string"
+        },
+        "crs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Crs"
+        },
+        "affine": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 6,
+              "minItems": 6,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Affine"
+        },
+        "scales": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Scales",
+          "type": "array"
+        },
+        "offsets": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Offsets",
+          "type": "array"
+        },
+        "band_names": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Band Names",
+          "type": "array"
+        },
+        "units": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Units",
+          "type": "array"
+        },
+        "nodata": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Nodata",
+          "type": "array"
+        },
+        "valid_pixels": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Valid Pixels",
+          "type": "array"
+        },
+        "valid_mask": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MaskRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path",
+        "width",
+        "height",
+        "count",
+        "bands",
+        "dtype",
+        "scales",
+        "offsets",
+        "band_names",
+        "units"
+      ],
+      "title": "RasterInfo",
+      "type": "object"
+    },
+    "RasterVectorResult": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "raster_vector_conversion",
+          "default": "raster_vector_conversion",
+          "title": "Kind",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "polygonize",
+            "rasterize"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/RasterInfo"
+        },
+        "frame": {
+          "$ref": "#/$defs/Frame"
+        },
+        "vector_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vector Path"
+        },
+        "raster": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RasterInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "label_mappings": {
+          "items": {
+            "$ref": "#/$defs/LabelMapping"
+          },
+          "title": "Label Mappings",
+          "type": "array"
+        },
+        "background": {
+          "title": "Background",
+          "type": "integer"
+        },
+        "conflict_pixels": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Conflict Pixels",
+          "type": "integer"
+        },
+        "total_count": {
+          "minimum": 0,
+          "title": "Total Count",
+          "type": "integer"
+        },
+        "returned_count": {
+          "minimum": 0,
+          "title": "Returned Count",
+          "type": "integer"
+        },
+        "preview_truncated": {
+          "default": false,
+          "title": "Preview Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "mode",
+        "source",
+        "frame",
+        "label_mappings",
+        "background",
+        "total_count",
+        "returned_count"
+      ],
+      "title": "RasterVectorResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "4.0",
+      "default": "4.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tool_id": {
+      "const": "rasterio_convert_raster_vector",
+      "default": "rasterio_convert_raster_vector",
+      "title": "Tool Id",
+      "type": "string"
+    },
+    "tool_version": {
+      "const": "4.0.0",
+      "default": "4.0.0",
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "default": "success",
+      "enum": [
+        "success",
+        "error",
+        "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/AssetInput"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RasterVectorResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "RasterVectorResponse",
+  "type": "object"
+}

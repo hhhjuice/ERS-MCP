@@ -1,0 +1,56 @@
+{
+  "cuda_version": "11.8.89",
+  "cuda_architecture": "9.0+PTX",
+  "compiler": "/usr/bin/g++-11",
+  "wheel": ".wheels/mmcv_full-1.7.2-cp310-cp310-linux_x86_64.whl",
+  "wheel_sha256": "bd30b6c1aef152afe21a40613215b9244333e910ce69f3ce23e9286f7920b645",
+  "source_sha256": "aa276a2c68fa84db9bbcdcf6ae941e30f0cb4a7f175bd283516669e00bab3759",
+  "scratch": "external RS_SGG_BUILD_SCRATCH",
+  "nvidia_packages": [
+    {
+      "name": "cuda-nvcc-11.8.89-0.tar.bz2",
+      "sha256": "23ee509485627c7e402d0d6c4567e02641430a37581f1da0a4d5478dd5cecc0e",
+      "upstream_md5": "33f9af6dac16b94a7dc1111a18fd19bf"
+    },
+    {
+      "name": "cuda-cudart-11.8.89-0.tar.bz2",
+      "sha256": "f8cf96ae45acf1bef5ff0be3e849d87e3543144ec8c0075db235f4933113a3b0",
+      "upstream_md5": "b68c7ef3eda01e95d5903fb508c5e440"
+    },
+    {
+      "name": "cuda-cudart-dev-11.8.89-0.tar.bz2",
+      "sha256": "46f31a6b45ebdb09e03f3e0ec8a3cba13ceef53805de87de5ab0056b7ff69d80",
+      "upstream_md5": "fda2522594365c493121c517d3cc5a29"
+    },
+    {
+      "name": "cuda-cccl-11.8.89-0.tar.bz2",
+      "sha256": "cc68223476b91e15de718d4e31470ac9166e86eb123528bb61ec0b83c2ea1474",
+      "upstream_md5": "9c48a93deca9c86ab9393c717b55c89d"
+    },
+    {
+      "name": "libcublas-dev-11.11.3.6-0.tar.bz2",
+      "sha256": "202e37cd0210a726da327d0d380bac3d9f320e6a71ff69dd5a902587c5580b0c",
+      "upstream_md5": "d2097d064d1437dbbcce39c3e8018a4e"
+    },
+    {
+      "name": "libcurand-dev-10.3.0.86-0.tar.bz2",
+      "sha256": "fd4f8676929aca41af685eab0176e5d05a941d6ef7834fd89eee3663bd2cd5c4",
+      "upstream_md5": "5639b483c7c51ce2acb578444c0e10ce"
+    },
+    {
+      "name": "libcusparse-dev-11.7.5.86-0.tar.bz2",
+      "sha256": "f8f48bd3ffad7bd915a68fab259826cc589ff084cdcb462e4da5250aee62621c",
+      "upstream_md5": "e0c8805b9b08087d1cce37bcc270a3e4"
+    },
+    {
+      "name": "libcusolver-dev-11.4.1.48-0.tar.bz2",
+      "sha256": "04b4a8ba6268cad7a688b62948103e8b18d7086f1f0c55a80db5b0d6302b3dcf",
+      "upstream_md5": "eef8b2209666925de40dc52dc2bd0036"
+    },
+    {
+      "name": "cuda-driver-dev-11.8.89-0.tar.bz2",
+      "sha256": "d513a336083a62d11ab5424875d4ff289ea194c0f89f98fbf0ed4f4438199041",
+      "upstream_md5": "afd39b647ee4eca8a36dc996da4915c4"
+    }
+  ]
+}

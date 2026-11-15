@@ -1,0 +1,575 @@
+{
+  "$defs": {
+    "AffineDeclaration": {
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "reported",
+            "missing",
+            "invalid"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "coefficients": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 6,
+              "minItems": 6,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Coefficients"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "AffineDeclaration",
+      "type": "object"
+    },
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "media_type": {
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "path",
+        "media_type",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "AssetInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Root-relative asset reference, e.g. data/incoming/ship.png",
+          "pattern": "^(data|outputs)(/(?!\\.{1,2}(/|$))[^/\\\\\\x00]+)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "AssetInput",
+      "type": "object"
+    },
+    "BandMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "exclusiveMinimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "dtype": {
+          "title": "Dtype",
+          "type": "string"
+        },
+        "color_interpretation": {
+          "enum": [
+            "undefined",
+            "gray",
+            "palette",
+            "red",
+            "green",
+            "blue",
+            "alpha",
+            "hue",
+            "saturation",
+            "lightness",
+            "cyan",
+            "magenta",
+            "yellow",
+            "black",
+            "Y",
+            "Cb",
+            "Cr",
+            "unsupported"
+          ],
+          "title": "Color Interpretation",
+          "type": "string"
+        },
+        "scale": {
+          "$ref": "#/$defs/NumberDeclaration"
+        },
+        "offset": {
+          "$ref": "#/$defs/NumberDeclaration"
+        },
+        "unit": {
+          "$ref": "#/$defs/UnitDeclaration"
+        },
+        "nodata": {
+          "$ref": "#/$defs/NumberDeclaration"
+        },
+        "mask_flags": {
+          "items": {
+            "enum": [
+              "all_valid",
+              "per_dataset",
+              "alpha",
+              "nodata"
+            ],
+            "type": "string"
+          },
+          "title": "Mask Flags",
+          "type": "array"
+        },
+        "wavelength": {
+          "$ref": "#/$defs/NumberDeclaration"
+        }
+      },
+      "required": [
+        "index",
+        "dtype",
+        "color_interpretation",
+        "scale",
+        "offset",
+        "unit",
+        "nodata",
+        "mask_flags",
+        "wavelength"
+      ],
+      "title": "BandMetadata",
+      "type": "object"
+    },
+    "CRSDeclaration": {
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "reported",
+            "missing",
+            "invalid",
+            "unsupported"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "epsg": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Epsg"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "CRSDeclaration",
+      "type": "object"
+    },
+    "ErrorInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "suggestion": {
+          "title": "Suggestion",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "suggestion"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "GeoreferenceDeclaration": {
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "affine",
+            "gcp",
+            "rpc",
+            "gcp_rpc",
+            "missing",
+            "incomplete",
+            "invalid"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "crs": {
+          "$ref": "#/$defs/CRSDeclaration"
+        },
+        "affine": {
+          "$ref": "#/$defs/AffineDeclaration"
+        },
+        "gcp_count": {
+          "minimum": 0,
+          "title": "Gcp Count",
+          "type": "integer"
+        },
+        "gcp_crs": {
+          "$ref": "#/$defs/CRSDeclaration"
+        },
+        "rpc_state": {
+          "enum": [
+            "reported",
+            "missing",
+            "invalid"
+          ],
+          "title": "Rpc State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "crs",
+        "affine",
+        "gcp_count",
+        "gcp_crs",
+        "rpc_state"
+      ],
+      "title": "GeoreferenceDeclaration",
+      "type": "object"
+    },
+    "NumberDeclaration": {
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "reported",
+            "missing",
+            "invalid",
+            "unsupported"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "nonfinite": {
+          "anyOf": [
+            {
+              "enum": [
+                "nan",
+                "positive_infinity",
+                "negative_infinity"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Nonfinite"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "NumberDeclaration",
+      "type": "object"
+    },
+    "RasterMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "raster_metadata",
+          "default": "raster_metadata",
+          "title": "Kind",
+          "type": "string"
+        },
+        "read_scope": {
+          "const": "header_only",
+          "default": "header_only",
+          "title": "Read Scope",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/AssetInput"
+        },
+        "driver": {
+          "enum": [
+            "GTiff",
+            "PNG",
+            "JPEG",
+            "ENVI"
+          ],
+          "title": "Driver",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "count": {
+          "exclusiveMinimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "bands": {
+          "items": {
+            "$ref": "#/$defs/BandMetadata"
+          },
+          "title": "Bands",
+          "type": "array"
+        },
+        "georeference": {
+          "$ref": "#/$defs/GeoreferenceDeclaration"
+        },
+        "wavelength_unit": {
+          "$ref": "#/$defs/UnitDeclaration"
+        },
+        "coefficient_provenance": {
+          "const": "driver_header_or_default",
+          "default": "driver_header_or_default",
+          "title": "Coefficient Provenance",
+          "type": "string"
+        },
+        "sensor_state": {
+          "const": "unsupported",
+          "default": "unsupported",
+          "title": "Sensor State",
+          "type": "string"
+        },
+        "acquisition_time_state": {
+          "const": "unsupported",
+          "default": "unsupported",
+          "title": "Acquisition Time State",
+          "type": "string"
+        },
+        "physical_modality_state": {
+          "const": "not_inferred",
+          "default": "not_inferred",
+          "title": "Physical Modality State",
+          "type": "string"
+        },
+        "calibration_state": {
+          "const": "not_verified",
+          "default": "not_verified",
+          "title": "Calibration State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "driver",
+        "width",
+        "height",
+        "count",
+        "bands",
+        "georeference",
+        "wavelength_unit"
+      ],
+      "title": "RasterMetadata",
+      "type": "object"
+    },
+    "UnitDeclaration": {
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "reported",
+            "missing",
+            "unsupported"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "enum": [
+                "1",
+                "%",
+                "m",
+                "km",
+                "cm",
+                "mm",
+                "nm",
+                "um",
+                "degree",
+                "rad",
+                "K",
+                "s",
+                "Hz",
+                "dB"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "UnitDeclaration",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "4.0",
+      "default": "4.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tool_id": {
+      "const": "rasterio_inspect_raster_metadata",
+      "default": "rasterio_inspect_raster_metadata",
+      "title": "Tool Id",
+      "type": "string"
+    },
+    "tool_version": {
+      "const": "4.0.0",
+      "default": "4.0.0",
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "default": "success",
+      "enum": [
+        "success",
+        "error",
+        "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/AssetInput"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RasterMetadata"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "InspectMetadataResponse",
+  "type": "object"
+}

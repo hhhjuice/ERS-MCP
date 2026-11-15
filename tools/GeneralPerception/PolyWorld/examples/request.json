@@ -1,0 +1,8 @@
+{
+  "inputs": [{"path": "data/incoming/tile.png", "object_id": "tile-1"}],
+  "model_id": "polyworld-building-outline-single-v1",
+  "device": "auto",
+  "output_dir": "outputs",
+  "preview_limit": 20,
+  "response_format": "json"
+}

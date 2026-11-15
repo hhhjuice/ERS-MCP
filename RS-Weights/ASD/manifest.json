@@ -1,0 +1,34 @@
+{
+  "components": [
+    {
+      "role": "network",
+      "file": "network.pth",
+      "sha256": "48869903b9b21bf06942bff5b48ae868112c86587b625bebde4f5d8acdfdf1ba",
+      "size_bytes": 3652
+    },
+    {
+      "role": "scale_050",
+      "file": "scale-050.pth",
+      "sha256": "7564188a1fa06f6a151af4232e1c3acf4f85b8c26d4300ff6b531497b0a4bed2",
+      "size_bytes": 42447
+    },
+    {
+      "role": "scale_100",
+      "file": "scale-100.pth",
+      "sha256": "9f66dec16336d0394a0e6e43488755b038e3e5ef077e06c816957c80d7d3d7e8",
+      "size_bytes": 42447
+    },
+    {
+      "role": "scale_200",
+      "file": "scale-200.pth",
+      "sha256": "fcd9b8559cc2b5b3ea005415634063f8e2f86ae662e6b7f72c33f35beec2f32b",
+      "size_bytes": 42447
+    },
+    {
+      "role": "background",
+      "file": "background.npz",
+      "sha256": "fbeb496be5575fb7a006fde6652c2ab96e1a3e7be194322c7bf5953b31cbb9e5",
+      "size_bytes": 407
+    }
+  ]
+}

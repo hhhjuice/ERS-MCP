@@ -1,0 +1,37 @@
+{
+  "scope": "runtime/image-reader component sanity only; predates final API and MCP acceptance, cannot substitute for interface acceptance",
+  "completed_checks": {
+    "cpu_five_images_historical_raw_max_abs_error": 0.0,
+    "synthetic_shapes": [
+      [
+        13,
+        17,
+        111
+      ]
+    ],
+    "synthetic_dtypes": [
+      "uint16"
+    ],
+    "band_order_float32_values_preserved": true,
+    "nonidentity_scale_offset_not_applied": true,
+    "no_crs_pixel_inference": true,
+    "partial_nodata_preserved": true,
+    "all_nodata_marked_unobservable": true,
+    "insufficient_bands_error": true,
+    "nan_inf_prediction_error": true,
+    "constant_normalization_error": true,
+    "envi_sidecar_symlink_escape_rejected": true,
+    "vrt_source_escape_rejected": true,
+    "strict_json_metadata": true,
+    "source_wavelengths_nm": [
+      641.408997,
+      552.947021,
+      471.119995
+    ],
+    "malformed_optional_rpc_pixel_fallback": true
+  },
+  "test_limitations": [
+    "CPU component checks only; no claim of GPU or final interface acceptance",
+    "Optional geolocation fallback checked with a dataset proxy raising on RPC metadata; final end-to-end checks remain separate"
+  ]
+}

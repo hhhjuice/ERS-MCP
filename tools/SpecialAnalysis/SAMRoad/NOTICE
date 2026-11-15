@@ -1,0 +1,7 @@
+This package vendors the upstream SAM-Road model, graph extraction utilities and
+the segment-anything subset required by that model. The inference entry point,
+file-backed contracts, artifact export and device selection are local wrappers.
+
+Upstream:
+- SAM-Road: https://github.com/htcr/sam_road (MIT)
+- segment-anything-road: https://github.com/htcr/segment-anything-road

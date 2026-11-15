@@ -1,0 +1,27 @@
+Pix2Poly tool package
+Copyright (c) 2025 Yeshwanth Kumar Adimoolam (upstream Pix2Poly, MIT License — see LICENSE)
+
+This package vendors the following upstream components from
+https://github.com/yeshwanth95/Pix2Poly (local reproduction workspace
+methods/Pix2Poly):
+
+- config.py, utils.py, tokenizer.py, models/model.py — copied verbatim except:
+  - import lines rewritten to package-relative imports
+  - the sys.path.insert(os.getcwd()) line removed from models/model.py
+
+Upstream defect restored locally:
+- the prediction scripts import a test_config.py that is absent from the
+  upstream repository; the profile configuration is constructed in-process by
+  pix2poly_tool/runtime.py instead
+
+Deployment adapters (see SOURCE.md; numerically equivalent by construction,
+same-device native comparison pending at acceptance):
+- Encoder is built with pretrained=False and the full checkpoint state_dict is
+  loaded, avoiding an online timm download during inference
+- per-image batch-1 forward in eval mode with the native argmax decode
+- polygons are backmapped linearly from the native 224 domain to the input
+  pixel grid after the upstream area>50 filter
+
+Training (train_ddp.py, engine.py), dataset loaders, and evaluation scripts
+were not vendored; the public package exposes inference and read-only model
+queries only.

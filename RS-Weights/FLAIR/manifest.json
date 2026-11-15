@@ -1,0 +1,10 @@
+{
+  "components": [
+    {
+      "role": "checkpoint-lc-aerial",
+      "file": "flair_lc_aerial.safetensors",
+      "sha256": "6b8ebf4c0fa76a492cf9945df2cd064387ccd47f1fa8ddd34dd6f433205ce22c",
+      "size_bytes": 363344504
+    }
+  ]
+}

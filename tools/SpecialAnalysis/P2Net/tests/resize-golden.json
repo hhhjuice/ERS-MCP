@@ -1,0 +1,24 @@
+{
+  "source": "original customResize before tool extraction",
+  "original_function_sha256": "ca5c96b967038c7de8c7915c3a96416aca8b8de474abe198daf69b1d310d0c87",
+  "cases": [
+    {
+      "width": 37,
+      "height": 91,
+      "channels": 3,
+      "output_sha256": "db742676c3e286c7195d1ac7b0f47e57c2c23a93cd327ea97195745db6f1b393"
+    },
+    {
+      "width": 120,
+      "height": 23,
+      "channels": 3,
+      "output_sha256": "900ff6a4c00f6058cd87a7e1ab83cac5d78f206971078297cb61e4f2ae5cdb7e"
+    },
+    {
+      "width": 32,
+      "height": 32,
+      "channels": 1,
+      "output_sha256": "bcf1eb1975d74b93b9441558df20bedbe9f3160a7ee3badba40f0cb34f336ac0"
+    }
+  ]
+}

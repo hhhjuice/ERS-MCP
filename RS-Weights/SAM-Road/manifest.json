@@ -1,0 +1,22 @@
+{
+  "components": [
+    {
+      "role": "checkpoint_cityscale",
+      "file": "cityscale_vitb_512_e10.ckpt",
+      "sha256": "f1369a067d3cf3126324457fb80e499a74ea126dc23df94eef502e7c1fe51445",
+      "size_bytes": 1054078423
+    },
+    {
+      "role": "checkpoint_spacenet",
+      "file": "spacenet_vitb_256_e10.ckpt",
+      "sha256": "60ddc65430bb9fdb46338cf8494e29cb08be3b41708dfe9d6444b092f5bad168",
+      "size_bytes": 1046803927
+    },
+    {
+      "role": "sam_backbone",
+      "file": "sam_vit_b_01ec64.pth",
+      "sha256": "ec2df62732614e57411cdcf32a23ffdf28910380d03139ee0f4fcbe91eb8c912",
+      "size_bytes": 375042383
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+This package vendors the released crop-mode Damage-TriageFormer architecture and
+inference recipe. It uses the local DINOv3 ViT-L/16 architecture configuration
+and the full fine-tuned checkpoint; it does not require the gated DINOv3 base
+weights at inference.
+
+Upstream:
+- https://github.com/YimingXiao98/Damage-TriageFormer (MIT)
+- https://huggingface.co/Ymx1025/DamageTriageFormer-model (CC-BY-NC-4.0)
+- https://huggingface.co/datasets/Ymx1025/DamageTriage-Bench (CC-BY-NC-4.0)

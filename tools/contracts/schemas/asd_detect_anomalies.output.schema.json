@@ -1,0 +1,700 @@
+{
+  "$defs": {
+    "AnomalyMap": {
+      "additionalProperties": false,
+      "properties": {
+        "input_index": {
+          "minimum": 0,
+          "title": "Input Index",
+          "type": "integer"
+        },
+        "object_id": {
+          "title": "Object Id",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "model_shape": {
+          "default": [
+            256,
+            256
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Model Shape",
+          "type": "array"
+        },
+        "native_shape": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Native Shape",
+          "type": "array"
+        },
+        "raw_min": {
+          "title": "Raw Min",
+          "type": "number"
+        },
+        "raw_max": {
+          "title": "Raw Max",
+          "type": "number"
+        },
+        "scores_asset": {
+          "title": "Scores Asset",
+          "type": "string"
+        },
+        "raster_asset": {
+          "title": "Raster Asset",
+          "type": "string"
+        },
+        "preview_asset": {
+          "title": "Preview Asset",
+          "type": "string"
+        },
+        "processing_asset": {
+          "title": "Processing Asset",
+          "type": "string"
+        }
+      },
+      "required": [
+        "input_index",
+        "object_id",
+        "path",
+        "native_shape",
+        "raw_min",
+        "raw_max",
+        "scores_asset",
+        "raster_asset",
+        "preview_asset",
+        "processing_asset"
+      ],
+      "title": "AnomalyMap",
+      "type": "object"
+    },
+    "AnomalyResult": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "anomaly_score_maps",
+          "default": "anomaly_score_maps",
+          "title": "Kind",
+          "type": "string"
+        },
+        "score_type": {
+          "const": "mahalanobis_distance",
+          "default": "mahalanobis_distance",
+          "title": "Score Type",
+          "type": "string"
+        },
+        "score_direction": {
+          "const": "higher_is_more_anomalous",
+          "default": "higher_is_more_anomalous",
+          "title": "Score Direction",
+          "type": "string"
+        },
+        "calibrated": {
+          "const": false,
+          "default": false,
+          "title": "Calibrated",
+          "type": "boolean"
+        },
+        "preprocessing_version": {
+          "const": "spectral-selected-bands-256-v1",
+          "default": "spectral-selected-bands-256-v1",
+          "title": "Preprocessing Version",
+          "type": "string"
+        },
+        "background_id": {
+          "const": "spectral-normal-reference-v1",
+          "default": "spectral-normal-reference-v1",
+          "title": "Background Id",
+          "type": "string"
+        },
+        "normalization": {
+          "$ref": "#/$defs/RequestNormalization"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/SpectralImage"
+          },
+          "minItems": 1,
+          "title": "Images",
+          "type": "array"
+        },
+        "maps": {
+          "items": {
+            "$ref": "#/$defs/AnomalyMap"
+          },
+          "title": "Maps",
+          "type": "array"
+        },
+        "total_count": {
+          "description": "Number of image score maps, not anomaly objects or pixels",
+          "exclusiveMinimum": 0,
+          "title": "Total Count",
+          "type": "integer"
+        },
+        "returned_count": {
+          "minimum": 0,
+          "title": "Returned Count",
+          "type": "integer"
+        },
+        "preview_truncated": {
+          "default": false,
+          "title": "Preview Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "normalization",
+        "images",
+        "maps",
+        "total_count",
+        "returned_count"
+      ],
+      "title": "AnomalyResult",
+      "type": "object"
+    },
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "media_type": {
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "path",
+        "media_type",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "AssetInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Root-relative asset reference, e.g. data/incoming/ship.png",
+          "pattern": "^(data|outputs)(/(?!\\.{1,2}(/|$))[^/\\\\\\x00]+)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "AssetInput",
+      "type": "object"
+    },
+    "ErrorInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "suggestion": {
+          "title": "Suggestion",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "suggestion"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "RequestNormalization": {
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "title": "Min",
+          "type": "number"
+        },
+        "max": {
+          "title": "Max",
+          "type": "number"
+        },
+        "scope": {
+          "const": "current_request",
+          "default": "current_request",
+          "title": "Scope",
+          "type": "string"
+        },
+        "input_count": {
+          "exclusiveMinimum": 0,
+          "title": "Input Count",
+          "type": "integer"
+        },
+        "calibrated": {
+          "const": false,
+          "default": false,
+          "title": "Calibrated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "min",
+        "max",
+        "input_count"
+      ],
+      "title": "RequestNormalization",
+      "type": "object"
+    },
+    "SpectralImage": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "title": "Object Id",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "band_count": {
+          "minimum": 111,
+          "title": "Band Count",
+          "type": "integer"
+        },
+        "dtypes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Dtypes",
+          "type": "array"
+        },
+        "selected_band_indices_zero_based": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Selected Band Indices Zero Based",
+          "type": "array"
+        },
+        "selected_scales": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Selected Scales",
+          "type": "array"
+        },
+        "selected_offsets": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Selected Offsets",
+          "type": "array"
+        },
+        "selected_units": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Selected Units",
+          "type": "array"
+        },
+        "selected_wavelengths": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Selected Wavelengths",
+          "type": "array"
+        },
+        "wavelength_units": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wavelength Units"
+        },
+        "stored_value_ranges": {
+          "items": {
+            "$ref": "#/$defs/StoredRange"
+          },
+          "title": "Stored Value Ranges",
+          "type": "array"
+        },
+        "nodata_values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Nodata Values",
+          "type": "array"
+        },
+        "selected_valid_pixels": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Selected Valid Pixels",
+          "type": "array"
+        },
+        "all_selected_valid_pixels": {
+          "minimum": 0,
+          "title": "All Selected Valid Pixels",
+          "type": "integer"
+        },
+        "observation_status": {
+          "enum": [
+            "observed",
+            "partially_observed",
+            "unobservable"
+          ],
+          "title": "Observation Status",
+          "type": "string"
+        },
+        "mask_policy": {
+          "title": "Mask Policy",
+          "type": "string"
+        },
+        "scale_offset_policy": {
+          "title": "Scale Offset Policy",
+          "type": "string"
+        },
+        "georeferenced": {
+          "title": "Georeferenced",
+          "type": "boolean"
+        },
+        "source_crs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Crs"
+        },
+        "source_crs_wkt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Crs Wkt"
+        },
+        "affine": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Affine"
+        },
+        "source_affine": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Source Affine",
+          "type": "array"
+        },
+        "gcp_count": {
+          "minimum": 0,
+          "title": "Gcp Count",
+          "type": "integer"
+        },
+        "has_rpc": {
+          "title": "Has Rpc",
+          "type": "boolean"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "path",
+        "object_id",
+        "width",
+        "height",
+        "band_count",
+        "dtypes",
+        "selected_band_indices_zero_based",
+        "selected_scales",
+        "selected_offsets",
+        "selected_units",
+        "selected_wavelengths",
+        "wavelength_units",
+        "stored_value_ranges",
+        "nodata_values",
+        "selected_valid_pixels",
+        "all_selected_valid_pixels",
+        "observation_status",
+        "mask_policy",
+        "scale_offset_policy",
+        "georeferenced",
+        "source_crs",
+        "source_crs_wkt",
+        "affine",
+        "source_affine",
+        "gcp_count",
+        "has_rpc",
+        "warnings"
+      ],
+      "title": "SpectralImage",
+      "type": "object"
+    },
+    "StoredRange": {
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Min"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max"
+        },
+        "nonfinite_count": {
+          "minimum": 0,
+          "title": "Nonfinite Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "min",
+        "max",
+        "nonfinite_count"
+      ],
+      "title": "StoredRange",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "4.0",
+      "default": "4.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tool_id": {
+      "const": "asd_detect_anomalies",
+      "default": "asd_detect_anomalies",
+      "title": "Tool Id",
+      "type": "string"
+    },
+    "tool_version": {
+      "const": "4.0.0",
+      "default": "4.0.0",
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "default": "success",
+      "enum": [
+        "success",
+        "error",
+        "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/AssetInput"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AnomalyResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "AnomalyResponse",
+  "type": "object"
+}

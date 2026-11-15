@@ -1,0 +1,384 @@
+{
+  "$defs": {
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "media_type": {
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "path",
+        "media_type",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "AssetInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Root-relative asset reference, e.g. data/incoming/ship.png",
+          "pattern": "^(data|outputs)(/(?!\\.{1,2}(/|$))[^/\\\\\\x00]+)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "AssetInput",
+      "type": "object"
+    },
+    "DamageDetection": {
+      "additionalProperties": false,
+      "properties": {
+        "input_index": {
+          "minimum": 0,
+          "title": "Input Index",
+          "type": "integer"
+        },
+        "object_id": {
+          "title": "Object Id",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "bbox_pixels": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Bbox Pixels",
+          "type": "array"
+        },
+        "label_index": {
+          "maximum": 4,
+          "minimum": 0,
+          "title": "Label Index",
+          "type": "integer"
+        },
+        "label_name": {
+          "title": "Label Name",
+          "type": "string"
+        },
+        "damage_level": {
+          "maximum": 4,
+          "minimum": 0,
+          "title": "Damage Level",
+          "type": "integer"
+        },
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        }
+      },
+      "required": [
+        "input_index",
+        "object_id",
+        "path",
+        "bbox_pixels",
+        "label_index",
+        "label_name",
+        "damage_level",
+        "confidence"
+      ],
+      "title": "DamageDetection",
+      "type": "object"
+    },
+    "ErrorInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "suggestion": {
+          "title": "Suggestion",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "suggestion"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "TornadoImage": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "title": "Object Id",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "source_channels": {
+          "exclusiveMinimum": 0,
+          "title": "Source Channels",
+          "type": "integer"
+        },
+        "source_format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Format"
+        },
+        "observation_status": {
+          "const": "observed",
+          "default": "observed",
+          "title": "Observation Status",
+          "type": "string"
+        },
+        "preprocessing": {
+          "const": "rgb-detector-896-v1",
+          "default": "rgb-detector-896-v1",
+          "title": "Preprocessing",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "object_id",
+        "width",
+        "height",
+        "source_channels"
+      ],
+      "title": "TornadoImage",
+      "type": "object"
+    },
+    "TornadoResult": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "building_damage_detections",
+          "default": "building_damage_detections",
+          "title": "Kind",
+          "type": "string"
+        },
+        "label_set_id": {
+          "const": "tornadonet-ds0-ds4-v1",
+          "default": "tornadonet-ds0-ds4-v1",
+          "title": "Label Set Id",
+          "type": "string"
+        },
+        "closed_set": {
+          "const": true,
+          "default": true,
+          "title": "Closed Set",
+          "type": "boolean"
+        },
+        "confidence_type": {
+          "const": "uncalibrated_detection_score",
+          "default": "uncalibrated_detection_score",
+          "title": "Confidence Type",
+          "type": "string"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/TornadoImage"
+          },
+          "minItems": 1,
+          "title": "Images",
+          "type": "array"
+        },
+        "detections": {
+          "items": {
+            "$ref": "#/$defs/DamageDetection"
+          },
+          "title": "Detections",
+          "type": "array"
+        },
+        "total_count": {
+          "minimum": 0,
+          "title": "Total Count",
+          "type": "integer"
+        },
+        "returned_count": {
+          "minimum": 0,
+          "title": "Returned Count",
+          "type": "integer"
+        },
+        "preview_truncated": {
+          "default": false,
+          "title": "Preview Truncated",
+          "type": "boolean"
+        },
+        "class_counts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Class Counts",
+          "type": "object"
+        },
+        "score_threshold": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Score Threshold",
+          "type": "number"
+        }
+      },
+      "required": [
+        "images",
+        "detections",
+        "total_count",
+        "returned_count",
+        "class_counts",
+        "score_threshold"
+      ],
+      "title": "TornadoResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "4.0",
+      "default": "4.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tool_id": {
+      "const": "tornadonet_detect_building_damage",
+      "default": "tornadonet_detect_building_damage",
+      "title": "Tool Id",
+      "type": "string"
+    },
+    "tool_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "default": "success",
+      "enum": [
+        "success",
+        "error",
+        "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/AssetInput"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TornadoResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "TornadoResponse",
+  "type": "object"
+}

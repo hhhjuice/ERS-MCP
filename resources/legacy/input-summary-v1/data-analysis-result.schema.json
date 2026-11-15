@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Autonomous forward result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "input", "coverage", "elements", "tasks", "limitations"],
+  "properties": {
+    "status": {"enum": ["completed", "partial", "failed"]},
+    "input": {
+      "type": "object", "additionalProperties": false,
+      "required": ["asset", "interpretation", "evidence"],
+      "properties": {
+        "asset": {"$ref": "#/$defs/asset"},
+        "interpretation": {"type": "string", "minLength": 1, "description": "Agent's physical input interpretation and uncertainty."},
+        "evidence": {"$ref": "#/$defs/evidence"}
+      }
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["scope", "state", "evidence"],
+        "properties": {
+          "scope": {"type": "string", "minLength": 1, "description": "Actual spatial extent and concepts inspected, including pixel coordinates where relevant."},
+          "state": {"enum": ["inspected", "not_observed", "not_observable", "insufficient_evidence"]},
+          "evidence": {"$ref": "#/$defs/evidence"}
+        }
+      }
+    },
+    "elements": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "element_id", "state", "observation", "evidence"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "element_id": {"type": ["string", "null"], "description": "Stable catalog concept ID, or null if unresolved."},
+          "state": {"enum": ["observed", "no_candidates", "insufficient_evidence", "not_observable", "not_observed"]},
+          "observation": {"type": "string", "minLength": 1, "description": "Identity, location or checked scope, and observation limitations."},
+          "evidence": {"$ref": "#/$defs/evidence"}
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["task_id", "targets", "status", "summary", "artifacts", "limitations"],
+        "properties": {
+          "task_id": {"type": "string", "minLength": 1},
+          "targets": {"type": "array", "items": {"type": "string"}, "description": "Element record IDs; empty for a whole-observation task."},
+          "status": {"enum": ["completed", "partial", "not_applicable", "not_executed", "insufficient_evidence", "not_observable", "failed"]},
+          "summary": {"type": "string", "minLength": 1, "description": "Actual result, including required task outputs or why they are unavailable."},
+          "artifacts": {"type": "array", "items": {"$ref": "#/$defs/asset"}},
+          "limitations": {"$ref": "#/$defs/limitations"}
+        }
+      }
+    },
+    "limitations": {"$ref": "#/$defs/limitations"}
+  },
+  "$defs": {
+    "asset": {"type": "string", "pattern": "^(data|outputs)/(?!\\.{1,2}(/|$))[^/\\\\\\u0000-\\u001f]+(/(?!\\.{1,2}(/|$))[^/\\\\\\u0000-\\u001f]+)*(?![\\s\\S])"},
+    "limitations": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "evidence_asset": {"anyOf": [{"$ref": "#/$defs/asset"}, {"const": "input.json"}]},
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["asset", "description"],
+        "properties": {
+          "asset": {"$ref": "#/$defs/evidence_asset"},
+          "description": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

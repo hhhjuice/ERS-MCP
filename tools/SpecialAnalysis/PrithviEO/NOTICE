@@ -1,0 +1,9 @@
+This package vendors no upstream training framework source. It pins and imports
+TerraTorch (Apache-2.0) at runtime and packages fixed Prithvi-EO-2.0 fine-tuned
+checkpoint loading, raster validity handling, overlap-free 512-pixel windowing,
+artifact export and the MCP/Python/CLI contract adapter.
+
+Upstream:
+- TerraTorch: https://github.com/torchgeo/terratorch
+- Prithvi-EO-2.0 flood checkpoint card: https://huggingface.co/ibm-nasa-geospatial/Prithvi-EO-2.0-300M-TL-Sen1Floods11
+- Prithvi-EO-2.0 burn-scar checkpoint card: https://huggingface.co/ibm-nasa-geospatial/Prithvi-EO-2.0-300M-BurnScars

@@ -1,0 +1,34 @@
+{
+  "components": [
+    {
+      "role": "checkpoint-wuhan",
+      "file": "unet_wuhan.pth.tar",
+      "sha256": "a1bcf0bd4d2a44fe241be235b5b0c295d6a25a87a75b10df614ffc42b61f3037",
+      "size_bytes": 138258797
+    },
+    {
+      "role": "checkpoint-chengdu",
+      "file": "unet_chengdu.pth.tar",
+      "sha256": "5ad65536343e8fdb9414c955554a1009514ad6473c863a9d2b0d3050f53e9b65",
+      "size_bytes": 138258797
+    },
+    {
+      "role": "checkpoint-shanghai",
+      "file": "unet_shanghai.pth.tar",
+      "sha256": "94a5fe7cb9d5e39b3806a8f166f5f2abda6ed8a572dc0a6590247925f7dbb48d",
+      "size_bytes": 138258797
+    },
+    {
+      "role": "checkpoint-beijing",
+      "file": "unet_beijing.pth.tar",
+      "sha256": "6d44e65797fda1434daa6f5aa4e75a625536158d421db32b1648458ceb721834",
+      "size_bytes": 138258861
+    },
+    {
+      "role": "checkpoint-guangzhou",
+      "file": "unet_guangzhou.pth.tar",
+      "sha256": "7008f6c9ee78096c5238a2393aee919eb9bf1510b0075db0b473a70948dc8a14",
+      "size_bytes": 138258797
+    }
+  ]
+}

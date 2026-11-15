@@ -1,0 +1,252 @@
+{
+  "$defs": {
+    "RuntimeRegistration": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "in_process",
+            "mcp"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "directory": {
+          "title": "Directory",
+          "type": "string"
+        },
+        "module": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Module"
+        }
+      },
+      "required": [
+        "kind",
+        "directory"
+      ],
+      "title": "RuntimeRegistration",
+      "type": "object"
+    },
+    "ServerRegistration": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "environment": {
+          "title": "Environment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "environment"
+      ],
+      "title": "ServerRegistration",
+      "type": "object"
+    },
+    "ToolRegistration": {
+      "additionalProperties": false,
+      "properties": {
+        "tool_id": {
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9]*_[a-z0-9_]+$",
+          "title": "Tool Id",
+          "type": "string"
+        },
+        "method_id": {
+          "title": "Method Id",
+          "type": "string"
+        },
+        "runtime_id": {
+          "title": "Runtime Id",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "basic",
+            "perception",
+            "analysis"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "physical_types": {
+          "items": {
+            "enum": [
+              "optical_rgb",
+              "optical_multispectral",
+              "sar_detected",
+              "sar_complex"
+            ],
+            "type": "string"
+          },
+          "title": "Physical Types",
+          "type": "array"
+        },
+        "task_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Task Ids",
+          "type": "array"
+        },
+        "element_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Element Ids",
+          "type": "array"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        },
+        "support_level": {
+          "anyOf": [
+            {
+              "enum": [
+                "full",
+                "partial"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Support Level"
+        },
+        "task_support": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "enum": [
+                  "full",
+                  "partial"
+                ],
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Task Support"
+        },
+        "task_support_notes": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Task Support Notes"
+        },
+        "label_to_element": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label To Element"
+        },
+        "module": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Module"
+        },
+        "operation": {
+          "default": "OPERATION",
+          "title": "Operation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool_id",
+        "method_id",
+        "runtime_id",
+        "category"
+      ],
+      "title": "ToolRegistration",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "3.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "servers": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ServerRegistration"
+      },
+      "title": "Servers",
+      "type": "object"
+    },
+    "runtimes": {
+      "additionalProperties": {
+        "$ref": "#/$defs/RuntimeRegistration"
+      },
+      "title": "Runtimes",
+      "type": "object"
+    },
+    "tools": {
+      "items": {
+        "$ref": "#/$defs/ToolRegistration"
+      },
+      "title": "Tools",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "servers",
+    "runtimes",
+    "tools"
+  ],
+  "title": "Registry",
+  "type": "object"
+}

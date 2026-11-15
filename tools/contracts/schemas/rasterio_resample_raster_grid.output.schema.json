@@ -1,0 +1,544 @@
+{
+  "$defs": {
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "media_type": {
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "path",
+        "media_type",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "AssetInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Root-relative asset reference, e.g. data/incoming/ship.png",
+          "pattern": "^(data|outputs)(/(?!\\.{1,2}(/|$))[^/\\\\\\x00]+)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "AssetInput",
+      "type": "object"
+    },
+    "ErrorInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "suggestion": {
+          "title": "Suggestion",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "suggestion"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "MaskRef": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "reference_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Path"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "MaskRef",
+      "type": "object"
+    },
+    "PixelSize": {
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "title": "PixelSize",
+      "type": "object"
+    },
+    "RasterInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "count": {
+          "exclusiveMinimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "bands": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Bands",
+          "type": "array"
+        },
+        "dtype": {
+          "title": "Dtype",
+          "type": "string"
+        },
+        "crs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Crs"
+        },
+        "affine": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 6,
+              "minItems": 6,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Affine"
+        },
+        "scales": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Scales",
+          "type": "array"
+        },
+        "offsets": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Offsets",
+          "type": "array"
+        },
+        "band_names": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Band Names",
+          "type": "array"
+        },
+        "units": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Units",
+          "type": "array"
+        },
+        "nodata": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Nodata",
+          "type": "array"
+        },
+        "valid_pixels": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Valid Pixels",
+          "type": "array"
+        },
+        "valid_mask": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MaskRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path",
+        "width",
+        "height",
+        "count",
+        "bands",
+        "dtype",
+        "scales",
+        "offsets",
+        "band_names",
+        "units"
+      ],
+      "title": "RasterInfo",
+      "type": "object"
+    },
+    "RasterTransform": {
+      "additionalProperties": false,
+      "properties": {
+        "source_path": {
+          "title": "Source Path",
+          "type": "string"
+        },
+        "target_path": {
+          "title": "Target Path",
+          "type": "string"
+        },
+        "source_to_target": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 6,
+          "minItems": 6,
+          "title": "Source To Target",
+          "type": "array"
+        },
+        "target_to_source": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 6,
+          "minItems": 6,
+          "title": "Target To Source",
+          "type": "array"
+        },
+        "source_size": {
+          "$ref": "#/$defs/PixelSize"
+        },
+        "target_size": {
+          "$ref": "#/$defs/PixelSize"
+        },
+        "convention": {
+          "const": "continuous_pixel_xy_top_left_corner",
+          "default": "continuous_pixel_xy_top_left_corner",
+          "title": "Convention",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_path",
+        "target_path",
+        "source_to_target",
+        "target_to_source",
+        "source_size",
+        "target_size"
+      ],
+      "title": "RasterTransform",
+      "type": "object"
+    },
+    "ResampleResult": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "resampled_raster",
+          "default": "resampled_raster",
+          "title": "Kind",
+          "type": "string"
+        },
+        "raster": {
+          "$ref": "#/$defs/RasterInfo"
+        },
+        "transform": {
+          "$ref": "#/$defs/RasterTransform"
+        },
+        "source": {
+          "$ref": "#/$defs/RasterInfo"
+        },
+        "data_kind": {
+          "enum": [
+            "continuous",
+            "categorical",
+            "instance",
+            "mask"
+          ],
+          "title": "Data Kind",
+          "type": "string"
+        },
+        "resampling": {
+          "enum": [
+            "nearest",
+            "bilinear"
+          ],
+          "title": "Resampling",
+          "type": "string"
+        },
+        "reference_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reference Path"
+        },
+        "output_dtype_policy": {
+          "enum": [
+            "preserve",
+            "float32",
+            "float64"
+          ],
+          "title": "Output Dtype Policy",
+          "type": "string"
+        },
+        "integer_rounding": {
+          "anyOf": [
+            {
+              "const": "nearest_even_and_dtype_clip",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Integer Rounding"
+        },
+        "spatial_detail_added": {
+          "const": false,
+          "default": false,
+          "title": "Spatial Detail Added",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "raster",
+        "transform",
+        "source",
+        "data_kind",
+        "resampling",
+        "reference_path",
+        "output_dtype_policy",
+        "integer_rounding"
+      ],
+      "title": "ResampleResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "4.0",
+      "default": "4.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tool_id": {
+      "const": "rasterio_resample_raster_grid",
+      "default": "rasterio_resample_raster_grid",
+      "title": "Tool Id",
+      "type": "string"
+    },
+    "tool_version": {
+      "const": "4.0.1",
+      "default": "4.0.1",
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "default": "success",
+      "enum": [
+        "success",
+        "error",
+        "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/AssetInput"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ResampleResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "ResampleResponse",
+  "type": "object"
+}

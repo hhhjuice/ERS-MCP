@@ -1,0 +1,5 @@
+ASD inference source notice
+
+Network and Gaussian distance prediction are derived from https://github.com/Jingtao-Li-CVer/ASD at f714f83381364ffe11aae390eb56c1de1fb47a5c. The upstream repository LICENSE is preserved byte-for-byte in LICENSE, including its original copyright notice. Pooling source attributes https://github.com/erezposner/Fast_Dense_Feature_Extraction; that attribution is retained in vendor/pooling.py.
+
+The deployment contains the original network definitions and forward computation, the used pooling classes, and Gaussian distance prediction. Unused imports, path manipulation, unused multiConv, training/fitting/alternative estimators, datasets, metrics and runners are excluded. Imports are package relative. No neural arithmetic or checkpoint tensor is modified. The frozen background retains the original numeric arrays without sample metadata. Detailed weight/background provenance and extraction patch are maintained in the repository reproduction records rather than public tool discovery. This source LICENSE does not independently establish a license for third-party datasets or supplied checkpoint files.

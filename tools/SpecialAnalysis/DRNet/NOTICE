@@ -1,0 +1,18 @@
+DRNet remote-sensing tool for RS-BenchMark.
+
+The bundled mmrotate code and inference configuration are derived from
+https://github.com/54wb/DRNet and OpenMMLab MMRotate. Original OpenMMLab
+copyright notices are retained. The upstream README declares Apache-2.0;
+the license text is included in LICENSE.
+
+RS-BenchMark adaptations include dependency compatibility, standalone
+imports, CPU/CUDA inference, optional geospatial metadata, lifecycle
+instrumentation and the MCP interface. Version 3 preserves the local methods/
+source decoding, patch pipeline, original overlapping class inverse groups and
+unfiltered native predictions; presentation parent mappings do not alter model
+filtering. The original method and reproduction
+history are credited in README.md. The official model checkpoint is
+identified separately by its source URL and SHA-256 in weights/manifest.json.
+
+The unused upstream training entrypoint mmrotate/apis/train.py is omitted
+from this inference package; the upstream source remains in the development archive.

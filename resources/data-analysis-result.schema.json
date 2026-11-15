@@ -1,0 +1,565 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rs-benchmark:data-analysis-result:structured-input-v3",
+  "title": "Autonomous forward result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "input",
+    "elements",
+    "tasks"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "completed",
+        "partial",
+        "failed"
+      ]
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Final judgments about the entire actual input asset. Null means unknown.",
+      "required": [
+        "asset",
+        "physical_type",
+        "format",
+        "companion_files",
+        "width",
+        "height",
+        "stored_band_count",
+        "observed_band_count",
+        "band_semantics",
+        "wavelengths",
+        "dtype",
+        "value_range",
+        "physical_quantity",
+        "unit",
+        "scale",
+        "offset",
+        "nodata",
+        "valid_mask",
+        "observation_state",
+        "grid",
+        "resolution",
+        "crs",
+        "georeference"
+      ],
+      "properties": {
+        "asset": {
+          "$ref": "#/$defs/input_asset"
+        },
+        "physical_type": {
+          "enum": [
+            null,
+            "optical_rgb",
+            "optical_multispectral",
+            "sar_detected",
+            "sar_complex"
+          ]
+        },
+        "format": {
+          "$ref": "#/$defs/nullable_token",
+          "description": "Case-sensitive actual format identifier using driver spelling: PNG, JPEG, GTiff, ENVI, BMP, GIF, WEBP, JP2OpenJPEG, HDF5, netCDF, NPY or NPZ. Other formats retain their native driver identifier; do not infer from extension alone."
+        },
+        "companion_files": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/input_asset"
+          },
+          "description": "Necessary native companion assets, excluding the primary asset. Empty means none."
+        },
+        "width": {
+          "$ref": "#/$defs/nullable_count"
+        },
+        "height": {
+          "$ref": "#/$defs/nullable_count"
+        },
+        "stored_band_count": {
+          "$ref": "#/$defs/nullable_count"
+        },
+        "observed_band_count": {
+          "$ref": "#/$defs/nullable_count",
+          "description": "Observation bands, excluding alpha; cannot exceed stored_band_count."
+        },
+        "band_semantics": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/nullable_token"
+          },
+          "description": "One semantic token per storage band, in order; unknown entries are null."
+        },
+        "wavelengths": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "description": "Nanometres, in observation-band order; one value per observed band."
+        },
+        "dtype": {
+          "$ref": "#/$defs/nullable_token",
+          "description": "Case-sensitive canonical storage dtype: bool, uint8, int8, uint16, int16, uint32, int32, uint64, int64, float16, float32, float64, complex64 or complex128. Use lowercase NumPy dtype names, without byte-order prefixes or aliases such as Byte/Float32."
+        },
+        "value_range": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          },
+          "description": "[minimum, maximum] of valid observation-band storage values over the whole asset; excludes alpha and display stretching."
+        },
+        "physical_quantity": {
+          "$ref": "#/$defs/nullable_token"
+        },
+        "unit": {
+          "$ref": "#/$defs/nullable_token",
+          "description": "Unit of the physical quantity; null when unconfirmed."
+        },
+        "scale": {
+          "$ref": "#/$defs/nullable_numbers",
+          "description": "One scale per storage band, in order."
+        },
+        "offset": {
+          "$ref": "#/$defs/nullable_numbers",
+          "description": "One offset per storage band, in order."
+        },
+        "nodata": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "enum": [
+                  "NaN",
+                  "Infinity",
+                  "-Infinity"
+                ]
+              }
+            ]
+          },
+          "description": "One declaration per storage band. An inner null means no declared NoData; an outer null means unknown."
+        },
+        "valid_mask": {
+          "enum": [
+            null,
+            "none",
+            "alpha",
+            "nodata",
+            "internal",
+            "external",
+            "mixed"
+          ],
+          "description": "Explicit input mask declaration, not a claim about actual valid coverage."
+        },
+        "observation_state": {
+          "enum": [
+            null,
+            "all_valid",
+            "partially_valid",
+            "no_valid_pixels"
+          ],
+          "description": "Numerical validity only, not cloud, occlusion, sensor quality or normal background."
+        },
+        "grid": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "number"
+          },
+          "description": "Declared affine coefficients [a,b,c,d,e,f]: x=a*column+b*row+c, y=d*column+e*row+f. A fallback identity is not a declared grid."
+        },
+        "resolution": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y",
+            "unit"
+          ],
+          "properties": {
+            "x": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "y": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "unit": {
+              "enum": [
+                "metre",
+                "degree",
+                "pixel"
+              ]
+            }
+          },
+          "description": "Pixel spacing in actual coordinate units; angular spacing is not metric GSD."
+        },
+        "crs": {
+          "$ref": "#/$defs/nullable_token",
+          "description": "Canonical CRS identifier, e.g. EPSG:32650 or OGC:CRS84. 'none' means no declared CRS; null means unknown."
+        },
+        "georeference": {
+          "enum": [
+            null,
+            "none",
+            "unverified",
+            "verified"
+          ],
+          "description": "Reliability judgment; a CRS declaration alone does not establish verified geolocation."
+        }
+      }
+    },
+    "elements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "element_id",
+          "state",
+          "artifacts",
+          "count",
+          "objects"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "element_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stable catalog concept ID, or null if unresolved."
+          },
+          "state": {
+            "enum": [
+              "observed",
+              "no_candidates",
+              "insufficient_evidence",
+              "not_observable",
+              "not_observed"
+            ]
+          },
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/asset"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Exactly the number of objects in this group."
+          },
+          "objects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "geometry"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Object identifier, unique throughout this submission."
+                },
+                "geometry": {
+                  "$ref": "#/$defs/nullableGeometry",
+                  "description": "Location in original primary-asset pixels. Null means unlocalized prediction."
+                }
+              }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "observed"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "count": {
+                  "minimum": 1
+                },
+                "objects": {
+                  "minItems": 1
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "count": {
+                  "const": 0
+                },
+                "objects": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "task_id",
+          "target_object_id",
+          "status",
+          "artifacts"
+        ],
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "partial",
+              "not_applicable",
+              "not_executed",
+              "insufficient_evidence",
+              "not_observable",
+              "failed"
+            ]
+          },
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/asset"
+            }
+          },
+          "target_object_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "A submitted elements[].objects[].id; explicit null means the entire primary observation. Repeat the task for separate objects. Missing is not whole-scene."
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "input_asset": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/asset"
+        },
+        {
+          "pattern": "^data/"
+        }
+      ]
+    },
+    "nullable_token": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "pattern": "^\\S+$"
+    },
+    "nullable_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "nullable_numbers": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "minItems": 1,
+      "items": {
+        "type": "number"
+      }
+    },
+    "asset": {
+      "type": "string",
+      "pattern": "^(data|outputs)/(?!\\.{1,2}(/|$))[^/\\\\\\u0000-\\u001f]+(/(?!\\.{1,2}(/|$))[^/\\\\\\u0000-\\u001f]+)*(?![\\s\\S])"
+    },
+    "point": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "coordinates",
+        "frame",
+        "unit"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "polygon",
+            "multipolygon",
+            "line",
+            "point"
+          ]
+        },
+        "coordinates": {
+          "type": "array"
+        },
+        "frame": {
+          "const": "source_pixel"
+        },
+        "unit": {
+          "const": "pixel"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "point"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "coordinates": {
+                "$ref": "#/$defs/point"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "line"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "coordinates": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "$ref": "#/$defs/point"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "polygon"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "coordinates": {
+                "type": "array",
+                "minItems": 3,
+                "items": {
+                  "$ref": "#/$defs/point"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "multipolygon"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "coordinates": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "array",
+                  "minItems": 3,
+                  "items": {
+                    "$ref": "#/$defs/point"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "nullableGeometry": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/geometry"
+        }
+      ]
+    }
+  }
+}

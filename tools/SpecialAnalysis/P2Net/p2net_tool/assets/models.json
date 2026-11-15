@@ -1,0 +1,45 @@
+{
+  "schema_version": "4.0",
+  "models": [
+    {
+      "model_version": "951abf903b3e1515d4e6d4754e0dc8106a00822d",
+      "num_classes": 23,
+      "proxy_per_cls": 3,
+      "model_id": "p2net-ship-set-a-base-v1",
+      "label_set_id": "ship-categories-a-v1",
+      "label_semantics": "opaque",
+      "labels_file": "ship-categories-a-v1.json",
+      "labels_sha256": "fddf3b5d44668a2fa9469fc7c116a72e8e98fd6e678c1b775c0a8286a6f74d6e"
+    },
+    {
+      "model_version": "951abf903b3e1515d4e6d4754e0dc8106a00822d",
+      "num_classes": 23,
+      "proxy_per_cls": 3,
+      "model_id": "p2net-ship-set-a-alt-v1",
+      "label_set_id": "ship-categories-a-v1",
+      "label_semantics": "opaque",
+      "labels_file": "ship-categories-a-v1.json",
+      "labels_sha256": "fddf3b5d44668a2fa9469fc7c116a72e8e98fd6e678c1b775c0a8286a6f74d6e"
+    },
+    {
+      "model_version": "951abf903b3e1515d4e6d4754e0dc8106a00822d",
+      "num_classes": 42,
+      "proxy_per_cls": 2,
+      "model_id": "p2net-ship-set-b-base-v1",
+      "label_set_id": "ship-types-b-v1",
+      "label_semantics": "semantic",
+      "labels_file": "ship-types-b-v1.json",
+      "labels_sha256": "3ff6f055121952140acf995cbdc0b89d6a9f39dcfec423ab6052dd00e14e90f4"
+    },
+    {
+      "model_version": "951abf903b3e1515d4e6d4754e0dc8106a00822d",
+      "num_classes": 42,
+      "proxy_per_cls": 2,
+      "model_id": "p2net-ship-set-b-alt-v1",
+      "label_set_id": "ship-types-b-v1",
+      "label_semantics": "semantic",
+      "labels_file": "ship-types-b-v1.json",
+      "labels_sha256": "3ff6f055121952140acf995cbdc0b89d6a9f39dcfec423ab6052dd00e14e90f4"
+    }
+  ]
+}

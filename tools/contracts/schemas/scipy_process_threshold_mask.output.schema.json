@@ -1,0 +1,481 @@
+{
+  "$defs": {
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "media_type": {
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "path",
+        "media_type",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "AssetInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Root-relative asset reference, e.g. data/incoming/ship.png",
+          "pattern": "^(data|outputs)(/(?!\\.{1,2}(/|$))[^/\\\\\\x00]+)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "AssetInput",
+      "type": "object"
+    },
+    "ErrorInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "suggestion": {
+          "title": "Suggestion",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "suggestion"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "MaskRef": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "reference_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Path"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "MaskRef",
+      "type": "object"
+    },
+    "RasterInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "count": {
+          "exclusiveMinimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "bands": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Bands",
+          "type": "array"
+        },
+        "dtype": {
+          "title": "Dtype",
+          "type": "string"
+        },
+        "crs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Crs"
+        },
+        "affine": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 6,
+              "minItems": 6,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Affine"
+        },
+        "scales": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Scales",
+          "type": "array"
+        },
+        "offsets": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Offsets",
+          "type": "array"
+        },
+        "band_names": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Band Names",
+          "type": "array"
+        },
+        "units": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Units",
+          "type": "array"
+        },
+        "nodata": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Nodata",
+          "type": "array"
+        },
+        "valid_pixels": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Valid Pixels",
+          "type": "array"
+        },
+        "valid_mask": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MaskRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path",
+        "width",
+        "height",
+        "count",
+        "bands",
+        "dtype",
+        "scales",
+        "offsets",
+        "band_names",
+        "units"
+      ],
+      "title": "RasterInfo",
+      "type": "object"
+    },
+    "ThresholdResult": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "threshold_mask",
+          "default": "threshold_mask",
+          "title": "Kind",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/RasterInfo"
+        },
+        "before": {
+          "$ref": "#/$defs/RasterInfo"
+        },
+        "after": {
+          "$ref": "#/$defs/RasterInfo"
+        },
+        "threshold": {
+          "title": "Threshold",
+          "type": "number"
+        },
+        "comparison": {
+          "enum": [
+            "ge",
+            "gt",
+            "le",
+            "lt"
+          ],
+          "title": "Comparison",
+          "type": "string"
+        },
+        "value_domain": {
+          "const": "stored_native_values",
+          "default": "stored_native_values",
+          "title": "Value Domain",
+          "type": "string"
+        },
+        "foreground_before": {
+          "minimum": 0,
+          "title": "Foreground Before",
+          "type": "integer"
+        },
+        "foreground_after": {
+          "minimum": 0,
+          "title": "Foreground After",
+          "type": "integer"
+        },
+        "valid_pixels": {
+          "minimum": 0,
+          "title": "Valid Pixels",
+          "type": "integer"
+        },
+        "component_count_before": {
+          "minimum": 0,
+          "title": "Component Count Before",
+          "type": "integer"
+        },
+        "component_count_after": {
+          "minimum": 0,
+          "title": "Component Count After",
+          "type": "integer"
+        },
+        "removed_small_components": {
+          "minimum": 0,
+          "title": "Removed Small Components",
+          "type": "integer"
+        },
+        "operation_order": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Operation Order",
+          "type": "array"
+        },
+        "footprint": {
+          "const": "euclidean_disk_pixels",
+          "default": "euclidean_disk_pixels",
+          "title": "Footprint",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "before",
+        "after",
+        "threshold",
+        "comparison",
+        "foreground_before",
+        "foreground_after",
+        "valid_pixels",
+        "component_count_before",
+        "component_count_after",
+        "removed_small_components",
+        "operation_order"
+      ],
+      "title": "ThresholdResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "4.0",
+      "default": "4.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tool_id": {
+      "const": "scipy_process_threshold_mask",
+      "default": "scipy_process_threshold_mask",
+      "title": "Tool Id",
+      "type": "string"
+    },
+    "tool_version": {
+      "const": "4.0.0",
+      "default": "4.0.0",
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "default": "success",
+      "enum": [
+        "success",
+        "error",
+        "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/AssetInput"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ThresholdResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "ThresholdResponse",
+  "type": "object"
+}

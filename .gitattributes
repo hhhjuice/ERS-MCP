@@ -1,0 +1,3 @@
+# Keep source and acceptance artifacts byte-identical to their SHA-256 records.
+* -text
+*.xlsx binary

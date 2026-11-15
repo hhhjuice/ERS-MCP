@@ -1,0 +1,501 @@
+{
+  "$defs": {
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "media_type": {
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "path",
+        "media_type",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "AssetInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Root-relative asset reference, e.g. data/incoming/ship.png",
+          "pattern": "^(data|outputs)(/(?!\\.{1,2}(/|$))[^/\\\\\\x00]+)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "AssetInput",
+      "type": "object"
+    },
+    "BuildingPolygonResult": {
+      "additionalProperties": false,
+      "properties": {
+        "coordinate_convention": {
+          "const": "continuous_pixel_xy_top_left_corner",
+          "default": "continuous_pixel_xy_top_left_corner",
+          "title": "Coordinate Convention",
+          "type": "string"
+        },
+        "coordinate_unit": {
+          "const": "pixel",
+          "default": "pixel",
+          "title": "Coordinate Unit",
+          "type": "string"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/GeometryImage"
+          },
+          "minItems": 1,
+          "title": "Images",
+          "type": "array"
+        },
+        "total_count": {
+          "minimum": 0,
+          "title": "Total Count",
+          "type": "integer"
+        },
+        "returned_count": {
+          "minimum": 0,
+          "title": "Returned Count",
+          "type": "integer"
+        },
+        "preview_truncated": {
+          "default": false,
+          "title": "Preview Truncated",
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "building_polygons",
+          "default": "building_polygons",
+          "title": "Kind",
+          "type": "string"
+        },
+        "confidence_type": {
+          "const": "unavailable",
+          "default": "unavailable",
+          "title": "Confidence Type",
+          "type": "string"
+        },
+        "preprocessing_version": {
+          "const": "rgb320-single-image-v1",
+          "default": "rgb320-single-image-v1",
+          "title": "Preprocessing Version",
+          "type": "string"
+        },
+        "instances": {
+          "items": {
+            "$ref": "#/$defs/PolygonInstance"
+          },
+          "title": "Instances",
+          "type": "array"
+        }
+      },
+      "required": [
+        "images",
+        "total_count",
+        "returned_count",
+        "instances"
+      ],
+      "title": "BuildingPolygonResult",
+      "type": "object"
+    },
+    "ErrorInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "suggestion": {
+          "title": "Suggestion",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "suggestion"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "GeometryImage": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "title": "Object Id",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "dtype": {
+          "const": "uint8",
+          "default": "uint8",
+          "title": "Dtype",
+          "type": "string"
+        },
+        "rgb_bands": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Rgb Bands",
+          "type": "array"
+        },
+        "band_interpretation": {
+          "default": "RGB in stored band order",
+          "title": "Band Interpretation",
+          "type": "string"
+        },
+        "source_crs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Crs"
+        },
+        "source_crs_wkt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Crs Wkt"
+        },
+        "affine": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Affine"
+        },
+        "georeferenced": {
+          "default": false,
+          "title": "Georeferenced",
+          "type": "boolean"
+        },
+        "georeference_note": {
+          "default": "Geometry is relative to this input's continuous pixel coordinates.",
+          "title": "Georeference Note",
+          "type": "string"
+        },
+        "nodata": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Nodata"
+        },
+        "band_nodata": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Band Nodata",
+          "type": "array"
+        },
+        "scales": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Scales",
+          "type": "array"
+        },
+        "offsets": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Offsets",
+          "type": "array"
+        },
+        "valid_pixels": {
+          "minimum": 0,
+          "title": "Valid Pixels",
+          "type": "integer"
+        },
+        "observation_status": {
+          "enum": [
+            "observed",
+            "unobservable"
+          ],
+          "title": "Observation Status",
+          "type": "string"
+        },
+        "result_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Result Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "object_id",
+        "width",
+        "height",
+        "valid_pixels",
+        "observation_status"
+      ],
+      "title": "GeometryImage",
+      "type": "object"
+    },
+    "PolygonInstance": {
+      "additionalProperties": false,
+      "properties": {
+        "instance_id": {
+          "title": "Instance Id",
+          "type": "string"
+        },
+        "input_index": {
+          "minimum": 0,
+          "title": "Input Index",
+          "type": "integer"
+        },
+        "object_id": {
+          "title": "Object Id",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "polygon_pixels": {
+          "description": "Closed native candidate ring; consult quality flags before treating it as a valid polygon",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 3,
+          "title": "Polygon Pixels",
+          "type": "array"
+        },
+        "quality_flags": {
+          "$ref": "#/$defs/PolygonQuality"
+        }
+      },
+      "required": [
+        "instance_id",
+        "input_index",
+        "object_id",
+        "path",
+        "polygon_pixels",
+        "quality_flags"
+      ],
+      "title": "PolygonInstance",
+      "type": "object"
+    },
+    "PolygonQuality": {
+      "additionalProperties": false,
+      "properties": {
+        "closed": {
+          "title": "Closed",
+          "type": "boolean"
+        },
+        "self_intersects": {
+          "title": "Self Intersects",
+          "type": "boolean"
+        },
+        "touches_boundary": {
+          "title": "Touches Boundary",
+          "type": "boolean"
+        },
+        "degenerate": {
+          "default": false,
+          "title": "Degenerate",
+          "type": "boolean"
+        },
+        "occlusion": {
+          "const": "unknown",
+          "default": "unknown",
+          "title": "Occlusion",
+          "type": "string"
+        }
+      },
+      "required": [
+        "closed",
+        "self_intersects",
+        "touches_boundary"
+      ],
+      "title": "PolygonQuality",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "4.0",
+      "default": "4.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tool_id": {
+      "const": "pix2poly_extract_building_polygons",
+      "default": "pix2poly_extract_building_polygons",
+      "title": "Tool Id",
+      "type": "string"
+    },
+    "tool_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "default": "success",
+      "enum": [
+        "success",
+        "error",
+        "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/AssetInput"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BuildingPolygonResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "BuildingOutlineResponse",
+  "type": "object"
+}

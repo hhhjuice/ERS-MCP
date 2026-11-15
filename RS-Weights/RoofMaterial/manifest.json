@@ -1,0 +1,76 @@
+{
+  "components": [
+    {
+      "role": "ensemble_01",
+      "file": "model1.h5",
+      "sha256": "1953d33821b9f600ad18f5d3fa96acaae9c94362a3e25b521b6b4e109c86cc5b",
+      "size_bytes": 3019272
+    },
+    {
+      "role": "ensemble_02",
+      "file": "model2.h5",
+      "sha256": "0907a5139712f27ac946a7fb4597217cd14ea94dc0a9c772f4fb7924f9dae25f",
+      "size_bytes": 3019416
+    },
+    {
+      "role": "ensemble_03",
+      "file": "model3.h5",
+      "sha256": "4ed41039ea592233b301387c8ce034b3888661afe321963d2009b4937afb22f9",
+      "size_bytes": 3019416
+    },
+    {
+      "role": "ensemble_04",
+      "file": "model4.h5",
+      "sha256": "5a050071c23224c248055789b778514d746cd0b95f29a5bb9c1087952836bfaf",
+      "size_bytes": 3019416
+    },
+    {
+      "role": "ensemble_05",
+      "file": "model5.h5",
+      "sha256": "479c4dfa3d0f12d8a450edefa8a7bafe2f71ed3648e9bb6ee010cb30809c2b34",
+      "size_bytes": 3019416
+    },
+    {
+      "role": "ensemble_06",
+      "file": "model6.h5",
+      "sha256": "4c8af09068a0672c07900796ce555b44f8a398b1b365ef8dd5f42a0b5ed5b9fd",
+      "size_bytes": 3019416
+    },
+    {
+      "role": "ensemble_07",
+      "file": "model7.h5",
+      "sha256": "589904612430fc2f3ed67572d73f790360e7582af7274b2ba45b6ede0b5db845",
+      "size_bytes": 3019416
+    },
+    {
+      "role": "ensemble_08",
+      "file": "model8.h5",
+      "sha256": "872195763f985db729343381701abb041154db021b56068483cf4e510f237d21",
+      "size_bytes": 3019416
+    },
+    {
+      "role": "ensemble_09",
+      "file": "model9.h5",
+      "sha256": "495ebc18893d80069c3ab4af0037fb357d8f7ea5b8de28b8c37b501fd089ce9e",
+      "size_bytes": 3019416
+    },
+    {
+      "role": "ensemble_10",
+      "file": "model10.h5",
+      "sha256": "f4627bc0a147e2676171a9e9580b23884e24f3059d82d863aa08e1a78ecfd0c1",
+      "size_bytes": 3019416
+    },
+    {
+      "role": "ensemble_11",
+      "file": "model11.h5",
+      "sha256": "09113d6e6191623339c76733519816a3be99890a1d2eb875ada4c019ac4a4686",
+      "size_bytes": 3019416
+    },
+    {
+      "role": "ensemble_12",
+      "file": "model12.h5",
+      "sha256": "56c7c36c82af2e812c654647d752969aafa7f87243001296c9eef475b523f836",
+      "size_bytes": 3019416
+    }
+  ]
+}

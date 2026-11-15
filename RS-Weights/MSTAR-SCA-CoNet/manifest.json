@@ -1,0 +1,10 @@
+{
+  "components": [
+    {
+      "role": "checkpoint",
+      "file": "best.pth",
+      "sha256": "d9f18b7053785536132176ce5263a5389ab70f23274396612d2e119d4c80f130",
+      "size_bytes": 2270073
+    }
+  ]
+}

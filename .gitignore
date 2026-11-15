@@ -1,0 +1,89 @@
+# Local upstream repositories retain their own Git history.
+/methods/
+
+# Local agent state and credentials.
+/.agents/
+/.codex/
+/.aws/
+/.codebase-memory/
+.env
+.env.*
+!.env.example
+!.env.template
+# Machine-local MCP root and client bindings.
+/local-roots.toml
+/mcp.local.json
+/mcp_server/roots.local.toml
+
+# Python / uv environments, caches and build artifacts.
+.venv/
+venv/
+.python/
+.uv-cache/
+.uv-python/
+.cache/
+.toolchains/
+.wheels/
+build/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+*.so
+*.o
+*.a
+*.whl
+
+# Model binaries and archives; keep JSON manifests and label tables.
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+*.h5
+*.hdf5
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.tar.bz2
+*.tar.xz
+*.7z
+*.rar
+
+# Central deployment assets are local; retain manifests and frozen background.
+/RS-Weights/**
+!/RS-Weights/*/
+!/RS-Weights/*/manifest.json
+!/RS-Weights/*/STAR_with_attribute_train_statistics.cache
+
+# Large input data, generated runs and local development documents.
+/data/
+/datasets/
+/runs/
+/outputs/
+*.log
+/RS-Harness/
+/RS-Dataset/
+
+# Local regression tests; retain files without Git tracking.
+/tests/
+
+# Editor and OS temporary files.
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# 部署权重不提交(封装标准:部署时准备,推理时不自动下载)
+tools/**/weights/

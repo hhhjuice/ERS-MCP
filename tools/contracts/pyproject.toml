@@ -1,0 +1,12 @@
+[project]
+name = "rs-tool-contracts"
+version = "4.0.0"
+requires-python = ">=3.10"
+dependencies = ["mcp==2.3.0", "pydantic==2.14.1", "tomli==2.2.1; python_version < '3.11'"]
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["rs_tool_contracts"]

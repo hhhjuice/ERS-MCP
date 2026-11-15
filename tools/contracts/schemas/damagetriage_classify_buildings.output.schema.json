@@ -1,0 +1,580 @@
+{
+  "$defs": {
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "media_type": {
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "path",
+        "media_type",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "AssetInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Root-relative asset reference, e.g. data/incoming/ship.png",
+          "pattern": "^(data|outputs)(/(?!\\.{1,2}(/|$))[^/\\\\\\x00]+)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "AssetInput",
+      "type": "object"
+    },
+    "BuildingDamageResult": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "building_damage_classifications",
+          "default": "building_damage_classifications",
+          "title": "Kind",
+          "type": "string"
+        },
+        "label_set_id": {
+          "const": "damage-triage-typology-5-v1",
+          "default": "damage-triage-typology-5-v1",
+          "title": "Label Set Id",
+          "type": "string"
+        },
+        "closed_set": {
+          "const": true,
+          "default": true,
+          "title": "Closed Set",
+          "type": "boolean"
+        },
+        "confidence_type": {
+          "const": "uncalibrated_softmax",
+          "default": "uncalibrated_softmax",
+          "title": "Confidence Type",
+          "type": "string"
+        },
+        "coordinate_space": {
+          "enum": [
+            "pixel",
+            "map"
+          ],
+          "title": "Coordinate Space",
+          "type": "string"
+        },
+        "reference_path": {
+          "title": "Reference Path",
+          "type": "string"
+        },
+        "image": {
+          "$ref": "#/$defs/DamageImage"
+        },
+        "footprints": {
+          "$ref": "#/$defs/FootprintLayer"
+        },
+        "buildings": {
+          "items": {
+            "$ref": "#/$defs/BuildingPrediction"
+          },
+          "title": "Buildings",
+          "type": "array"
+        },
+        "scored_count": {
+          "minimum": 0,
+          "title": "Scored Count",
+          "type": "integer"
+        },
+        "skipped_count": {
+          "minimum": 0,
+          "title": "Skipped Count",
+          "type": "integer"
+        },
+        "total_count": {
+          "exclusiveMinimum": 0,
+          "title": "Total Count",
+          "type": "integer"
+        },
+        "returned_count": {
+          "minimum": 0,
+          "title": "Returned Count",
+          "type": "integer"
+        },
+        "preview_truncated": {
+          "default": false,
+          "title": "Preview Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "coordinate_space",
+        "reference_path",
+        "image",
+        "footprints",
+        "buildings",
+        "scored_count",
+        "skipped_count",
+        "total_count",
+        "returned_count"
+      ],
+      "title": "BuildingDamageResult",
+      "type": "object"
+    },
+    "BuildingPrediction": {
+      "additionalProperties": false,
+      "properties": {
+        "footprint_id": {
+          "title": "Footprint Id",
+          "type": "string"
+        },
+        "input_index": {
+          "const": 0,
+          "default": 0,
+          "title": "Input Index",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "scored",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "geometry_bbox_pixels": {
+          "anyOf": [
+            {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Geometry Bbox Pixels"
+        },
+        "area_pixels": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Area Pixels"
+        },
+        "label_index": {
+          "anyOf": [
+            {
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label Index"
+        },
+        "label_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label Name"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "p_damaged": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "P Damaged"
+        },
+        "class_scores": {
+          "items": {
+            "$ref": "#/$defs/ClassScore"
+          },
+          "title": "Class Scores",
+          "type": "array"
+        },
+        "skip_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Skip Reason"
+        }
+      },
+      "required": [
+        "footprint_id",
+        "status"
+      ],
+      "title": "BuildingPrediction",
+      "type": "object"
+    },
+    "ClassScore": {
+      "additionalProperties": false,
+      "properties": {
+        "class_index": {
+          "minimum": 0,
+          "title": "Class Index",
+          "type": "integer"
+        },
+        "class_name": {
+          "title": "Class Name",
+          "type": "string"
+        },
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        }
+      },
+      "required": [
+        "class_index",
+        "class_name",
+        "confidence"
+      ],
+      "title": "ClassScore",
+      "type": "object"
+    },
+    "DamageImage": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "title": "Object Id",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "band_count": {
+          "const": 3,
+          "default": 3,
+          "title": "Band Count",
+          "type": "integer"
+        },
+        "stored_dtypes": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Stored Dtypes",
+          "type": "array"
+        },
+        "source_crs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Crs"
+        },
+        "source_crs_wkt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Crs Wkt"
+        },
+        "affine": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 6,
+              "minItems": 6,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Affine"
+        },
+        "valid_pixels": {
+          "exclusiveMinimum": 0,
+          "title": "Valid Pixels",
+          "type": "integer"
+        },
+        "observation_status": {
+          "const": "observed",
+          "default": "observed",
+          "title": "Observation Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "object_id",
+        "width",
+        "height",
+        "stored_dtypes",
+        "source_crs",
+        "source_crs_wkt",
+        "affine",
+        "valid_pixels"
+      ],
+      "title": "DamageImage",
+      "type": "object"
+    },
+    "ErrorInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "suggestion": {
+          "title": "Suggestion",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "suggestion"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "FootprintLayer": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "total_features": {
+          "minimum": 0,
+          "title": "Total Features",
+          "type": "integer"
+        },
+        "feature_crs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Feature Crs"
+        },
+        "supported_geometry_count": {
+          "minimum": 0,
+          "title": "Supported Geometry Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "total_features",
+        "feature_crs",
+        "supported_geometry_count"
+      ],
+      "title": "FootprintLayer",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "4.0",
+      "default": "4.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tool_id": {
+      "const": "damagetriage_classify_buildings",
+      "default": "damagetriage_classify_buildings",
+      "title": "Tool Id",
+      "type": "string"
+    },
+    "tool_version": {
+      "const": "1.1.0",
+      "default": "1.1.0",
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "default": "success",
+      "enum": [
+        "success",
+        "error",
+        "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/AssetInput"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BuildingDamageResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "BuildingDamageResponse",
+  "type": "object"
+}

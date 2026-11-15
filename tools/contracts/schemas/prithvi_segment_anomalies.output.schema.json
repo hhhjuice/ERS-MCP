@@ -1,0 +1,528 @@
+{
+  "$defs": {
+    "AnomalyMask": {
+      "additionalProperties": false,
+      "properties": {
+        "input_index": {
+          "minimum": 0,
+          "title": "Input Index",
+          "type": "integer"
+        },
+        "object_id": {
+          "title": "Object Id",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "native_shape": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Native Shape",
+          "type": "array"
+        },
+        "positive_class": {
+          "enum": [
+            "water",
+            "burn_scar"
+          ],
+          "title": "Positive Class",
+          "type": "string"
+        },
+        "negative_class": {
+          "enum": [
+            "not_water",
+            "not_burn_scar"
+          ],
+          "title": "Negative Class",
+          "type": "string"
+        },
+        "positive_pixels": {
+          "minimum": 0,
+          "title": "Positive Pixels",
+          "type": "integer"
+        },
+        "negative_pixels": {
+          "minimum": 0,
+          "title": "Negative Pixels",
+          "type": "integer"
+        },
+        "invalid_pixels": {
+          "minimum": 0,
+          "title": "Invalid Pixels",
+          "type": "integer"
+        },
+        "class_asset": {
+          "title": "Class Asset",
+          "type": "string"
+        },
+        "probability_asset": {
+          "title": "Probability Asset",
+          "type": "string"
+        },
+        "preview_asset": {
+          "title": "Preview Asset",
+          "type": "string"
+        },
+        "processing_asset": {
+          "title": "Processing Asset",
+          "type": "string"
+        }
+      },
+      "required": [
+        "input_index",
+        "object_id",
+        "path",
+        "native_shape",
+        "positive_class",
+        "negative_class",
+        "positive_pixels",
+        "negative_pixels",
+        "invalid_pixels",
+        "class_asset",
+        "probability_asset",
+        "preview_asset",
+        "processing_asset"
+      ],
+      "title": "AnomalyMask",
+      "type": "object"
+    },
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "media_type": {
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "path",
+        "media_type",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "AssetInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Root-relative asset reference, e.g. data/incoming/ship.png",
+          "pattern": "^(data|outputs)(/(?!\\.{1,2}(/|$))[^/\\\\\\x00]+)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "AssetInput",
+      "type": "object"
+    },
+    "ErrorInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "suggestion": {
+          "title": "Suggestion",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "suggestion"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "PrithviImage": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "title": "Object Id",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "source_band_count": {
+          "exclusiveMinimum": 0,
+          "title": "Source Band Count",
+          "type": "integer"
+        },
+        "selected_band_indices_zero_based": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 6,
+          "minItems": 6,
+          "title": "Selected Band Indices Zero Based",
+          "type": "array"
+        },
+        "input_band_mode": {
+          "enum": [
+            "six_band_hls_order",
+            "sentinel2_l1c_13_band_order",
+            "explicit_band_selection"
+          ],
+          "title": "Input Band Mode",
+          "type": "string"
+        },
+        "stored_dtypes": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 6,
+          "title": "Stored Dtypes",
+          "type": "array"
+        },
+        "stored_ranges": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "maxItems": 6,
+          "minItems": 6,
+          "title": "Stored Ranges",
+          "type": "array"
+        },
+        "valid_pixels": {
+          "minimum": 0,
+          "title": "Valid Pixels",
+          "type": "integer"
+        },
+        "invalid_pixels": {
+          "minimum": 0,
+          "title": "Invalid Pixels",
+          "type": "integer"
+        },
+        "observation_status": {
+          "enum": [
+            "observed",
+            "partially_observed",
+            "unobservable"
+          ],
+          "title": "Observation Status",
+          "type": "string"
+        },
+        "value_scaling": {
+          "enum": [
+            "none",
+            "divide_by_10000"
+          ],
+          "title": "Value Scaling",
+          "type": "string"
+        },
+        "nodata_policy": {
+          "title": "Nodata Policy",
+          "type": "string"
+        },
+        "source_crs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Crs"
+        },
+        "source_crs_wkt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Crs Wkt"
+        },
+        "affine": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Affine"
+        },
+        "georeferenced": {
+          "default": false,
+          "title": "Georeferenced",
+          "type": "boolean"
+        },
+        "georeference_note": {
+          "title": "Georeference Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "object_id",
+        "width",
+        "height",
+        "source_band_count",
+        "selected_band_indices_zero_based",
+        "input_band_mode",
+        "stored_dtypes",
+        "stored_ranges",
+        "valid_pixels",
+        "invalid_pixels",
+        "observation_status",
+        "value_scaling",
+        "nodata_policy",
+        "georeference_note"
+      ],
+      "title": "PrithviImage",
+      "type": "object"
+    },
+    "PrithviResult": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "binary_anomaly_masks",
+          "default": "binary_anomaly_masks",
+          "title": "Kind",
+          "type": "string"
+        },
+        "model_id": {
+          "enum": [
+            "prithvi-flood-v2",
+            "prithvi-burn-scar-v2"
+          ],
+          "title": "Model Id",
+          "type": "string"
+        },
+        "label_set_id": {
+          "enum": [
+            "prithvi-flood-binary-v1",
+            "prithvi-burn-scar-binary-v1"
+          ],
+          "title": "Label Set Id",
+          "type": "string"
+        },
+        "probability_type": {
+          "const": "uncalibrated_softmax",
+          "default": "uncalibrated_softmax",
+          "title": "Probability Type",
+          "type": "string"
+        },
+        "preprocessing_version": {
+          "const": "prithvi-v2-six-band-512-v1",
+          "default": "prithvi-v2-six-band-512-v1",
+          "title": "Preprocessing Version",
+          "type": "string"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/PrithviImage"
+          },
+          "minItems": 1,
+          "title": "Images",
+          "type": "array"
+        },
+        "masks": {
+          "items": {
+            "$ref": "#/$defs/AnomalyMask"
+          },
+          "title": "Masks",
+          "type": "array"
+        },
+        "total_count": {
+          "description": "Number of input scenes, not anomaly objects",
+          "exclusiveMinimum": 0,
+          "title": "Total Count",
+          "type": "integer"
+        },
+        "returned_count": {
+          "minimum": 0,
+          "title": "Returned Count",
+          "type": "integer"
+        },
+        "preview_truncated": {
+          "default": false,
+          "title": "Preview Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "model_id",
+        "label_set_id",
+        "images",
+        "masks",
+        "total_count",
+        "returned_count"
+      ],
+      "title": "PrithviResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "4.0",
+      "default": "4.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tool_id": {
+      "const": "prithvi_segment_anomalies",
+      "default": "prithvi_segment_anomalies",
+      "title": "Tool Id",
+      "type": "string"
+    },
+    "tool_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "default": "success",
+      "enum": [
+        "success",
+        "error",
+        "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/AssetInput"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PrithviResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "PrithviResponse",
+  "type": "object"
+}

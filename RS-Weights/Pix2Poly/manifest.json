@@ -1,0 +1,22 @@
+{
+  "components": [
+    {
+      "role": "checkpoint-inria",
+      "file": "pix2poly_inria.pth",
+      "sha256": "e175381ba7c2361f8fc8b89951f3d4964bc007e29dee0d6de804893a83052da4",
+      "size_bytes": 383241844
+    },
+    {
+      "role": "checkpoint-spacenet",
+      "file": "pix2poly_spacenet.pth",
+      "sha256": "a23d8cb83bcdecd3ed5214c094d501a73758ca05a4e998e9a0c84e37d9efd53d",
+      "size_bytes": 383241844
+    },
+    {
+      "role": "checkpoint-whu",
+      "file": "pix2poly_whu.pth",
+      "sha256": "2c93c2761e735c3af5662dd528114909755cea2d096de766bf781e4bc3f91668",
+      "size_bytes": 382946932
+    }
+  ]
+}

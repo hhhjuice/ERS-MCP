@@ -1,0 +1,15 @@
+RoofMapNet tool provenance
+
+Upstream: https://github.com/CVEO/RoofMapNet
+Source commit: b53a0e242c743d819102b11e03a85b42edc32cd0
+The upstream README states the Non-Commercial Academic License; commercial use
+requires contacting its authors. No complete upstream license text was present
+in this source snapshot.
+
+Upstream credits LCNN (https://github.com/zhou13/lcnn), copyright (c) 2019-2020
+Yichao Zhou, MIT licensed. Existing file-level notices are retained.
+
+Local changes: GT-free wrapper, device-following regression tensor creation,
+strict RGB contract, empty sentinel correction, pixel XY output, root-relative
+assets, atomic artifacts and MCP v2 adapter. See README.md and maintenance
+reproduction records for the measured limits of this version.

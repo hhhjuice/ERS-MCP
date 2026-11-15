@@ -1,0 +1,719 @@
+{
+  "$defs": {
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "media_type": {
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "path",
+        "media_type",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "AssetInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Root-relative asset reference, e.g. data/incoming/ship.png",
+          "pattern": "^(data|outputs)(/(?!\\.{1,2}(/|$))[^/\\\\\\x00]+)*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "AssetInput",
+      "type": "object"
+    },
+    "Detection": {
+      "additionalProperties": false,
+      "properties": {
+        "object_id": {
+          "title": "Object Id",
+          "type": "string"
+        },
+        "class_id": {
+          "maximum": 36,
+          "minimum": 0,
+          "title": "Class Id",
+          "type": "integer"
+        },
+        "class_name": {
+          "title": "Class Name",
+          "type": "string"
+        },
+        "label_id": {
+          "description": "Model-local label identifier; global element mapping lives in the tool registry",
+          "title": "Label Id",
+          "type": "string"
+        },
+        "parent_id": {
+          "title": "Parent Id",
+          "type": "string"
+        },
+        "parent_name": {
+          "title": "Parent Name",
+          "type": "string"
+        },
+        "parent_evidence": {
+          "const": "fixed_ontology_mapping",
+          "title": "Parent Evidence",
+          "type": "string"
+        },
+        "score": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        },
+        "bbox_cxcywha": {
+          "maxItems": 5,
+          "minItems": 5,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Bbox Cxcywha",
+          "type": "array"
+        },
+        "polygon_pixels": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Polygon Pixels",
+          "type": "array"
+        },
+        "geometry_source_crs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Geometry"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "geometry_wgs84": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Geometry"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "object_id",
+        "class_id",
+        "class_name",
+        "label_id",
+        "parent_id",
+        "parent_name",
+        "parent_evidence",
+        "score",
+        "bbox_cxcywha",
+        "polygon_pixels"
+      ],
+      "title": "Detection",
+      "type": "object"
+    },
+    "DetectionResult": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "oriented_detection",
+          "default": "oriented_detection",
+          "title": "Kind",
+          "type": "string"
+        },
+        "label_set_id": {
+          "const": "aerial-object-types-v1",
+          "default": "aerial-object-types-v1",
+          "title": "Label Set Id",
+          "type": "string"
+        },
+        "confidence_type": {
+          "const": "uncalibrated_detection_score",
+          "default": "uncalibrated_detection_score",
+          "title": "Confidence Type",
+          "type": "string"
+        },
+        "image": {
+          "$ref": "#/$defs/ImageMetadata"
+        },
+        "box_convention": {
+          "title": "Box Convention",
+          "type": "string"
+        },
+        "total_count": {
+          "minimum": 0,
+          "title": "Total Count",
+          "type": "integer"
+        },
+        "returned_count": {
+          "minimum": 0,
+          "title": "Returned Count",
+          "type": "integer"
+        },
+        "preview_truncated": {
+          "default": false,
+          "title": "Preview Truncated",
+          "type": "boolean"
+        },
+        "detections": {
+          "items": {
+            "$ref": "#/$defs/Detection"
+          },
+          "title": "Detections",
+          "type": "array"
+        },
+        "class_counts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Class Counts",
+          "type": "object"
+        },
+        "parent_counts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Parent Counts",
+          "type": "object"
+        },
+        "score_threshold": {
+          "title": "Score Threshold",
+          "type": "number"
+        },
+        "tile_size": {
+          "title": "Tile Size",
+          "type": "integer"
+        },
+        "overlap": {
+          "title": "Overlap",
+          "type": "integer"
+        },
+        "merge_nms_iou": {
+          "title": "Merge Nms Iou",
+          "type": "number"
+        },
+        "tile_count": {
+          "title": "Tile Count",
+          "type": "integer"
+        },
+        "inferred_tiles": {
+          "title": "Inferred Tiles",
+          "type": "integer"
+        },
+        "skipped_nodata_tiles": {
+          "title": "Skipped Nodata Tiles",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "image",
+        "box_convention",
+        "total_count",
+        "returned_count",
+        "detections",
+        "class_counts",
+        "parent_counts",
+        "score_threshold",
+        "tile_size",
+        "overlap",
+        "merge_nms_iou",
+        "tile_count",
+        "inferred_tiles",
+        "skipped_nodata_tiles"
+      ],
+      "title": "DetectionResult",
+      "type": "object"
+    },
+    "ErrorInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "suggestion": {
+          "title": "Suggestion",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "suggestion"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "Geometry": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "Polygon",
+            "MultiPolygon"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "coordinates": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "items": {
+                "items": {
+                  "items": {
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            }
+          ],
+          "title": "Coordinates"
+        }
+      },
+      "required": [
+        "type",
+        "coordinates"
+      ],
+      "title": "Geometry",
+      "type": "object"
+    },
+    "ImageMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "dtype": {
+          "description": "Actual dtype returned by the native color decoder",
+          "title": "Dtype",
+          "type": "string"
+        },
+        "decoded_channels": {
+          "default": 3,
+          "exclusiveMinimum": 0,
+          "title": "Decoded Channels",
+          "type": "integer"
+        },
+        "decoder": {
+          "default": "mmcv.imread default color decoding",
+          "title": "Decoder",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceRasterMetadata"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rgb_bands": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Rgb Bands",
+          "type": "array"
+        },
+        "band_interpretation": {
+          "title": "Band Interpretation",
+          "type": "string"
+        },
+        "georeferenced": {
+          "title": "Georeferenced",
+          "type": "boolean"
+        },
+        "source_crs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Crs"
+        },
+        "source_crs_wkt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Crs Wkt"
+        },
+        "affine": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Affine"
+        },
+        "georeference_note": {
+          "title": "Georeference Note",
+          "type": "string"
+        },
+        "nodata": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Nodata"
+        }
+      },
+      "required": [
+        "path",
+        "width",
+        "height",
+        "dtype",
+        "rgb_bands",
+        "band_interpretation",
+        "georeferenced",
+        "source_crs",
+        "source_crs_wkt",
+        "affine",
+        "georeference_note",
+        "nodata"
+      ],
+      "title": "ImageMetadata",
+      "type": "object"
+    },
+    "SourceRasterMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "band_count": {
+          "exclusiveMinimum": 0,
+          "title": "Band Count",
+          "type": "integer"
+        },
+        "dtypes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Dtypes",
+          "type": "array"
+        },
+        "color_interpretation": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Color Interpretation",
+          "type": "array"
+        },
+        "scales": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Scales",
+          "type": "array"
+        },
+        "offsets": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Offsets",
+          "type": "array"
+        },
+        "nodata_values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Nodata Values",
+          "type": "array"
+        },
+        "valid_pixels": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Valid Pixels"
+        },
+        "mask_policy": {
+          "title": "Mask Policy",
+          "type": "string"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "band_count",
+        "dtypes",
+        "color_interpretation",
+        "scales",
+        "offsets",
+        "nodata_values",
+        "mask_policy"
+      ],
+      "title": "SourceRasterMetadata",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "4.0",
+      "default": "4.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tool_id": {
+      "const": "drnet_detect_oriented_objects",
+      "default": "drnet_detect_oriented_objects",
+      "title": "Tool Id",
+      "type": "string"
+    },
+    "tool_version": {
+      "const": "4.0.0",
+      "default": "4.0.0",
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "default": "success",
+      "enum": [
+        "success",
+        "error",
+        "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/AssetInput"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DetectionResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "OrientedDetectionResponse",
+  "type": "object"
+}

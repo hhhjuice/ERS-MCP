@@ -1,0 +1,29 @@
+{
+  "label_set_id": "ship-categories-a-v1",
+  "label_semantics": "opaque",
+  "classes": [
+    "unverified_ship_category_001",
+    "unverified_ship_category_002",
+    "unverified_ship_category_003",
+    "unverified_ship_category_004",
+    "unverified_ship_category_005",
+    "unverified_ship_category_006",
+    "unverified_ship_category_007",
+    "unverified_ship_category_008",
+    "unverified_ship_category_009",
+    "unverified_ship_category_010",
+    "unverified_ship_category_011",
+    "unverified_ship_category_012",
+    "unverified_ship_category_013",
+    "unverified_ship_category_014",
+    "unverified_ship_category_015",
+    "unverified_ship_category_016",
+    "unverified_ship_category_017",
+    "unverified_ship_category_018",
+    "unverified_ship_category_019",
+    "unverified_ship_category_020",
+    "unverified_ship_category_021",
+    "unverified_ship_category_022",
+    "unverified_ship_category_023"
+  ]
+}

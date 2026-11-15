@@ -1,0 +1,730 @@
+{
+  "schema_version": "3.0",
+  "servers": {
+    "unified": {
+      "name": "rs_benchmark_mcp",
+      "environment": "mcp_server"
+    }
+  },
+  "runtimes": {
+    "basic_shared": {
+      "kind": "mcp",
+      "directory": "tools/BasicOperations",
+      "module": "rs_basic_operations.server"
+    },
+    "p2net": {
+      "kind": "mcp",
+      "directory": "tools/SpecialAnalysis/P2Net",
+      "module": "p2net_tool.server"
+    },
+    "drnet": {
+      "kind": "mcp",
+      "directory": "tools/SpecialAnalysis/DRNet",
+      "module": "drnet_tool.server"
+    },
+    "polyworld": {
+      "kind": "mcp",
+      "directory": "tools/GeneralPerception/PolyWorld",
+      "module": "polyworld_tool.server"
+    },
+    "roofmapnet": {
+      "kind": "mcp",
+      "directory": "tools/SpecialAnalysis/RoofMapNet",
+      "module": "roofmapnet_tool.server"
+    },
+    "asd": {
+      "kind": "mcp",
+      "directory": "tools/SpecialAnalysis/ASD",
+      "module": "asd_tool.server"
+    },
+    "pix2poly": {
+      "kind": "mcp",
+      "directory": "tools/GeneralPerception/Pix2Poly",
+      "module": "pix2poly_tool.server"
+    },
+    "flair": {
+      "kind": "mcp",
+      "directory": "tools/GeneralPerception/FLAIR",
+      "module": "flair_tool.server"
+    },
+    "satmae": {
+      "kind": "mcp",
+      "directory": "tools/GeneralPerception/SatMAE",
+      "module": "satmae_tool.server"
+    },
+    "dpa": {
+      "kind": "mcp",
+      "directory": "tools/SpecialAnalysis/DPA",
+      "module": "dpa_tool.server"
+    },
+    "fmow": {
+      "kind": "mcp",
+      "directory": "tools/SpecialAnalysis/FMoW",
+      "module": "fmow_tool.server"
+    },
+    "samroad": {
+      "kind": "mcp",
+      "directory": "tools/SpecialAnalysis/SAMRoad",
+      "module": "samroad_tool.server"
+    },
+    "prithvi": {
+      "kind": "mcp",
+      "directory": "tools/SpecialAnalysis/PrithviEO",
+      "module": "prithvi_tool.server"
+    },
+    "roofmaterial": {
+      "kind": "mcp",
+      "directory": "tools/SpecialAnalysis/RoofMaterial",
+      "module": "roofmaterial_tool.server"
+    },
+    "damagetriage": {
+      "kind": "mcp",
+      "directory": "tools/SpecialAnalysis/DamageTriage",
+      "module": "damagetriage_tool.server"
+    },
+    "mstar_sca_conet": {
+      "kind": "mcp",
+      "directory": "tools/SpecialAnalysis/MSTAR-SCA-CoNet",
+      "module": "mstar_tool.server"
+    },
+    "hifrd_segformer": {
+      "kind": "mcp",
+      "directory": "tools/SpecialAnalysis/HiFRD-SegFormer",
+      "module": "hifrd_tool.server"
+    },
+    "tornadonet": {
+      "kind": "mcp",
+      "directory": "tools/SpecialAnalysis/TornadoNet",
+      "module": "tornadonet_tool.server"
+    },
+    "sgg": {
+      "kind": "mcp",
+      "directory": "tools/SpecialAnalysis/SGGToolkit",
+      "module": "sgg_tool.server"
+    }
+  },
+  "tools": [
+    {
+      "tool_id": "p2net_list_models",
+      "method_id": "p2net",
+      "runtime_id": "p2net",
+      "category": "analysis",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "model_discovery"
+    },
+    {
+      "tool_id": "p2net_classify_ships",
+      "method_id": "p2net",
+      "runtime_id": "p2net",
+      "category": "analysis",
+      "task_ids": [
+        "T01"
+      ],
+      "element_ids": [
+        "ship"
+      ],
+      "support_level": "full",
+      "task_support_notes": {
+        "T01": "Closed-set named ship-type identification with the fixed 42-class ship-types-b-v1 vocabulary and uncalibrated scores; no open-set rejection or verified identity."
+      },
+      "physical_types": [
+        "optical_rgb"
+      ]
+    },
+    {
+      "tool_id": "drnet_detect_oriented_objects",
+      "method_id": "drnet",
+      "runtime_id": "drnet",
+      "category": "analysis",
+      "task_ids": [
+        "T03",
+        "T02"
+      ],
+      "element_ids": [
+        "aircraft",
+        "ship",
+        "vehicle",
+        "sports_field",
+        "transport_facility",
+        "bridge",
+        "road_junction"
+      ],
+      "task_support": {
+        "T03": "full",
+        "T02": "partial"
+      },
+      "label_to_element": {
+        "aerial-object-types-v1.Boeing737": "aircraft",
+        "aerial-object-types-v1.Boeing777": "aircraft",
+        "aerial-object-types-v1.Boeing747": "aircraft",
+        "aerial-object-types-v1.Boeing787": "aircraft",
+        "aerial-object-types-v1.A321": "aircraft",
+        "aerial-object-types-v1.A220": "aircraft",
+        "aerial-object-types-v1.A330": "aircraft",
+        "aerial-object-types-v1.A350": "aircraft",
+        "aerial-object-types-v1.C919": "aircraft",
+        "aerial-object-types-v1.ARJ21": "aircraft",
+        "aerial-object-types-v1.other-airplane": "aircraft",
+        "aerial-object-types-v1.Passenger_Ship": "ship",
+        "aerial-object-types-v1.Motorboat": "ship",
+        "aerial-object-types-v1.Fishing_Boat": "ship",
+        "aerial-object-types-v1.Tugboat": "ship",
+        "aerial-object-types-v1.Engineering_Ship": "ship",
+        "aerial-object-types-v1.Liquid_Cargo_Ship": "ship",
+        "aerial-object-types-v1.Dry_Cargo_Ship": "ship",
+        "aerial-object-types-v1.Warship": "ship",
+        "aerial-object-types-v1.other-ship": "ship",
+        "aerial-object-types-v1.Small_Car": "vehicle",
+        "aerial-object-types-v1.Bus": "vehicle",
+        "aerial-object-types-v1.Cargo_Truck": "vehicle",
+        "aerial-object-types-v1.Dump_Truck": "vehicle",
+        "aerial-object-types-v1.Van": "vehicle",
+        "aerial-object-types-v1.Trailer": "vehicle",
+        "aerial-object-types-v1.Tractor": "vehicle",
+        "aerial-object-types-v1.Truck_Tractor": "vehicle",
+        "aerial-object-types-v1.Excavator": "vehicle",
+        "aerial-object-types-v1.other-vehicle": "vehicle",
+        "aerial-object-types-v1.Baseball_Field": "sports_field",
+        "aerial-object-types-v1.Basketball_Court": "sports_field",
+        "aerial-object-types-v1.Football_Field": "sports_field",
+        "aerial-object-types-v1.Tennis_Court": "sports_field",
+        "aerial-object-types-v1.Roundabout": "road_junction",
+        "aerial-object-types-v1.Intersection": "road_junction",
+        "aerial-object-types-v1.Bridge": "bridge"
+      },
+      "task_support_notes": {
+        "T02": "Provides a fixed parent-class mapping from model labels only; no independent hierarchical inference, per-level confidence, supported-depth decision or open-set rejection."
+      },
+      "physical_types": [
+        "optical_rgb"
+      ]
+    },
+    {
+      "tool_id": "polyworld_extract_building_polygons",
+      "method_id": "polyworld",
+      "runtime_id": "polyworld",
+      "category": "perception",
+      "task_ids": [
+        "T04"
+      ],
+      "element_ids": [
+        "building"
+      ],
+      "task_support": {
+        "T04": "partial"
+      },
+      "task_support_notes": {
+        "T04": "Visible two-dimensional candidate building outlines only. No complete instance separation, reliable holes, native instance scores, structure lines, geometric measurements or independently validated boundaries."
+      },
+      "physical_types": [
+        "optical_rgb"
+      ]
+    },
+    {
+      "tool_id": "pix2poly_list_models",
+      "method_id": "pix2poly",
+      "runtime_id": "pix2poly",
+      "category": "perception",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "model_discovery"
+    },
+    {
+      "tool_id": "pix2poly_extract_building_polygons",
+      "method_id": "pix2poly",
+      "runtime_id": "pix2poly",
+      "category": "perception",
+      "task_ids": [
+        "T04"
+      ],
+      "element_ids": [
+        "building"
+      ],
+      "task_support": {
+        "T04": "partial"
+      },
+      "task_support_notes": {
+        "T04": "Visible two-dimensional candidate building outlines only, inferred at the native 224x224 scale and mapped back to input pixels. No native instance confidence (artifacts carry the upstream fixed score 1), finite vertex budget (192 or 144 vertices), no holes, complete instance separation, structure lines, geometric measurements or independently validated boundaries."
+      },
+      "physical_types": [
+        "optical_rgb"
+      ]
+    },
+    {
+      "tool_id": "roofmapnet_extract_roof_structure",
+      "method_id": "roofmapnet",
+      "runtime_id": "roofmapnet",
+      "category": "analysis",
+      "task_ids": [
+        "T04"
+      ],
+      "element_ids": [
+        "roof"
+      ],
+      "task_support": {
+        "T04": "partial"
+      },
+      "task_support_notes": {
+        "T04": "Visible two-dimensional roof structure lines with uncalibrated model scores only; no complete geometric measurements, roof-part taxonomy, building localization or three-dimensional geometry."
+      },
+      "physical_types": [
+        "optical_rgb"
+      ]
+    },
+    {
+      "tool_id": "asd_detect_anomalies",
+      "method_id": "asd",
+      "runtime_id": "asd",
+      "category": "analysis",
+      "task_ids": [
+        "T07"
+      ],
+      "element_ids": [],
+      "task_support": {
+        "T07": "partial"
+      },
+      "task_support_notes": {
+        "T07": "Continuous pixel anomaly scores relative to a fixed deployed background only. No calibrated probability, frozen deployment threshold, anomaly regions, semantic anomaly classes or independently validated uncertainty regions; applicability requires compatible spectral bands, radiometry and background conditions."
+      },
+      "physical_types": [
+        "optical_multispectral"
+      ]
+    },
+    {
+      "tool_id": "rasterio_read_raster_window",
+      "method_id": "rasterio",
+      "runtime_id": "basic_shared",
+      "category": "basic",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "deterministic_auxiliary_operation"
+    },
+    {
+      "tool_id": "pillow_render_raster_view",
+      "method_id": "pillow",
+      "runtime_id": "basic_shared",
+      "category": "basic",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "deterministic_auxiliary_operation"
+    },
+    {
+      "tool_id": "rasterio_clip_raster_aoi",
+      "method_id": "rasterio",
+      "runtime_id": "basic_shared",
+      "category": "basic",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "deterministic_auxiliary_operation"
+    },
+    {
+      "tool_id": "rasterio_resample_raster_grid",
+      "method_id": "rasterio",
+      "runtime_id": "basic_shared",
+      "category": "basic",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "deterministic_auxiliary_operation"
+    },
+    {
+      "tool_id": "affine_transform_coordinates",
+      "method_id": "affine",
+      "runtime_id": "basic_shared",
+      "category": "basic",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "deterministic_auxiliary_operation"
+    },
+    {
+      "tool_id": "shapely_measure_geometries",
+      "method_id": "shapely",
+      "runtime_id": "basic_shared",
+      "category": "basic",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "deterministic_auxiliary_operation"
+    },
+    {
+      "tool_id": "shapely_analyze_spatial_relations",
+      "method_id": "shapely",
+      "runtime_id": "basic_shared",
+      "category": "basic",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "deterministic_auxiliary_operation"
+    },
+    {
+      "tool_id": "shapely_validate_repair_geometries",
+      "method_id": "shapely",
+      "runtime_id": "basic_shared",
+      "category": "basic",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "deterministic_auxiliary_operation"
+    },
+    {
+      "tool_id": "rasterio_convert_raster_vector",
+      "method_id": "rasterio",
+      "runtime_id": "basic_shared",
+      "category": "basic",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "deterministic_auxiliary_operation"
+    },
+    {
+      "tool_id": "numpy_summarize_valid_pixels",
+      "method_id": "numpy",
+      "runtime_id": "basic_shared",
+      "category": "basic",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "deterministic_auxiliary_operation"
+    },
+    {
+      "tool_id": "scipy_process_threshold_mask",
+      "method_id": "scipy",
+      "runtime_id": "basic_shared",
+      "category": "basic",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "deterministic_auxiliary_operation"
+    },
+    {
+      "tool_id": "rasterio_inspect_raster_metadata",
+      "method_id": "rasterio",
+      "runtime_id": "basic_shared",
+      "category": "basic",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "deterministic_auxiliary_operation"
+    },
+    {
+      "tool_id": "flair_list_models",
+      "method_id": "flair",
+      "runtime_id": "flair",
+      "category": "perception",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "model_discovery"
+    },
+    {
+      "tool_id": "flair_predict_land_cover",
+      "method_id": "flair",
+      "runtime_id": "flair",
+      "category": "perception",
+      "task_ids": [
+        "T09"
+      ],
+      "element_ids": [],
+      "task_support": {
+        "T09": "partial"
+      },
+      "task_support_notes": {
+        "T09": "Native 512x512 four-band aerial patches only; larger scenes must be sliced upstream. Argmax output without per-pixel confidence; the 19-class vocabulary is opaque with positional names pending acceptance review."
+      },
+      "physical_types": [
+        "optical_multispectral"
+      ]
+    },
+    {
+      "tool_id": "dpa_list_models",
+      "method_id": "dpa",
+      "runtime_id": "dpa",
+      "category": "analysis",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "model_discovery"
+    },
+    {
+      "tool_id": "dpa_predict_land_cover",
+      "method_id": "dpa",
+      "runtime_id": "dpa",
+      "category": "analysis",
+      "task_ids": [
+        "T09"
+      ],
+      "element_ids": [],
+      "task_support": {
+        "T09": "full"
+      },
+      "task_support_notes": {
+        "T09": "Arbitrary scene sizes handled by the native tiling pipeline; per-city 24-class opaque vocabulary with argmax output and no per-pixel confidence."
+      },
+      "physical_types": [
+        "optical_rgb",
+        "optical_multispectral"
+      ]
+    },
+    {
+      "tool_id": "satmae_list_models",
+      "method_id": "satmae",
+      "runtime_id": "satmae",
+      "category": "perception",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "model_discovery"
+    },
+    {
+      "tool_id": "satmae_classify_scene",
+      "method_id": "satmae",
+      "runtime_id": "satmae",
+      "category": "perception",
+      "task_ids": [
+        "T10"
+      ],
+      "element_ids": [],
+      "task_support": {
+        "T10": "full"
+      },
+      "task_support_notes": {
+        "T10": "Single-scene or same-AOI temporal groups (one to three images with acquisition times); uncalibrated softmax over a frozen 62-class opaque vocabulary."
+      },
+      "physical_types": [
+        "optical_rgb"
+      ]
+    },
+    {
+      "tool_id": "fmow_list_models",
+      "method_id": "fmow",
+      "runtime_id": "fmow",
+      "category": "analysis",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "model_discovery"
+    },
+    {
+      "tool_id": "fmow_classify_land_use",
+      "method_id": "fmow",
+      "runtime_id": "fmow",
+      "category": "analysis",
+      "task_ids": [
+        "T10"
+      ],
+      "element_ids": [
+        "transport_facility",
+        "bridge",
+        "road_junction",
+        "sports_field",
+        "flood_water",
+        "water_body",
+        "cropland",
+        "storage_tank"
+      ],
+      "task_support": {
+        "T10": "partial"
+      },
+      "task_support_notes": {
+        "T10": "Single-image evidence only; no temporal grouping. Uncalibrated softmax over a frozen 63-class semantic vocabulary that includes a false-detection class. Human-reviewed element mapping covers 19 labels whose class semantics equals the element concept; function-labelled facility, settlement and state classes deliberately stay unmapped."
+      },
+      "label_to_element": {
+        "fmow-functional-63-v1.road_bridge": "bridge",
+        "fmow-functional-63-v1.railway_bridge": "bridge",
+        "fmow-functional-63-v1.interchange": "road_junction",
+        "fmow-functional-63-v1.airport": "transport_facility",
+        "fmow-functional-63-v1.port": "transport_facility",
+        "fmow-functional-63-v1.ground_transportation_station": "transport_facility",
+        "fmow-functional-63-v1.helipad": "transport_facility",
+        "fmow-functional-63-v1.runway": "transport_facility",
+        "fmow-functional-63-v1.parking_lot_or_garage": "transport_facility",
+        "fmow-functional-63-v1.toll_booth": "transport_facility",
+        "fmow-functional-63-v1.tunnel_opening": "transport_facility",
+        "fmow-functional-63-v1.stadium": "sports_field",
+        "fmow-functional-63-v1.race_track": "sports_field",
+        "fmow-functional-63-v1.golf_course": "sports_field",
+        "fmow-functional-63-v1.flooded_road": "flood_water",
+        "fmow-functional-63-v1.lake_or_pond": "water_body",
+        "fmow-functional-63-v1.aquaculture": "water_body",
+        "fmow-functional-63-v1.crop_field": "cropland",
+        "fmow-functional-63-v1.storage_tank": "storage_tank"
+      },
+      "physical_types": [
+        "optical_rgb"
+      ]
+    },
+    {
+      "tool_id": "samroad_extract_road_network",
+      "method_id": "samroad",
+      "runtime_id": "samroad",
+      "category": "analysis",
+      "task_ids": [
+        "T11"
+      ],
+      "element_ids": [
+        "road_network"
+      ],
+      "support_level": "full",
+      "task_support": {
+        "T11": "full"
+      },
+      "task_support_notes": {
+        "T11": "Returns a thresholded vector road-centerline graph with explicit nodes, undirected edges and connectivity, plus native-pixel and optional source-CRS geometry. It does not return road width, surface class, traffic direction or a calibrated confidence."
+      },
+      "physical_types": [
+        "optical_rgb"
+      ]
+    },
+    {
+      "tool_id": "prithvi_segment_anomalies",
+      "method_id": "prithvi",
+      "runtime_id": "prithvi",
+      "category": "analysis",
+      "task_ids": [
+        "T08"
+      ],
+      "element_ids": [
+        "flood_water",
+        "burn_scar"
+      ],
+      "support_level": "full",
+      "task_support": {
+        "T08": "full"
+      },
+      "task_support_notes": {
+        "T08": "Returns original-grid, closed-set flood-water or burn-scar pixel masks with uncalibrated positive-class probabilities. Only the selected anomaly class is evaluated per call; other anomaly types, severity and open-vocabulary targets are not returned."
+      },
+      "physical_types": [
+        "optical_multispectral"
+      ]
+    },
+    {
+      "tool_id": "roofmaterial_classify_materials",
+      "method_id": "roofmaterial",
+      "runtime_id": "roofmaterial",
+      "category": "analysis",
+      "task_ids": [
+        "T05"
+      ],
+      "element_ids": [
+        "roof"
+      ],
+      "support_level": "full",
+      "task_support": {
+        "T05": "full"
+      },
+      "task_support_notes": {
+        "T05": "Classifies a supplied 64x64 RGB roof-surface patch into twelve fixed visible-material classes using a twelve-model ensemble and uncalibrated softmax probabilities. It does not detect roofs, verify chemical composition or assess damage; brightness outside the 0.2-0.9 training range yields weak-evidence warnings."
+      },
+      "physical_types": [
+        "optical_rgb"
+      ]
+    },
+    {
+      "tool_id": "damagetriage_classify_buildings",
+      "method_id": "damagetriage",
+      "runtime_id": "damagetriage",
+      "category": "analysis",
+      "task_ids": [
+        "T06"
+      ],
+      "element_ids": [
+        "building"
+      ],
+      "support_level": "full",
+      "task_support": {
+        "T06": "full"
+      },
+      "task_support_notes": {
+        "T06": "Classifies supplied building footprints from one post-event RGB image into a fixed five-class damage typology. It is mono-temporal and footprint-conditioned, does not use pre-event imagery, and does not return an ordinal severity scale or calibrated confidence."
+      },
+      "physical_types": [
+        "optical_rgb"
+      ]
+    },
+    {
+      "tool_id": "mstar_sca_conet_classify_targets",
+      "method_id": "mstar_sca_conet",
+      "runtime_id": "mstar_sca_conet",
+      "category": "analysis",
+      "task_ids": [
+        "T01"
+      ],
+      "element_ids": [
+        "vehicle"
+      ],
+      "support_level": "full",
+      "task_support": {
+        "T01": "full"
+      },
+      "task_support_notes": {
+        "T01": "Classifies a supplied SAR target chip into the fixed ten-class MSTAR-SOC vocabulary and returns all class probabilities. It does not detect targets, confirm operational identity or provide calibrated confidence."
+      },
+      "physical_types": [
+        "sar_detected"
+      ]
+    },
+    {
+      "tool_id": "hifrd_segformer_segment_roof_materials",
+      "method_id": "hifrd_segformer",
+      "runtime_id": "hifrd_segformer",
+      "category": "analysis",
+      "task_ids": [
+        "T05"
+      ],
+      "element_ids": [
+        "roof"
+      ],
+      "support_level": "partial",
+      "task_support": {
+        "T05": "partial"
+      },
+      "task_support_notes": {
+        "T05": "Returns a fixed four-class RGB roof-appearance material raster with probabilities and aggregate pixel statistics. It does not identify roof instances or building footprints; the upstream code, sample data and weights have no explicit license."
+      },
+      "physical_types": [
+        "optical_rgb"
+      ]
+    },
+    {
+      "tool_id": "tornadonet_detect_building_damage",
+      "method_id": "tornadonet",
+      "runtime_id": "tornadonet",
+      "category": "analysis",
+      "task_ids": [
+        "T06"
+      ],
+      "element_ids": [
+        "building"
+      ],
+      "support_level": "partial",
+      "task_support": {
+        "T06": "partial"
+      },
+      "task_support_notes": {
+        "T06": "Detects buildings in a single-time street-view image and assigns DS0-DS4 visible damage classes with uncalibrated detection scores. It returns two-dimensional boxes rather than building footprints, provides top-class detection scores rather than a full probability vector, and is not a structural inspection."
+      },
+      "physical_types": [
+        "optical_rgb"
+      ]
+    },
+    {
+      "tool_id": "sgg_list_models",
+      "method_id": "sgg",
+      "runtime_id": "sgg",
+      "category": "analysis",
+      "task_ids": [],
+      "element_ids": [],
+      "role": "model_discovery"
+    },
+    {
+      "tool_id": "sgg_predict_scene_graph",
+      "method_id": "sgg",
+      "runtime_id": "sgg",
+      "category": "analysis",
+      "task_ids": [
+        "T12"
+      ],
+      "element_ids": [],
+      "support_level": "partial",
+      "task_support": {
+        "T12": "partial"
+      },
+      "task_support_notes": {
+        "T12": "End-to-end SGDet triples over a large RGB scene with the frozen RPCM HBB checkpoint on CUDA. Object and relation vocabularies are opaque positional placeholders pending acceptance review, so no element mapping is registered; SGDet scores are uncalibrated, prior-relation bias is not image evidence, and boxes are input-pixel rectangles rather than footprints."
+      },
+      "physical_types": [
+        "optical_rgb"
+      ]
+    }
+  ]
+}

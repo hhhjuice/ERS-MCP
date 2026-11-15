@@ -1,0 +1,28 @@
+{
+  "components": [
+    {
+      "role": "p2net-ship-set-a-base-v1",
+      "file": "p2net-ship-set-a-base-v1.pth",
+      "sha256": "911678f8b98d921c7e85e61bed119b3837230fd6cb2859de43bbbd46695f31d9",
+      "size_bytes": 141829735
+    },
+    {
+      "role": "p2net-ship-set-a-alt-v1",
+      "file": "p2net-ship-set-a-alt-v1.pth",
+      "sha256": "4332da80525bc48b65b97b0520f35a2b8768aa1af1a5dfb5eb8e4b7511d22ac3",
+      "size_bytes": 141829735
+    },
+    {
+      "role": "p2net-ship-set-b-base-v1",
+      "file": "p2net-ship-set-b-base-v1.pth",
+      "sha256": "b832249740aad6edec3c7fc6e6b6251b2eeb044ff8a86008a50c841f33165d6d",
+      "size_bytes": 141899431
+    },
+    {
+      "role": "p2net-ship-set-b-alt-v1",
+      "file": "p2net-ship-set-b-alt-v1.pth",
+      "sha256": "9e3cd7cd1611630ab37ecf8d020c32d36257748a1b1aee8f2726a5ca748aec6b",
+      "size_bytes": 141899431
+    }
+  ]
+}

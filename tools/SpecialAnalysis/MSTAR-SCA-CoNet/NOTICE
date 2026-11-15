@@ -1,0 +1,6 @@
+This package vendors the SCA-CoNet inference architecture and preprocessing
+needed to load the public MSTAR-SOC checkpoint.
+
+Upstream:
+- https://github.com/zhenbiny/MSTAR-Radar-Target-Recognition (MIT)
+- MSTAR data remains subject to the original dataset terms.

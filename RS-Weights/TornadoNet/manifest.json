@@ -1,0 +1,10 @@
+{
+  "components": [
+    {
+      "role": "checkpoint",
+      "file": "tornadonet_rtdetr_l_ordinal_best.pt",
+      "sha256": "7b5665048683fbf2080d5be3cf2c971031acbba1f72891b5c854bb5db94140ae",
+      "size_bytes": 66304502
+    }
+  ]
+}

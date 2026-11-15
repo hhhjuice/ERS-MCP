@@ -1,0 +1,12 @@
+{
+  "model_id": "roofmapnet-roof-lines-v1",
+  "model_version": "1.0.0",
+  "components": [
+    {
+      "role": "roof_structure",
+      "file": "roof-lines-v1.pth",
+      "sha256": "f248163e2716d950298c668e2a0a18f293d762084c7d8887bf3369a711768ee4",
+      "size_bytes": 40118547
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<evaluation>
+  <qa_pair tool="rasterio_read_raster_window" pointer="/properties/preview_max_edge/default"><question>只读取读窗工具的公开输入Schema，浏览图最长边默认是多少像素？</question><answer>1024</answer></qa_pair>
+  <qa_pair tool="pillow_render_raster_view" pointer="/properties/overlay_width/default"><question>只读取显示工具的公开输入Schema，几何叠加线宽默认是多少像素？</question><answer>2</answer></qa_pair>
+  <qa_pair tool="rasterio_clip_raster_aoi" pointer="/properties/bounds/default"><question>只读取裁剪工具的公开输入Schema，bounds默认策略是什么？</question><answer>error</answer></qa_pair>
+  <qa_pair tool="affine_transform_coordinates" pointer="/properties/source_coordinates/default"><question>只读取坐标变换工具的公开输入Schema，默认连续坐标约定是什么？</question><answer>pixel_edge</answer></qa_pair>
+  <qa_pair tool="rasterio_resample_raster_grid" pointer="/properties/data_kind/default"><question>只读取网格适配工具的公开输入Schema，data_kind默认值是什么？</question><answer>continuous</answer></qa_pair>
+  <qa_pair tool="rasterio_convert_raster_vector" pointer="/properties/connectivity/default"><question>只读取栅矢转换工具的公开输入Schema，默认连通邻接数是多少？</question><answer>4</answer></qa_pair>
+  <qa_pair tool="rasterio_convert_raster_vector" pointer="/properties/all_touched/default"><question>只读取栅矢转换工具的公开输入Schema，all_touched默认值是什么？</question><answer>false</answer></qa_pair>
+  <qa_pair tool="shapely_validate_repair_geometries" pointer="/properties/repair/default"><question>只读取拓扑工具的公开输入Schema，是否默认修复几何？只返回true或false。</question><answer>false</answer></qa_pair>
+  <qa_pair tool="numpy_summarize_valid_pixels" pointer="/properties/histogram_bins/default"><question>只读取有效像元统计工具的公开输入Schema，直方图默认分箱数是多少？</question><answer>32</answer></qa_pair>
+  <qa_pair tool="scipy_process_threshold_mask" pointer="/required" contains="threshold"><question>只读取阈值工具的公开输入Schema，threshold是否为调用方必填参数？只返回true或false。</question><answer>true</answer></qa_pair>
+</evaluation>

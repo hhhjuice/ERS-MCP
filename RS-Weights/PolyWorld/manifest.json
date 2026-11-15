@@ -1,0 +1,22 @@
+{
+  "components": [
+    {
+      "role": "backbone",
+      "file": "backbone.pt",
+      "sha256": "1f4119fe122861e6433a3480582685647e143e79dfd73c85e9706964dcd4e228",
+      "size_bytes": 156479337
+    },
+    {
+      "role": "segmentation_head",
+      "file": "vertex_head.pt",
+      "sha256": "4e03b2a22af0d9d2bcd70229c9367cb619c5bf0fd8771d0472a55f2da703bcc8",
+      "size_bytes": 20619
+    },
+    {
+      "role": "matching",
+      "file": "matching.pt",
+      "sha256": "971a7957b8e7ea90e39cbdc8f4bd7d4315b764c872d2d1ace61846cbc82f94f8",
+      "size_bytes": 1455937
+    }
+  ]
+}

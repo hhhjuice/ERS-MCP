@@ -1,0 +1,8 @@
+{
+  "file": "epoch_12.pth",
+  "sha256": "194c0bd11c942924da3d11303b3570eec2b32bf7fa5f98e18775b6a44e031e58",
+  "bytes": 669308269,
+  "model": "DRNet R50-FPN FAIR1M-1.0 epoch 12",
+  "state_dict_keys": 370,
+  "source": "https://drive.google.com/file/d/1h85bHRoqsUMPkjABNGP8I14Pbdxus8wX/view"
+}

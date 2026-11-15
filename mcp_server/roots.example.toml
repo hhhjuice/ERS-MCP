@@ -1,0 +1,6 @@
+# Local roots are resolved relative to THIS configuration file, never the process cwd.
+# Environment variables RS_BENCHMARK_DATA_ROOT / RS_BENCHMARK_OUTPUT_ROOT override these values.
+[paths]
+data_root = "../RS-Dataset/data"
+output_root = "../RS-Dataset/outputs"
+# If output_root is omitted, results use data_root/tool-results.

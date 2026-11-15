@@ -1,0 +1,8 @@
+{
+  "model_id": "roofmapnet-roof-lines-v1",
+  "device": "cpu",
+  "input": "512x512 RGB uint8 constant 127",
+  "total_count": 0,
+  "first_lines": [],
+  "first_scores": []
+}

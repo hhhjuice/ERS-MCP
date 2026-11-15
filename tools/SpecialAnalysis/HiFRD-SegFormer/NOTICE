@@ -1,0 +1,8 @@
+This package vendors the released HiFRD-SegFormer inference architecture and
+recipe. The upstream repository does not currently contain an explicit license
+for its code, released training samples or model weights. Do not redistribute
+those upstream artifacts until permission is clarified.
+
+Upstream:
+- https://github.com/xfxzwyzwy/HiFRD-Segformer
+- Paper: https://www.mdpi.com/2072-4292/18/19/3345

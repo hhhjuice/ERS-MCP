@@ -1,0 +1,43 @@
+[project]
+name = "rs-benchmark-damagetriage-tool"
+version = "1.1.0"
+description = "Frozen Damage-TriageFormer single-post-event building damage classification"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "rs-tool-contracts==4.0.0",
+    "geopandas==1.0.1",
+    "numpy==1.26.4",
+    "opencv-python-headless==4.10.0.84",
+    "pillow==10.4.0",
+    "rasterio==1.4.3",
+    "shapely==2.0.6",
+    "torch==2.6.0",
+    "transformers==5.22.1",
+]
+
+[dependency-groups]
+dev = ["pytest==8.3.5"]
+
+[tool.uv]
+package = true
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[tool.uv.sources]
+rs-tool-contracts = { path = "../../contracts", editable = true }
+torch = { index = "pytorch-cu124" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["damagetriage_tool"]
