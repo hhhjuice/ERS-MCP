@@ -1,6 +1,7 @@
 """Freeze native packages without weakening identity, source, or attempt checks."""
 import csv
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -9,6 +10,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+from threading import Barrier
 import time
 import unittest
 from unittest.mock import patch
@@ -268,23 +270,6 @@ class DatasetAcceptanceTests(unittest.TestCase):
                     acceptance.write_json(path, derived)
                 with self.assertRaises((ValueError, OSError)): acceptance.validated_result(root, case, checksum)
 
-    def test_final_audit_requires_every_changed_implementation_source(self):
-        sources = [
-            'scripts/dataset_tool_acceptance.py', 'scripts/algorithm_device_acceptance.py', 'scripts/mcp_auxiliary_acceptance.py',
-            'tools/SpecialAnalysis/SAMRoad/samroad_tool/runtime.py',
-            *[f'tools/SpecialAnalysis/DamageTriage/damagetriage_tool/{name}.py' for name in ('api', 'contracts', 'runtime')],
-            *[f'tools/GeneralPerception/SatMAE/satmae_tool/{name}.py' for name in ('api', 'device', 'runtime')]]
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            for relative in sources:
-                path = root / relative; path.parent.mkdir(parents=True, exist_ok=True); path.write_text('# fixture\n')
-            self.assertEqual({str(p.relative_to(root)) for p in acceptance.mandatory_implementation_paths(root)}, set(sources))
-            for relative in sources:
-                path = root / relative; path.unlink()
-                with self.subTest(missing=relative), self.assertRaisesRegex(FileNotFoundError, 'mandatory'):
-                    acceptance.mandatory_implementation_paths(root)
-                path.write_text('# fixture\n')
-
     def test_unchanged_legacy_session_and_bound_90_results_still_pass(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory); self.completed_run(root)
@@ -369,6 +354,26 @@ class DatasetAcceptanceTests(unittest.TestCase):
             (root / 'attempt-100').mkdir()
             self.assertEqual(latest_result(root)['status'], 'interrupted')
             self.assertEqual(next_attempt(root).name, 'attempt-101')
+
+    def test_concurrent_allocations_claim_distinct_attempts_after_99(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            saved = root / 'attempt-99/result.json'
+            acceptance.write_json(saved, {'status': 'success'})
+            collision = Barrier(2, timeout=5)
+            mkdir = Path.mkdir
+
+            def synchronize_mkdir(path, *args, **kwargs):
+                if path == root / 'attempt-100':
+                    collision.wait()
+                return mkdir(path, *args, **kwargs)
+
+            with patch.object(Path, 'mkdir', synchronize_mkdir), ThreadPoolExecutor(2) as executor:
+                attempts = [executor.submit(next_attempt, root) for _ in range(2)]
+                self.assertEqual({attempt.result().name for attempt in attempts}, {'attempt-100', 'attempt-101'})
+            self.assertTrue((root / 'attempt-100').is_dir())
+            self.assertTrue((root / 'attempt-101').is_dir())
+            self.assertEqual(json.loads(saved.read_text()), {'status': 'success'})
 
     @staticmethod
     def process_alive(pid):

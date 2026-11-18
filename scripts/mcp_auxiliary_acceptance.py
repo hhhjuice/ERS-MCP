@@ -14,7 +14,7 @@ import time
 
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.algorithm_device_acceptance import digest, finite, validate_complete_result, write_json
+from scripts.algorithm_device_acceptance import digest, finite, full_gateway_args, validate_complete_result, write_json
 
 
 MODEL_TOOLS = (
@@ -125,7 +125,7 @@ async def run_auxiliary(repo, data_root, output_root, evidence):
         PYTHONDONTWRITEBYTECODE='1', PYTHONPATH='', OMP_NUM_THREADS='4', OPENBLAS_NUM_THREADS='4',
         HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1')
     params = StdioServerParameters(command=str(repo / 'mcp_server/.venv/bin/python'),
-        args=['-B', '-u', '-m', 'rs_benchmark_mcp', '--timeout', '300'], cwd=str(repo), env=env)
+        args=full_gateway_args(repo, 300), cwd=str(repo), env=env)
     names = [*MODEL_TOOLS, *BASIC_TOOLS]
     rows, results = [], {}
 

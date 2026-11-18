@@ -529,6 +529,12 @@ def deploy(source, run, repo=REPO):
     return records
 
 
+def full_gateway_args(repo, timeout):
+    """Use the bundled unrestricted configuration for isolated acceptance."""
+    return ["-B", "-u", "-m", "rs_benchmark_mcp", "--timeout", str(timeout),
+            "--config", str(repo / "mcp_server/roots.example.toml")]
+
+
 async def unit(config, device, directory, run, repo):
     from jsonschema import validate
     from mcp import Client, StdioServerParameters
@@ -551,7 +557,7 @@ async def unit(config, device, directory, run, repo):
                "device": requested, "cuda_visible_devices": env["CUDA_VISIBLE_DEVICES"],
                "gateway_timeout": timeout, "client_timeout": timeout + 60})
     params = StdioServerParameters(command=str(repo / "mcp_server/.venv/bin/python"),
-        args=["-B", "-u", "-m", "rs_benchmark_mcp", "--timeout", str(timeout)], cwd=str(repo), env=env)
+        args=full_gateway_args(repo, timeout), cwd=str(repo), env=env)
     started = time.monotonic()
     phase = "startup"
     row = {"key": config["key"], "tool_id": config["tool_id"], "model_id": config.get("model_id"),
@@ -668,12 +674,36 @@ def process_snapshot(root_pid):
     return {pid: processes[pid] for pid in owned if pid in processes}
 
 
+def _attempt_number(directory):
+    return int(directory.name.removeprefix("attempt-"))
+
+
+def latest_attempt_directory(parent):
+    directories = (path for path in Path(parent).glob("attempt-*") if path.is_dir())
+    return max(directories, key=_attempt_number, default=None)
+
+
+def next_attempt(parent):
+    """Atomically reserve a new attempt without replacing existing evidence."""
+    parent = Path(parent)
+    parent.mkdir(parents=True, exist_ok=True)
+    latest = latest_attempt_directory(parent)
+    number = _attempt_number(latest) + 1 if latest is not None else 1
+    while True:
+        directory = parent / f"attempt-{number:02d}"
+        try:
+            directory.mkdir()
+        except FileExistsError:
+            number += 1
+        else:
+            return directory
+
+
 def latest_attempt_result(parent):
     """A newer explicit attempt supersedes every older result, even unfinished."""
-    directories = [path for path in Path(parent).glob("attempt-*") if path.is_dir()]
-    if not directories:
+    latest = latest_attempt_directory(parent)
+    if latest is None:
         return None
-    latest = max(directories, key=lambda path: int(path.name.removeprefix("attempt-")))
     result = latest / "result.json"
     if not result.is_file():
         return {"status": "pending", "attempt": latest.name,
@@ -695,9 +725,7 @@ def run_units(run, repo, selected=None, devices=("cpu", "gpu"), resume=False):
             previous = latest_attempt_result(parent)
             if resume and previous and previous.get("status") in {"available", "unsupported"}:
                 continue
-            next_number = int(previous["attempt"].removeprefix("attempt-")) + 1 if previous else 1
-            directory = parent / f"attempt-{next_number:02d}"
-            directory.mkdir(parents=True, exist_ok=False)
+            directory = next_attempt(parent)
             if config.get("input_status") != "ready":
                 row = {"key": config["key"], "tool_id": config["tool_id"], "device": device,
                        "status": "input_evidence_insufficient", "reason": config.get("reason")}

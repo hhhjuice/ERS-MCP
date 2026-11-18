@@ -2,6 +2,7 @@
 import hashlib
 import json
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -9,6 +10,18 @@ from scripts.algorithm_device_acceptance import copy_verified, validate_success,
 
 
 class AcceptanceEvidenceTests(unittest.TestCase):
+    def test_gateway_launch_selects_the_bundled_full_configuration(self):
+        from scripts.algorithm_device_acceptance import full_gateway_args
+
+        repo = Path(__file__).resolve().parents[2]
+        args = full_gateway_args(repo, 300)
+        self.assertEqual(args[:4], ["-B", "-u", "-m", "rs_benchmark_mcp"])
+        self.assertEqual(args[args.index("--timeout") + 1], "300")
+        config = Path(args[args.index("--config") + 1])
+        self.assertEqual(config, repo / "mcp_server/roots.example.toml")
+        with config.open("rb") as stream:
+            self.assertIsNone(tomllib.load(stream).get("gateway", {}).get("runtimes"))
+
     def unfinished_latest(self, root, input_status):
         config = {"key": "case", "tool_id": "case_predict", "input_status": input_status,
                   "reason": "No trustworthy georeference"}

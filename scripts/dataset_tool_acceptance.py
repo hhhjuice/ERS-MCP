@@ -24,9 +24,23 @@ import time
 import uuid
 
 try:
-    from .algorithm_device_acceptance import digest, write_json, process_snapshot
+    from .algorithm_device_acceptance import (
+        digest,
+        full_gateway_args,
+        latest_attempt_directory,
+        next_attempt,
+        process_snapshot,
+        write_json,
+    )
 except ImportError:
-    from algorithm_device_acceptance import digest, write_json, process_snapshot
+    from algorithm_device_acceptance import (
+        digest,
+        full_gateway_args,
+        latest_attempt_directory,
+        next_attempt,
+        process_snapshot,
+        write_json,
+    )
 
 
 MODELS = {
@@ -37,24 +51,6 @@ MODELS = {
 CPU_METHODS = {'asd', 'p2net', 'roofmaterial', 'mstar_sca_conet', 'damagetriage'}
 CLEANUP_GRACE_SECONDS = 20
 ROOF_ROI_SCOPE = 'Classification covers only the selected fully observed native ROI; resampling adds no spatial detail.'
-
-
-def mandatory_implementation_paths(repo):
-    """Return every required source for the final maintenance implementation audit."""
-    relatives = [
-        'scripts/dataset_tool_acceptance.py', 'scripts/algorithm_device_acceptance.py', 'scripts/mcp_auxiliary_acceptance.py',
-        'tools/SpecialAnalysis/SAMRoad/samroad_tool/runtime.py',
-        'tools/SpecialAnalysis/DamageTriage/damagetriage_tool/api.py',
-        'tools/SpecialAnalysis/DamageTriage/damagetriage_tool/contracts.py',
-        'tools/SpecialAnalysis/DamageTriage/damagetriage_tool/runtime.py',
-        'tools/GeneralPerception/SatMAE/satmae_tool/api.py',
-        'tools/GeneralPerception/SatMAE/satmae_tool/device.py',
-        'tools/GeneralPerception/SatMAE/satmae_tool/runtime.py']
-    paths = [Path(repo) / relative for relative in relatives]
-    missing = [str(path) for path in paths if not path.is_file()]
-    if missing:
-        raise FileNotFoundError('Missing mandatory implementation source: ' + ', '.join(missing))
-    return paths
 
 
 def confined(root, relative):
@@ -144,24 +140,13 @@ def build_manifest(dataset_root, inventory_path, registry_path, *, expected_coun
 
 
 def latest_result(parent):
-    attempts = sorted((p for p in Path(parent).glob('attempt-*') if p.is_dir()),
-                      key=lambda p: int(p.name.removeprefix('attempt-')))
-    if not attempts:
+    latest = latest_attempt_directory(parent)
+    if latest is None:
         return None
-    path = attempts[-1] / 'result.json'
+    path = latest / 'result.json'
     if not path.exists():
-        return {'status': 'interrupted', 'attempt': attempts[-1].name}
-    return {**json.loads(path.read_text()), 'attempt': attempts[-1].name}
-
-
-def next_attempt(parent):
-    parent = Path(parent)
-    attempts = sorted((p for p in parent.glob('attempt-*') if p.is_dir()),
-                      key=lambda p: int(p.name.removeprefix('attempt-')))
-    number = int(attempts[-1].name.split('-')[-1]) + 1 if attempts else 1
-    result = parent / f'attempt-{number:02d}'
-    result.mkdir(parents=True, exist_ok=False)
-    return result
+        return {'status': 'interrupted', 'attempt': latest.name}
+    return {**json.loads(path.read_text()), 'attempt': latest.name}
 
 
 def load_manifest(run):
@@ -568,7 +553,7 @@ async def execute_session(repo, run, data, session_file):
                TRANSFORMERS_OFFLINE='1', PYTHONDONTWRITEBYTECODE='1', PYTHONPATH='')
     timeout = max(c['timeout_seconds'] for c in cases)
     params = StdioServerParameters(command=str(repo / 'mcp_server/.venv/bin/python'),
-                                  args=['-B', '-u', '-m', 'rs_benchmark_mcp', '--timeout', str(timeout)],
+                                  args=full_gateway_args(repo, timeout),
                                   cwd=str(repo), env=env)
     async with Client(params, read_timeout_seconds=timeout + 60) as client:
         listing = {t.name: t for t in (await client.list_tools()).tools}
