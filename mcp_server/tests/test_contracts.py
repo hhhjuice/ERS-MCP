@@ -1,6 +1,9 @@
+import asyncio
 import json
 from pathlib import Path
 import threading
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 from pydantic import ValidationError
@@ -117,6 +120,43 @@ def test_cardinality_numeric_schema_and_registry():
     assert registry.runtimes["basic_shared"].module == "rs_basic_operations.server"
     assert registry.runtimes["basic_shared"].kind == "mcp"
     assert all(not tool.task_ids and not tool.element_ids for tool in registry.tools if tool.category == "basic")
+
+
+@pytest.mark.parametrize("old_output", [
+    None,
+    b"{invalid json",
+    b"\xff",
+    b'{"enum": [true, "other"]}',
+    b'{"enum": ["other", 1]}',
+])
+def test_schema_export_preserves_equivalent_snapshots_and_updates_changes(tmp_path, monkeypatch, old_output):
+    from mcp_server.scripts import export_schemas
+
+    destination = tmp_path / "tools/contracts/schemas"
+    destination.mkdir(parents=True)
+    input_path = destination / "example.input.schema.json"
+    existing_input = b'{"properties":{"value":{"type":"integer","title":"Value"}},"type":"object"}\n'
+    input_path.write_bytes(existing_input)
+    output_path = destination / "example.output.schema.json"
+    if old_output is not None:
+        output_path.write_bytes(old_output)
+    registry_path = tmp_path / "tools/registry.schema.json"
+    existing_registry = json.dumps(Registry.model_json_schema(), sort_keys=True).encode("utf-8")
+    registry_path.write_bytes(existing_registry)
+    tool = SimpleNamespace(
+        name="example",
+        input_schema={"type": "object", "properties": {"value": {"title": "Value", "type": "integer"}}},
+        output_schema={"enum": [1, "other"]},
+    )
+    gateway = SimpleNamespace(start=AsyncMock(), close=AsyncMock(), tools=lambda: [tool])
+    monkeypatch.setattr(export_schemas, "BenchmarkGateway", lambda: gateway)
+    monkeypatch.setattr(export_schemas, "project_root", lambda: tmp_path)
+
+    asyncio.run(export_schemas.export())
+
+    assert input_path.read_bytes() == existing_input
+    assert output_path.read_bytes() == b'{\n  "enum": [\n    1,\n    "other"\n  ]\n}\n'
+    assert registry_path.read_bytes() == existing_registry
 
 
 def test_cancelled_run_never_publishes_success(tmp_path):

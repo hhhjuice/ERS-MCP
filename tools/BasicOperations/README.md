@@ -7,14 +7,14 @@
 
 ## 安装与接口
 
-在仓库根执行，资产根按[统一服务配置](../../mcp_server/README.md)注入：
+在仓库根安装网关和基础后端，然后在本机配置中启用 `basic_shared`。[选择后端](../../mcp_server/README.md#选择后端)
 
 ```bash
+uv sync --project mcp_server --frozen
 uv sync --project tools/BasicOperations --frozen
-bash mcp_server/run.sh
 ```
 
-客户端自动启动服务时无需先运行上述调试命令。完整部署应发现 1 个服务（`rs_benchmark_mcp`）、18 个工具。公开请求使用 `data/...`、`outputs/...`，拒绝绝对资产路径、路径跳转、越界符号链接和未知参数。
+客户端自动启动 `rs_benchmark_mcp`。仅启用基础后端时可以发现 12 个工具。公开请求使用 `data/...`、`outputs/...`，拒绝绝对资产路径、路径跳转、越界符号链接和未知参数。
 
 ```bash
 tools/BasicOperations/.venv/bin/python -m rs_basic_operations \
@@ -119,6 +119,4 @@ uv run --with jsonschema==4.23.0 python -m unittest discover -s scripts/tests -v
 
 `tests/acceptance/validate_pipelines.py` 使用真实分类 stdio 服务验证同场景三分支。`validate_relocation.py` 在中文/空格目录离线重建共享环境，验证无关 cwd 启动、代表性操作及十条只读问答。样本、设备、缓存和工作目录通过维护参数提供，两脚本的 `--help` 列出具体参数，不随公开包安装。
 
-本版证据见 [基础工具验收](../../docs/候选方法复现结果记录/basic-operations-2026-10-19/README.md)。工具可用性及流程联调通过不表示模型精度、阈值泛化、联合真值或完整 benchmark 已验收。
-
-当前4.0验证入口是本方法 `test_*.py` 的契约回归和本轮 Harness 前向运行。历史 `tests/acceptance`、独立部署/迁移验收脚本及其报告保留原契约和原设备条件，尚未全部迁移至4.0，不作为本轮已复跑通过的证明；本轮不进行标注对比或精度评分。
+当前基础工具的契约回归位于本方法的 `tests/test_*.py`。网关中的 `test_basic_deployment_from_another_workdir` 覆盖轻量部署的真实 stdio 调用与几何量测。[网关验收说明](../../mcp_server/README.md#维护与验收)

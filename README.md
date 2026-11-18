@@ -13,33 +13,37 @@ RS-BenchMark 遥感 MCP 服务的独立源码仓库。统一服务 `rs_benchmark
 - `RS-Weights/`：模型部署清单和少量已跟踪的冻结统计资产；不包含模型二进制。
 - `scripts/`：目录、权重及工具验收维护脚本。
 
-## 安装
+## 快速接入
 
-安装 `uv`，然后在仓库根目录重建网关环境：
+在仓库根目录安装网关，创建默认资产目录，并查看可安装的后端。
 
 ```bash
 uv sync --project mcp_server --frozen
+mkdir -p RS-Dataset/data RS-Dataset/outputs
+bash mcp_server/run.sh --list-runtimes
 ```
 
-统一服务启动时会连接全部后端。完整安装需要按 [MCP 服务说明](mcp_server/README.md) 继续重建基础操作和各算法环境，并准备 DRNet、SGG-ToolKit 等方法的适配原生组件。所有环境均使用各自冻结的 `uv.lock`，不应复用其他仓库的虚拟环境。
+默认部署会启动清单中的全部 19 个后端，发布 37 个工具。各后端使用独立的冻结环境，完整部署步骤和原生组件要求见[网关安装说明](mcp_server/README.md#安装)。
 
-## 配置与客户端
-
-默认资产目录为 `RS-Dataset/data/` 和 `RS-Dataset/outputs/`：
+如只需基础操作，安装基础后端，并在本机配置文件 `mcp_server/roots.local.toml` 中加入以下设置。这个部署发布 12 个工具，使用 CPU。
 
 ```bash
-mkdir -p RS-Dataset/data RS-Dataset/outputs
-cp mcp_server/roots.example.toml mcp_server/roots.local.toml
+uv sync --project tools/BasicOperations --frozen
 ```
 
-`roots.local.toml` 是本机配置，已由 Git 忽略。生成客户端配置：
+```toml
+[gateway]
+runtimes = ["basic_shared"]
+```
+
+生成客户端配置后，将输出保存到客户端并重启。通用客户端用 JSON，RS-Harness 用 TOML。
 
 ```bash
 mcp_server/.venv/bin/python mcp_server/scripts/client_config.py --format json
 mcp_server/.venv/bin/python mcp_server/scripts/client_config.py --format toml
 ```
 
-详细资产根、环境覆盖、审计目录和启动方式见 [配置说明](mcp_server/README.md#配置资产目录)。
+自定义数据和输出目录时，参考[配置模板](mcp_server/roots.example.toml)中的 `[paths]`。本机配置由 Git 忽略。[路径解析和环境覆盖规则](mcp_server/README.md#配置资产目录)
 
 ## 校验
 

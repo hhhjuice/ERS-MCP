@@ -1,11 +1,16 @@
 import asyncio
+import base64
 import json
 import os
 from pathlib import Path
 import subprocess
+import sys
+import tomllib
 
+import pytest
 from jsonschema import validate
 from mcp import Client, StdioServerParameters
+from mcp.shared.exceptions import MCPError
 from rs_tool_contracts.paths import project_root
 from deployment_expectations import ANALYSIS_TOOLS, BASIC_TOOLS, PRODUCTION_TOOLS
 
@@ -17,15 +22,79 @@ def negotiated_instructions(session):
     return discovered.instructions if discovered is not None else None
 
 
+def deployment_environment(data_dir):
+    config = data_dir / "full.toml"
+    config.write_text("", encoding="utf-8")
+    env = dict(os.environ, RS_BENCHMARK_CONFIG=str(config), RS_BENCHMARK_DATA_ROOT=str(data_dir),
+               RS_BENCHMARK_OUTPUT_ROOT=str(data_dir / "results"), PYTHONDONTWRITEBYTECODE="1")
+    env.pop("RS_BENCHMARK_REGISTRY", None)
+    return env
+
+
+async def check_geometry_call(client, listing, data_dir):
+    # A black 8 x 8 grayscale PNG provides a real reference frame without imaging dependencies in the gateway.
+    (data_dir / "frame.png").write_bytes(base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAAAAADhZOFXAAAADElEQVR4nGNgoA4AAABIAAEuuDx+AAAAAElFTkSuQmCC"))
+    name = "shapely_measure_geometries"
+    source = {"kind": "inline", "layer": {
+        "frame": {"reference_path": "data/frame.png"},
+        "features": [{"feature_id": "line",
+                      "geometry": {"type": "LineString", "coordinates": [[0, 0], [3, 4]]}}],
+    }}
+    result = await client.call_tool(name, {"source": source})
+    assert not result.is_error, result.content
+    validate(result.structured_content, listing[name].output_schema)
+    measurement = result.structured_content["result"]
+    assert measurement["length_unit"] == "px"
+    assert measurement["measurements"][0]["length"] == 5
+
+
+@pytest.mark.parametrize("binding", ["manual", "json", "toml"])
+def test_basic_deployment_from_another_workdir(tmp_path, binding):
+    root = project_root()
+    config = tmp_path / "basic.toml"
+    data = tmp_path / "input"
+    data.mkdir()
+    config.write_text('[paths]\ndata_root = "input"\n[gateway]\nruntimes = ["basic_shared"]\n', encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("RS_BENCHMARK_")}
+    if binding == "manual":
+        server = {"command": "bash", "args": [str(root / "mcp_server/run.sh"), "--config", str(config)]}
+    else:
+        output = subprocess.check_output(
+            [sys.executable, str(root / "mcp_server/scripts/client_config.py"), "--format", binding,
+             "--config", config.name], cwd=tmp_path, env=env, text=True, timeout=15)
+        servers = json.loads(output)["mcpServers"] if binding == "json" else tomllib.loads(output)["mcp"]["servers"]
+        server = servers["rs_benchmark_mcp"]
+    params = StdioServerParameters(command=server["command"], args=server["args"], cwd=str(data),
+                                  env={**env, **server.get("env", {})})
+
+    async def check():
+        async with Client(params, read_timeout_seconds=60) as client:
+            listing = {tool.name: tool for tool in (await client.list_tools()).tools}
+            assert set(listing) == BASIC_TOOLS
+            assert [p.name for p in (await client.list_prompts()).prompts] == ["rs_data_analysis_guide"]
+            assert (await client.get_prompt("rs_data_analysis_guide")).messages
+            resources = (await client.list_resources()).resources
+            assert {str(r.uri) for r in resources} == {
+                "rs://catalogs/task-set", "rs://catalogs/global-element-list", "rs://schemas/data-analysis-result"}
+            assert (await client.read_resource("rs://catalogs/task-set")).contents
+            with pytest.raises(MCPError) as error:
+                await client.call_tool("flair_list_models", {})
+            assert error.value.code == -32602
+            await check_geometry_call(client, listing, data)
+
+    asyncio.run(check())
+
+
 def test_unified_discovery_schemas_errors_and_legacy(tmp_path):
     async def check():
         root = project_root()
-        env = dict(os.environ, RS_BENCHMARK_DATA_ROOT=str(tmp_path), RS_BENCHMARK_OUTPUT_ROOT=str(tmp_path / "results"), PYTHONDONTWRITEBYTECODE="1")
-        env.pop("RS_BENCHMARK_REGISTRY", None)
+        env = deployment_environment(tmp_path)
         params = StdioServerParameters(command="bash", args=[str(root / "mcp_server/run.sh")], cwd=str(tmp_path), env=env)
         async with Client(params, read_timeout_seconds=120) as client:
             listing = {t.name: t for t in (await client.list_tools()).tools}
             assert set(listing) == PRODUCTION_TOOLS
+            await check_geometry_call(client, listing, tmp_path)
             instructions = negotiated_instructions(client.session)
             assert instructions and "rs_benchmark_mcp" in instructions
             for source in ("fgsc", "fair1m", "rs-dataset", "t01", "t02", "t04", "t07", "t12",
@@ -176,9 +245,7 @@ def test_geometry_discovery_contracts_errors_and_recovery(tmp_path):
     """Published geometry contracts remain usable after invalid requests."""
     async def check():
         root = project_root()
-        env = dict(os.environ, RS_BENCHMARK_DATA_ROOT=str(tmp_path),
-                   RS_BENCHMARK_OUTPUT_ROOT=str(tmp_path / "results"), PYTHONDONTWRITEBYTECODE="1")
-        env.pop("RS_BENCHMARK_REGISTRY", None)
+        env = deployment_environment(tmp_path)
         params = StdioServerParameters(command="bash", args=[str(root / "mcp_server/run.sh")],
             cwd=str(tmp_path), env=env)
         async with Client(params, read_timeout_seconds=120) as client:
@@ -252,9 +319,7 @@ def test_asd_inference_contract_rejects_controls_and_recovers(tmp_path):
     """The anomaly backend exposes one fixed model and no fitting/evaluation controls."""
     async def check():
         root = project_root()
-        environment = dict(os.environ, RS_BENCHMARK_DATA_ROOT=str(tmp_path),
-            RS_BENCHMARK_OUTPUT_ROOT=str(tmp_path / "results"), PYTHONDONTWRITEBYTECODE="1")
-        environment.pop("RS_BENCHMARK_REGISTRY", None)
+        environment = deployment_environment(tmp_path)
         params = StdioServerParameters(command="bash",
             args=[str(root / "mcp_server/run.sh")],
             cwd=str(tmp_path), env=environment)

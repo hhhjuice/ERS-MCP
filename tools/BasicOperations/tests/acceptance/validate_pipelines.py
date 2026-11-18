@@ -103,6 +103,7 @@ class PipelineClient:
         registry = json.loads(Path(self.args.registry).read_text())
         categories = {entry["tool_id"]: entry["category"] for entry in registry["tools"]}
         params = StdioServerParameters(command="bash", args=[str(self.assets.roots["repo"] / "mcp_server/run.sh"),
+            "--config", str(self.assets.roots["repo"] / "mcp_server/roots.example.toml"),
             "--registry", str(self.args.registry), "--timeout", "1800"],
             cwd=str(self.args.work_dir), env=env)
         client = await stack.enter_async_context(Client(params, read_timeout_seconds=1860))

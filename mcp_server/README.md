@@ -1,6 +1,6 @@
 # RS Benchmark MCP 服务
 
-统一服务 `rs_benchmark_mcp` 使用公共响应契约 **4.0**，发布 **37 个工具**：12 项基础操作，以及 PolyWorld、P²Net、DRNet、RoofMapNet、ASD、Pix2Poly、DPA、FLAIR、SatMAE、FMoW、SAM-Road、Prithvi-EO、RoofMaterial、DamageTriage、MSTAR-SCA-CoNet、HiFRD-SegFormer、TornadoNet、SGG-ToolKit。18 个算法方法提供 18 项执行接口和 7 项模型发现接口；基础操作共用 CPU 环境，共计 19 个后端运行时，各方法后端使用独立 uv 环境并作为受管子进程运行。
+统一服务 `rs_benchmark_mcp` 使用 stdio 和公共响应契约 **4.0**。完整部署包含 12 个基础操作、18 个算法执行接口和 7 个模型查询接口。网关按部署配置启动受管后端，并在全部选中的后端就绪后提供服务。
 
 服务同时发布 `rs_data_analysis_guide` 提示词、公共目录和结果 Schema。客户端启动服务，无需预先运行 `run.sh`。
 
@@ -8,36 +8,38 @@
 
 ## 安装
 
-安装 `uv`，按仓库根 [RS-Weights](../RS-Weights/README.md) 的各方法清单准备权重。ASD 还需集中目录中的配套背景统计量；DRNet 按[安装说明](../tools/SpecialAnalysis/DRNet/README.md)准备原生 wheel，SGG-ToolKit 按[引擎构建说明](../tools/SpecialAnalysis/SGGToolkit/README.md#引擎环境构建)准备原生 wheel 与扩展。原生组件须匹配各包 `uv.lock` 和 `build-info/` 中的版本及哈希。旧方法目录的 `weights/` 不再作为加载入口。
-
-网关启动时连接注册表中的全部方法后端，因此下列运行环境都须准备齐全；缺少任一环境会阻止统一服务启动。
-
-部署完成后运行 `mcp_server/.venv/bin/python scripts/validate_tool_weights.py` 检查全部方法资产。迁移部署须同时携带方法代码、共享契约、注册表与相应 `RS-Weights/<方法名>/`；仓库根仍通过现有解析机制或 `RS_BENCHMARK_ROOT` 确定。
-
-在仓库根目录执行：
+在仓库根目录安装网关，然后列出注册表中的运行时 ID、项目目录和工具数。查看清单只需网关环境。
 
 ```bash
 uv sync --project mcp_server --frozen
-uv sync --project tools/BasicOperations --frozen
-uv sync --project tools/SpecialAnalysis/P2Net --frozen
-uv sync --project tools/SpecialAnalysis/DRNet --frozen
-uv sync --project tools/GeneralPerception/PolyWorld --frozen --python 3.10
-uv sync --project tools/SpecialAnalysis/RoofMapNet --frozen --python 3.10
-uv sync --project tools/SpecialAnalysis/ASD --frozen --python 3.11
-uv sync --project tools/SpecialAnalysis/SAMRoad --frozen --python 3.11
-uv sync --project tools/SpecialAnalysis/PrithviEO --frozen --python 3.11
-uv sync --project tools/SpecialAnalysis/RoofMaterial --frozen --python 3.11
-uv sync --project tools/SpecialAnalysis/DamageTriage --frozen --python 3.11
-uv sync --project tools/GeneralPerception/Pix2Poly --frozen --python 3.11
-uv sync --project tools/GeneralPerception/FLAIR --frozen --python 3.11
-uv sync --project tools/GeneralPerception/SatMAE --frozen --python 3.10
-uv sync --project tools/SpecialAnalysis/DPA --frozen --python 3.11
-uv sync --project tools/SpecialAnalysis/FMoW --frozen --python 3.11
-uv sync --project tools/SpecialAnalysis/MSTAR-SCA-CoNet --frozen --python 3.11
-uv sync --project tools/SpecialAnalysis/HiFRD-SegFormer --frozen --python 3.11
-uv sync --project tools/SpecialAnalysis/TornadoNet --frozen --python 3.11
-uv sync --project tools/SpecialAnalysis/SGGToolkit --frozen --python 3.10
+bash mcp_server/run.sh --list-runtimes
 ```
+
+按清单中的目录安装要启用的后端。以下命令安装共享基础后端。
+
+```bash
+uv sync --project tools/BasicOperations --frozen
+```
+
+完整部署需要安装全部后端。在 Linux 上可以直接用清单中的目录执行同步。
+
+```bash
+set -o pipefail
+bash mcp_server/run.sh --list-runtimes | tail -n +2 | cut -f2 | xargs -r -d '\n' -n1 uv sync --frozen --project
+```
+
+每个方法的 `pyproject.toml` 和 `uv.lock` 定义 Python 与依赖版本。算法权重和冻结统计量按部署清单准备，完整安装后可用 `mcp_server/.venv/bin/python scripts/validate_tool_weights.py` 检查资产。部分方法还需要适配的原生组件。[权重部署清单](../RS-Weights/README.md) · [DRNet 安装](../tools/SpecialAnalysis/DRNet/README.md) · [SGG-ToolKit 引擎构建](../tools/SpecialAnalysis/SGGToolkit/README.md#引擎环境构建)
+
+## 选择后端
+
+省略 `gateway.runtimes` 时使用全量配置。轻量部署在 `mcp_server/roots.local.toml` 中列出要启用的运行时 ID，例如只发布 12 个基础工具。
+
+```toml
+[gateway]
+runtimes = ["basic_shared"]
+```
+
+配置支持一个或多个 ID。空列表、重复、未知或没有绑定工具的 ID 会导致配置错误。选中后端启动失败时，可在客户端的 stderr 日志中查看对应的运行时和原因。修改配置后重启服务。提示词和三项公共资源在两个部署模式中均可用。
 
 ## 配置资产目录
 
@@ -47,7 +49,7 @@ uv sync --project tools/SpecialAnalysis/SGGToolkit --frozen --python 3.10
 mkdir -p RS-Dataset/data RS-Dataset/outputs
 ```
 
-自定义目录时：
+首次创建本机配置时可复制模板。如果已经配置了后端，直接编辑现有文件的 `[paths]` 段。
 
 ```bash
 cp mcp_server/roots.example.toml mcp_server/roots.local.toml
@@ -55,7 +57,7 @@ cp mcp_server/roots.example.toml mcp_server/roots.local.toml
 
 编辑 `[paths]` 中的 `data_root`、`output_root`。相对路径以 TOML 所在目录为基准；指定自定义 `data_root` 而省略 `output_root` 时，使用该数据根下的 `tool-results/`。本机配置已被 Git 忽略。
 
-配置来源优先级：`--config` → `RS_BENCHMARK_CONFIG` → `mcp_server/roots.local.toml`。`RS_BENCHMARK_ROOT`、`RS_BENCHMARK_DATA_ROOT`、`RS_BENCHMARK_OUTPUT_ROOT` 为可选覆盖项。
+手动启动和客户端配置生成器均优先使用 `--config`（相对当前工作目录），其次使用 `RS_BENCHMARK_CONFIG`（相对仓库根），最后查找 `mcp_server/roots.local.toml`。`RS_BENCHMARK_ROOT` 可指定部署仓库。`RS_BENCHMARK_DATA_ROOT` 和 `RS_BENCHMARK_OUTPUT_ROOT` 覆盖 TOML 中的值，其中的相对路径以配置目录为基准，没有配置文件时以仓库根为基准。
 
 ## 配置客户端
 
@@ -80,7 +82,7 @@ uv run --frozen rsh list-mcp
 uv run --frozen rsh --workdir ./workdir
 ```
 
-`list-mcp` 应显示 1 个服务、37 个工具。仓库位置或环境覆盖项改变后重新生成配置；仅修改 `roots.local.toml` 时重启客户端。生成内容含本机路径，不提交到仓库。
+`list-mcp` 应显示 1 个服务，默认 37 个工具，示例基础部署 12 个。仓库位置或环境覆盖项改变后重新生成配置；仅修改 `roots.local.toml` 时重启客户端。生成内容含本机路径，不提交到仓库。
 
 ## 手动启动
 
@@ -99,14 +101,26 @@ bash mcp_server/run.sh
 - 网关不发布数据集资源目录；每次分析使用独立会话、工作区和数据根。
 - 审计记录 `tools/call`、`prompts/get` 和 `resources/read`。`RS_TOOL_AUDIT_ROOT` 保存方法设备与权重记录，`RS_MCP_AUDIT_ROOT` 保存网关完整请求与响应；审计目录必须位于智能体工作区及可读资产根之外。
 - 公开请求仅含操作参数。部署参数使用 `RS_TOOL_DEVICE`、`RS_TOOL_PREVIEW_LIMIT`、`RS_TOOL_BATCH_SIZE`、`RS_TOOL_MAX_MEMORY_MB`，输出目录由资产根配置。
-- `rasterio_read_raster_window`、`rasterio_resample_raster_grid` 的工具版本为 `4.0.1`，其余为 `4.0.0`；公共响应契约保持 `4.0`。
+- 公共响应使用 `schema_version=4.0`。各工具独立声明 `tool_version`，可通过 `tools/list` 的输出 Schema 或仓库快照查询。[工具 Schema](../tools/contracts/schemas/)
 
 ## 维护与验收
+
+修改工具归属或新增后端时，更新[注册表](../tools/registry.json)。网关中的 `server.py` 绑定 MCP 请求，`gateway.py` 选择运行时并路由工具，`backend.py` 负责子进程握手、调用队列、重连与关闭。[网关源码](rs_benchmark_mcp/) · [共享契约与资产路径](../tools/contracts/README.md)
 
 ```bash
 mcp_server/.venv/bin/python -m pytest tools/contracts/tests mcp_server/tests -q
 ```
 
-上述 pytest 命令验证共享契约、MCP 公开接口和受管后端生命周期；真实权重推理、独立迁移和模型精度须单独验收。前向运行使用 `scripts/run_rs_harness_forward.py`。历史验收报告及代码哈希记录保留当时的契约和设备条件，不能替代当前版本验证。
+这组测试覆盖共享契约、网关生命周期和真实 stdio 公开接口。完整验收需要准备全部已注册后端。仅安装基础后端时可以单独验证手动启动和两种客户端绑定。
 
-2026-11-11，[PR #9](https://github.com/hhhjuice/RS-BenchMark/pull/9) 已以 `f36387d` 合并到 `main`，上述 37 个工具已完成源码集成。合并验证使用可运行的契约与方法测试，完整 37 工具服务启动和新增方法真实权重推理仍待验证；DRNet、SGG 的原生组件及尚未配齐的运行时是当次部署阻碍。具体通过、跳过与未执行范围见[合并验证记录](../docs/候选方法复现结果记录/pr9-merge-2026-11-11/README.md)。
+```bash
+mcp_server/.venv/bin/python -m pytest mcp_server/tests/test_public_mcp.py -k basic_deployment -q
+```
+
+修改公开工具定义后，从实际后端重新导出快照。该命令默认使用完整注册表，`[gateway].runtimes` 仅用于服务部署。
+
+```bash
+mcp_server/.venv/bin/python mcp_server/scripts/export_schemas.py
+```
+
+模型权重推理和精度有各自的验收条件。原项目的部署和设备记录可查阅[历史合并验证](../docs/候选方法复现结果记录/pr9-merge-2026-11-11/README.md)。

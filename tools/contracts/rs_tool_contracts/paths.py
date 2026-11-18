@@ -21,6 +21,28 @@ def project_root():
     raise RuntimeError("Set RS_BENCHMARK_ROOT to the deployed repository")
 
 
+def resolve_config_path(config=None, *, repo=None):
+    """Select a local TOML file with CLI, environment, then repository precedence."""
+    repo = Path(repo) if repo is not None else project_root()
+    configured = os.environ.get("RS_BENCHMARK_CONFIG")
+    if config is not None:
+        path = Path(config).expanduser()
+    elif configured:
+        path = repo / Path(configured).expanduser()
+    else:
+        path = repo / "mcp_server/roots.local.toml"
+        return path.resolve() if path.is_file() else None
+
+    if not path.is_file():
+        raise FileNotFoundError(f"Local roots configuration does not exist: {path.absolute()}")
+    return path.resolve()
+
+
+def read_local_config(path):
+    with path.open("rb") as stream:
+        return tomllib.load(stream)
+
+
 def method_weights_dir(method_name, *, repo=None):
     """Resolve a method's private deployment assets inside RS-Weights."""
     if not isinstance(method_name, str) or re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", method_name) is None:
@@ -46,21 +68,13 @@ class AssetPaths:
     @classmethod
     def from_environment(cls):
         repo = project_root()
-        config = os.environ.get("RS_BENCHMARK_CONFIG")
-        settings, base = {}, repo
-        if config:
-            path = Path(config)
-            path = path if path.is_absolute() else repo / path
-            with path.open("rb") as stream:
-                settings = tomllib.load(stream).get("paths", {})
-            base = path.resolve().parent
+        config = resolve_config_path(repo=repo)
+        settings = read_local_config(config).get("paths", {}) if config is not None else {}
+        base = config.parent if config is not None else repo
 
         def root(key, env):
             value = os.environ.get(env) or settings.get(key)
-            if not value:
-                return None
-            path = Path(value).expanduser()
-            return path if path.is_absolute() else base / path
+            return base / Path(value).expanduser() if value else None
 
         data = root("data_root", "RS_BENCHMARK_DATA_ROOT")
         outputs = root("output_root", "RS_BENCHMARK_OUTPUT_ROOT")

@@ -176,7 +176,7 @@ def main():
     work = Path(tempfile.mkdtemp(prefix="基础工具 迁移 ", dir=args.work_dir.resolve()))
     repo = work / "部署 repository"
     repo.mkdir()
-    ignore = shutil.ignore_patterns(".venv", ".cache", ".uv-cache", "__pycache__", ".pytest_cache", "tests",
+    ignore = shutil.ignore_patterns("roots.local.toml", ".venv", ".cache", ".uv-cache", "__pycache__", ".pytest_cache", "tests",
                                     "outputs", "build", "dist", "*.egg-info", ".python", ".toolchains")
     for package in PACKAGES:
         shutil.copytree(root / package, repo / package, ignore=ignore)

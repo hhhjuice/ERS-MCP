@@ -45,7 +45,9 @@ def prepared(tmp_path, monkeypatch):
     for name, value in {"RS_BENCHMARK_ROOT": project_root(), "RS_BENCHMARK_DATA_ROOT": data,
                         "RS_BENCHMARK_OUTPUT_ROOT": output}.items():
         monkeypatch.setenv(name, str(value))
-    monkeypatch.delenv("RS_BENCHMARK_CONFIG", raising=False)
+    config = tmp_path / "isolated.toml"
+    config.write_text("", encoding="utf-8")
+    monkeypatch.setenv("RS_BENCHMARK_CONFIG", str(config))
     assets = AssetPaths(project_root(), data, output)
     return assets, data, output
 

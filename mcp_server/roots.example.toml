@@ -4,3 +4,8 @@
 data_root = "../RS-Dataset/data"
 output_root = "../RS-Dataset/outputs"
 # If output_root is omitted, results use data_root/tool-results.
+
+# Omit runtimes for the full deployment. List available IDs with:
+# bash mcp_server/run.sh --list-runtimes
+# [gateway]
+# runtimes = ["basic_shared"]

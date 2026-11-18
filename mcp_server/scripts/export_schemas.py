@@ -8,6 +8,18 @@ from rs_tool_contracts.catalog import Registry
 from rs_tool_contracts.paths import project_root
 
 
+def _write_schema(path: Path, schema: dict) -> None:
+    try:
+        existing = json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, UnicodeDecodeError, json.JSONDecodeError):
+        pass
+    else:
+        # Sort object keys for comparison while preserving array order and JSON value types.
+        if json.dumps(existing, sort_keys=True) == json.dumps(schema, sort_keys=True):
+            return
+    path.write_text(json.dumps(schema, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 async def export(registry=None):
     root = project_root()
     destination = root / "tools/contracts/schemas"
@@ -17,11 +29,10 @@ async def export(registry=None):
         await gateway.start()
         for tool in gateway.tools():
             for name, schema in (("input", tool.input_schema), ("output", tool.output_schema)):
-                (destination / f"{tool.name}.{name}.schema.json").write_text(
-                    json.dumps(schema, ensure_ascii=False, indent=2) + "\n")
+                _write_schema(destination / f"{tool.name}.{name}.schema.json", schema)
     finally:
         await gateway.close()
-    (root / "tools/registry.schema.json").write_text(json.dumps(Registry.model_json_schema(), ensure_ascii=False, indent=2) + "\n")
+    _write_schema(root / "tools/registry.schema.json", Registry.model_json_schema())
 
 
 if __name__ == "__main__":

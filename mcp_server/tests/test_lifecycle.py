@@ -1,8 +1,11 @@
 import asyncio
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
 import shutil
+import threading
+from typing import Literal
 
 import pytest
 from jsonschema import validate
@@ -16,12 +19,13 @@ def assert_failure(gateway, result, name, code):
     validate(result.structured_content, tool.output_schema)
     assert result.is_error
     assert result.structured_content["error"]["code"] == code
-    assert result.structured_content["tool_version"] == tool.output_schema["properties"]["tool_version"]["const"]
+    version = tool.output_schema["properties"]["tool_version"]
+    assert result.structured_content["tool_version"] == version.get("const", version.get("default"))
     assert result.structured_content["status"] == ("cancelled" if code == "CANCELLED" else "error")
     assert result.structured_content["result"] is None
 
 
-def registry(tmp_path):
+def registry(tmp_path, *, extra_tool=False):
     value = json.loads((project_root() / "tools/registry.json").read_text())
     value["tools"] = []
     for runtime_id in ("fixture_a", "fixture_b"):
@@ -33,7 +37,178 @@ def registry(tmp_path):
         value["tools"].append({"tool_id": runtime_id + "_probe", "method_id": runtime_id,
                               "runtime_id": runtime_id, "category": "analysis",
                               "physical_types": ["optical_rgb"]})
+    if extra_tool:
+        (tmp_path / "tools/fixture_a/extra_tool").touch()
+        value["tools"].append({**value["tools"][0], "tool_id": "fixture_a_aux"})
     return value
+
+
+@pytest.mark.parametrize(("runtime_ids", "message"), [
+    ([], "empty"),
+    (["fixture_a", "fixture_a"], "duplicate"),
+    (["missing"], "missing"),
+    (["basic_shared"], "basic_shared"),
+    ([True], "string"),
+    ("fixture_a", "list"),
+    ({"fixture_a": True}, "list"),
+])
+def test_invalid_selection_is_rejected_before_start(tmp_path, runtime_ids, message):
+    with pytest.raises(ValueError, match=message):
+        BenchmarkGateway(repo=tmp_path, registry=registry(tmp_path), runtime_ids=runtime_ids)
+
+
+def test_only_selected_runtime_must_be_installed(tmp_path):
+    async def check():
+        value = registry(tmp_path)
+        value["runtimes"]["fixture_b"]["directory"] = "tools/missing"
+        gateway = BenchmarkGateway(repo=tmp_path, registry=value, runtime_ids=["fixture_a"])
+        try:
+            await gateway.start()
+            assert [tool.name for tool in gateway.tools()] == ["fixture_a_probe"]
+            assert not (await gateway.call("fixture_a_probe", {})).is_error
+        finally:
+            await gateway.close()
+    asyncio.run(check())
+
+
+def test_selected_startup_failure_reports_runtime_and_reason(tmp_path):
+    async def check():
+        value = registry(tmp_path)
+        value["runtimes"]["fixture_b"]["directory"] = "tools/missing"
+        gateway = BenchmarkGateway(repo=tmp_path, registry=value)
+        try:
+            with pytest.raises(RuntimeError, match=r"BACKEND_START_FAILED: fixture_b.*missing") as error:
+                await gateway.start()
+            assert error.value.__cause__ is not None
+            assert not gateway.tools()
+            assert all(backend.task.done() for backend in gateway.backends.values())
+        finally:
+            await gateway.close()
+    asyncio.run(check())
+
+
+def test_close_during_startup_prevents_pending_workers_from_starting(tmp_path):
+    async def check():
+        gateway = BenchmarkGateway(repo=tmp_path, registry=registry(tmp_path))
+        starting = asyncio.create_task(gateway.start())
+        try:
+            # Let start schedule the runtime tasks while keeping close ahead of them.
+            await asyncio.sleep(0)
+            async with asyncio.timeout(5):
+                await gateway.close()
+                with pytest.raises(RuntimeError, match="stopped"):
+                    await starting
+            assert not gateway.tools()
+            assert all(backend.task.done() for backend in gateway.backends.values())
+        finally:
+            await gateway.close()
+    asyncio.run(check())
+
+
+def test_duplicate_backend_tool_names_fail_startup(tmp_path):
+    async def check():
+        gateway = BenchmarkGateway(repo=tmp_path, registry=registry(tmp_path))
+        (tmp_path / "tools/fixture_a/mode").write_text("duplicate")
+        try:
+            with pytest.raises(RuntimeError, match=r"BACKEND_START_FAILED: fixture_a.*duplicate.*fixture_a_probe"):
+                await gateway.start()
+        finally:
+            await gateway.close()
+    asyncio.run(check())
+
+
+def test_discovery_uses_registry_order(tmp_path):
+    async def check():
+        gateway = BenchmarkGateway(repo=tmp_path, registry=registry(tmp_path, extra_tool=True))
+        try:
+            await gateway.start()
+            assert [tool.name for tool in gateway.tools()] == ["fixture_a_probe", "fixture_b_probe", "fixture_a_aux"]
+        finally:
+            await gateway.close()
+    asyncio.run(check())
+
+
+def test_reconnect_accepts_reordered_paginated_definitions(tmp_path):
+    async def check():
+        gateway = BenchmarkGateway(repo=tmp_path, registry=registry(tmp_path, extra_tool=True))
+        fixture = tmp_path / "tools/fixture_a"
+        (fixture / "paged_tools").touch()
+        try:
+            await gateway.start()
+            original_tools = gateway.tools()
+            assert_failure(gateway, await gateway.call("fixture_a_probe", {"action": "crash"}),
+                           "fixture_a_probe", "BACKEND_DISCONNECTED")
+            (fixture / "mode").write_text("reorder")
+            recovered = await gateway.call("fixture_a_aux", {})
+            assert not recovered.is_error
+            assert recovered.structured_content["result"]["count"] == 1
+            assert gateway.tools() == original_tools
+        finally:
+            await gateway.close()
+    asyncio.run(check())
+
+
+@pytest.mark.parametrize(("mode", "reason"), [
+    ("drift", "changed its tool contract"),
+    ("duplicate", "duplicate tool name"),
+    ("repeat_cursor", "repeated tools/list cursor"),
+])
+def test_reconnect_rejects_invalid_later_page(tmp_path, caplog, mode, reason):
+    async def check():
+        gateway = BenchmarkGateway(repo=tmp_path, registry=registry(tmp_path, extra_tool=True))
+        fixture = tmp_path / "tools/fixture_a"
+        (fixture / "paged_tools").touch()
+        try:
+            await gateway.start()
+            original_tools = gateway.tools()
+            assert_failure(gateway, await gateway.call("fixture_a_probe", {"action": "crash"}),
+                           "fixture_a_probe", "BACKEND_DISCONNECTED")
+            (fixture / "mode").write_text(mode)
+            assert_failure(gateway, await gateway.call("fixture_a_probe", {}),
+                           "fixture_a_probe", "BACKEND_START_FAILED")
+            assert gateway.tools() == original_tools
+            assert any("fixture_a" in record.message and reason in record.message for record in caplog.records)
+        finally:
+            await gateway.close()
+    asyncio.run(check())
+
+
+def test_shutdown_completes_call_reconnecting_and_rejects_queued_calls(tmp_path):
+    async def check():
+        gateway = BenchmarkGateway(repo=tmp_path, registry=registry(tmp_path))
+        fixture = tmp_path / "tools/fixture_a"
+        pending = []
+        try:
+            await gateway.start()
+            assert_failure(gateway, await gateway.call("fixture_a_probe", {"action": "crash"}),
+                           "fixture_a_probe", "BACKEND_DISCONNECTED")
+            (fixture / "mode").write_text("wait")
+            pending.append(asyncio.create_task(gateway.call("fixture_a_probe", {})))
+            connecting = fixture / "connecting"
+
+            async def reconnecting_pid():
+                while not connecting.exists() or not (pid := connecting.read_text()):
+                    await asyncio.sleep(.01)
+                return int(pid)
+
+            pid = await asyncio.wait_for(reconnecting_pid(), 5)
+            pending.append(asyncio.create_task(gateway.call("fixture_a_probe", {})))
+            await asyncio.sleep(0)
+            await asyncio.wait_for(gateway.close(), 5)
+            reconnecting, queued = await asyncio.wait_for(asyncio.gather(*pending), 1)
+            assert_failure(gateway, reconnecting, "fixture_a_probe", "CANCELLED")
+            assert_failure(gateway, queued, "fixture_a_probe", "BACKEND_STOPPED")
+            after_close = await asyncio.wait_for(gateway.call("fixture_a_probe", {}), 1)
+            assert_failure(gateway, after_close, "fixture_a_probe", "BACKEND_STOPPED")
+            with pytest.raises(ProcessLookupError):
+                os.kill(pid, 0)
+        finally:
+            (fixture / "release").touch()
+            await gateway.close()
+            for call in pending:
+                call.cancel()
+            await asyncio.gather(*pending, return_exceptions=True)
+    asyncio.run(check())
 
 
 def test_crash_isolated_reconnect_no_replay_and_shutdown(tmp_path):
@@ -152,7 +327,7 @@ def test_shutdown_cancels_active_and_rejects_queued_with_published_versions(tmp_
 def test_missing_error_version_metadata_rejects_backend_start(tmp_path, monkeypatch, missing):
     from types import SimpleNamespace
     from mcp.types import Tool
-    from rs_benchmark_mcp import gateway as implementation
+    from rs_benchmark_mcp import backend as implementation
     from rs_tool_contracts.models import Envelope
 
     schema = Envelope.model_json_schema()
@@ -169,8 +344,8 @@ def test_missing_error_version_metadata_rejects_backend_start(tmp_path, monkeypa
         async def __aexit__(self, *args):
             pass
 
-        async def list_tools(self):
-            return SimpleNamespace(tools=[tool])
+        async def list_tools(self, *, cursor=None):
+            return SimpleNamespace(tools=[tool], next_cursor=None)
 
     async def check():
         value = registry(tmp_path)
@@ -186,16 +361,19 @@ def test_missing_error_version_metadata_rejects_backend_start(tmp_path, monkeypa
     asyncio.run(check())
 
 
+def local_registry():
+    value = json.loads((project_root() / "tools/registry.json").read_text())
+    # Production uses the managed shared backend.
+    value["runtimes"]["basic_shared"] = {"kind": "in_process", "directory": "tools/BasicOperations"}
+    value["tools"] = [{"tool_id": "fixture_read_" + name, "method_id": "method_" + name,
+                       "runtime_id": "basic_shared", "category": "basic", "module": "fake_basic", "operation": name.upper()}
+                      for name in ("one", "two")]
+    return value
+
+
 def test_basic_operations_share_the_unified_gateway():
     async def check():
-        value = json.loads((project_root() / "tools/registry.json").read_text())
-        # Exercise the optional in-process mechanism; production uses one
-        # managed shared backend, tested with real basic operations separately.
-        value["runtimes"]["basic_shared"] = {"kind": "in_process", "directory": "tools/BasicOperations"}
-        value["tools"] = [{"tool_id": "fixture_read_" + name, "method_id": "method_" + name,
-                           "runtime_id": "basic_shared", "category": "basic", "module": "fake_basic", "operation": name.upper()}
-                          for name in ("one", "two")]
-        gateway = BenchmarkGateway(registry=value)
+        gateway = BenchmarkGateway(registry=local_registry())
         try:
             await gateway.start()
             assert not gateway.backends
@@ -203,5 +381,39 @@ def test_basic_operations_share_the_unified_gateway():
                 result = await gateway.call("fixture_read_" + name, {})
                 assert result.structured_content["result"]["pid"] == os.getpid()
         finally:
+            await gateway.close()
+    asyncio.run(check())
+
+
+def test_shutdown_cancels_active_local_tool_and_rejects_later_calls(monkeypatch):
+    import fake_basic
+    from rs_tool_contracts.models import Envelope
+
+    class Response(Envelope[fake_basic.Result]):
+        tool_version: Literal["8.4.2"] = "8.4.2"
+
+    started, notified = threading.Event(), threading.Event()
+
+    def handler(request, assets, run_id, cancel):
+        started.set()
+        if cancel.wait(5):
+            notified.set()
+        return Response(tool_id="fixture_read_one", run_id=run_id, result=fake_basic.Result(pid=os.getpid()))
+
+    monkeypatch.setattr(fake_basic, "ONE", replace(fake_basic.ONE, handler=handler, response=Response))
+
+    async def check():
+        gateway = BenchmarkGateway(registry=local_registry())
+        await gateway.start()
+        active = asyncio.create_task(gateway.call("fixture_read_one", {}))
+        try:
+            assert await asyncio.to_thread(started.wait, 5)
+            await gateway.close()
+            assert await asyncio.to_thread(notified.wait, 1)
+            assert_failure(gateway, await asyncio.wait_for(active, 1), "fixture_read_one", "CANCELLED")
+            assert_failure(gateway, await gateway.call("fixture_read_one", {}), "fixture_read_one", "BACKEND_STOPPED")
+        finally:
+            active.cancel()
+            await asyncio.gather(active, return_exceptions=True)
             await gateway.close()
     asyncio.run(check())
