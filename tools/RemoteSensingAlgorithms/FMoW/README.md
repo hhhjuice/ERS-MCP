@@ -8,7 +8,7 @@
 | --- | --- |
 | 推理接口 | `fmow_classify_land_use`（RGB AOI 裁片 → 63 类功能 softmax 分数，含 false_detection） |
 | 查询接口 | `fmow_list_models`（单一 no-metadata profile，只读） |
-| 分类服务 | 统一服务 `rs_benchmark_mcp`（已登记，T10 部分支持） |
+| 分类服务 | 统一服务 `ERS`（已登记，T10 部分支持） |
 | 状态 | 契约测试全数通过；checkpoint 已部署并经真实影像CPU推理验证 |
 
 ## 安装部署

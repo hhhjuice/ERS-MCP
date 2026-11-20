@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from rs_benchmark_mcp import catalogs
+from ers_mcp import catalogs
 from rs_tool_contracts.paths import project_root
 
 

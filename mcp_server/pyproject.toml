@@ -1,11 +1,11 @@
 [project]
-name = "rs-benchmark-mcp"
+name = "ers-mcp"
 version = "4.0.0"
 requires-python = ">=3.11,<3.12"
 dependencies = ["rs-tool-contracts==4.0.0"]
 
 [project.scripts]
-rs-benchmark-mcp = "rs_benchmark_mcp.__main__:main"
+ers-mcp = "ers_mcp.__main__:main"
 
 [dependency-groups]
 dev = ["pytest==8.3.5", "jsonschema==4.26.0"]
@@ -18,4 +18,4 @@ build-backend = "hatchling.build"
 rs-tool-contracts = { path = "../tools/contracts", editable = true }
 
 [tool.hatch.build.targets.wheel]
-packages = ["rs_benchmark_mcp"]
+packages = ["ers_mcp"]

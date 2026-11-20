@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from rs_tool_contracts.catalog import UNIFIED_SERVER_NAME
 from rs_tool_contracts.paths import project_root, resolve_config_path
 
 
@@ -28,9 +29,10 @@ def main():
     script = str(root / "mcp_server/run.sh")
     if args.format == "json":
         server = {"command": "bash", "args": [script], "env": env}
-        print(json.dumps({"mcpServers": {"rs_benchmark_mcp": server}}, ensure_ascii=False, indent=2))
+        print(json.dumps({"mcpServers": {UNIFIED_SERVER_NAME: server}}, ensure_ascii=False, indent=2))
     else:
-        print('[mcp]\ntimeout_s = 660\n\n[mcp.servers.rs_benchmark_mcp]\ntransport = "stdio"\ncommand = "env"')
+        print('[mcp]\ntimeout_s = 660\n\n'
+              f'[mcp.servers.{UNIFIED_SERVER_NAME}]\ntransport = "stdio"\ncommand = "env"')
         # RS-Harness accepts fixed environment assignments as literal argv items.
         launch = [f"{key}={value}" for key, value in env.items()]
         print("args = " + json.dumps([*launch, "bash", script], ensure_ascii=False))

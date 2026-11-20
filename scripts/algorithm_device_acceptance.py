@@ -543,7 +543,7 @@ def deploy(source, run, repo=REPO):
 
 def full_gateway_args(repo, timeout):
     """Use the bundled unrestricted configuration for isolated acceptance."""
-    return ["-B", "-u", "-m", "rs_benchmark_mcp", "--timeout", str(timeout),
+    return ["-B", "-u", "-m", "ers_mcp", "--timeout", str(timeout),
             "--config", str(repo / "mcp_server/roots.example.toml")]
 
 
@@ -849,7 +849,7 @@ def summarize(run, report, repo=REPO):
     lines = ["# 全部算法工具 CPU / GPU 3 推理验收记录", "", "执行日期：2026-11-11。结论限于所选真实输入、部署权重及正式统一 MCP 的调用可用性，不是模型精度或科学有效性验收。", "",
         f"覆盖 {len(rows)} 个模型配置、{len(rows)*2} 个设备单元；当前结果：" + "，".join(f"{labels[k]} {v}" for k,v in statuses.items()) + "。", "",
         "GPU：物理索引 3，NVIDIA H100 PCIe，UUID `" + manifest["gpu_uuid"] + "`；进程内 `cuda:0`，`CUDA_VISIBLE_DEVICES=3`、`CUDA_DEVICE_ORDER=PCI_BUS_ID`。CPU 隐藏 CUDA。两种设备均设置 OMP/MKL/OpenBLAS 环境线程数为 4；工具内部实际线程以审计为准（如 P2Net 为 8）。", "",
-        "每个执行单元重新启动正式 `rs_benchmark_mcp`，核对完整 37 工具及导出的输入/输出 Schema，读取三个公共资源和分析提示词，通过 MCP `call_tool` 执行；结束后关闭网关、后端并清理本单元拥有的进程。CPU 网关/客户端超时 1800/1860 秒，GPU 为 900/960 秒。", "",
+        "每个执行单元重新启动正式 `ERS`，核对完整 37 工具及导出的输入/输出 Schema，读取三个公共资源和分析提示词，通过 MCP `call_tool` 执行；结束后关闭网关、后端并清理本单元拥有的进程。CPU 网关/客户端超时 1800/1860 秒，GPU 为 900/960 秒。", "",
         "判定同时要求内层成功、匹配 run_id 的实际设备审计、对应完整 MCP 返回审计、契约有效、产物大小和哈希一致、可读取且有效数值有限。GPU 另核对本单元进程实际使用的物理 UUID。发现查询、环境探测和合成测试不计作推理通过。", "",
         "| 配置 | CPU（MCP 调用耗时） | GPU 3（MCP 调用耗时） | 分类 |", "| --- | --- | --- | --- |"]
     lines.extend(f"| `{row['configuration']}` | {cell(row['cpu'])} | {cell(row['gpu'])} | {row['classification']} |" for row in rows)

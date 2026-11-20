@@ -127,6 +127,15 @@ def test_registry_version_distinguishes_basic_only_custom_registries():
         Registry.model_validate(data)
 
 
+def test_legacy_registry_name_is_normalized_to_ers():
+    data = json.loads((project_root() / "tools/registry.json").read_bytes())
+    data["servers"]["unified"]["name"] = "rs_benchmark_mcp"
+
+    registry = Registry.model_validate(data)
+
+    assert registry.servers["unified"].name == "ERS"
+
+
 def test_cardinality_numeric_schema_and_registry():
     with pytest.raises(ValidationError):
         OrientedDetectionRequest(inputs=[{"path": "data/a"}, {"path": "data/b"}])

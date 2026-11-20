@@ -38,7 +38,7 @@ def create_server(gateway):
     async def read_resource(context, params):
         return catalogs.read_resource_result(str(params.uri), gateway.repo)
 
-    server = Server(gateway.name, version="4.0.0", lifespan=lifespan,
+    server = Server(gateway.name, title="Everything Remote Sensing", version="4.0.0", lifespan=lifespan,
                     instructions=prompts.instructions(gateway.repo),
                     on_list_tools=list_tools, on_call_tool=call_tool,
                     on_list_prompts=list_prompts, on_get_prompt=get_prompt,

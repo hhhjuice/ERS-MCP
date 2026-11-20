@@ -33,7 +33,7 @@ def sha256(path):
 def candidate_registry():
     """A maintenance-only registry; no public catalog or method weights are needed."""
     return {"schema_version": "4.0", "servers": {
-        "unified": {"name": "rs_benchmark_mcp", "environment": "mcp_server"}},
+        "unified": {"name": "ERS", "environment": "mcp_server"}},
         "runtimes": {"basic_shared": {"kind": "mcp", "directory": "tools/BasicOperations",
                                        "module": "rs_basic_operations.server"}},
         "tools": [{"tool_id": name, "method_id": "basic_shared", "runtime_id": "basic_shared",
@@ -87,7 +87,7 @@ async def exercise(repo, data, outputs, cwd, evaluations, values, valid):
     environment = clean_environment(repo, data, outputs)
     environment["RS_TOOL_AUDIT_ROOT"] = str(audit)
     params = StdioServerParameters(command=str(repo / "tools/BasicOperations/.venv/bin/python"),
-        args=["-B", "-m", "rs_benchmark_mcp"],
+        args=["-B", "-m", "ers_mcp"],
         cwd=str(cwd), env=environment)
     evidence = {}
     async with Client(params, read_timeout_seconds=90) as client:
@@ -201,10 +201,10 @@ def main():
         raise RuntimeError("Offline frozen environment rebuild failed; inspect the retained rebuild.log")
     assert sha256(lock) == frozen_lock_hash
     inspect = """import json,pathlib,sys
-import rs_basic_operations,rs_tool_contracts,rs_benchmark_mcp
+import rs_basic_operations,rs_tool_contracts,ers_mcp
 from rs_basic_operations.common import dependency_versions
 root=pathlib.Path(sys.argv[1]).resolve()
-paths=[pathlib.Path(module.__file__).resolve() for module in (rs_basic_operations,rs_tool_contracts,rs_benchmark_mcp)]
+paths=[pathlib.Path(module.__file__).resolve() for module in (rs_basic_operations,rs_tool_contracts,ers_mcp)]
 assert all(path.is_relative_to(root) for path in paths), paths
 print(json.dumps({'modules':[str(path.relative_to(root)) for path in paths],'dependencies':dependency_versions()}))
 """

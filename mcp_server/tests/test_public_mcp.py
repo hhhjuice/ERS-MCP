@@ -64,12 +64,14 @@ def test_basic_deployment_from_another_workdir(tmp_path, binding):
             [sys.executable, str(root / "mcp_server/scripts/client_config.py"), "--format", binding,
              "--config", config.name], cwd=tmp_path, env=env, text=True, timeout=15)
         servers = json.loads(output)["mcpServers"] if binding == "json" else tomllib.loads(output)["mcp"]["servers"]
-        server = servers["rs_benchmark_mcp"]
+        server = servers["ERS"]
     params = StdioServerParameters(command=server["command"], args=server["args"], cwd=str(data),
                                   env={**env, **server.get("env", {})})
 
     async def check():
-        async with Client(params, read_timeout_seconds=60) as client:
+        async with Client(params, read_timeout_seconds=60, mode="legacy") as client:
+            info = client.session.initialize_result.server_info
+            assert (info.name, info.title) == ("ERS", "Everything Remote Sensing")
             listing = {tool.name: tool for tool in (await client.list_tools()).tools}
             assert set(listing) == BASIC_TOOLS
             assert [p.name for p in (await client.list_prompts()).prompts] == ["rs_data_analysis_guide"]
@@ -96,7 +98,7 @@ def test_unified_discovery_schemas_errors_and_legacy(tmp_path):
             assert set(listing) == PRODUCTION_TOOLS
             await check_geometry_call(client, listing, tmp_path)
             instructions = negotiated_instructions(client.session)
-            assert instructions and "rs_benchmark_mcp" in instructions
+            assert instructions and "ERS" in instructions
             for source in ("fgsc", "fair1m", "rs-dataset", "t01", "t02", "t04", "t07", "t12",
                            "packages.json", "rs_basic_mcp", "rs_perception_mcp", "rs_analysis_mcp",
                            "/home/", "/file/"):
@@ -307,7 +309,7 @@ def test_registry_references_independent_catalogs():
     tasks = {t["task_id"] for t in json.loads((root / "resources" / "TaskSet.json").read_text())["tasks"]}
     elements = {e["element_id"] for e in json.loads((root / "resources" / "GlobalElementList.json").read_text())["elements"]}
     registry = json.loads((root / "tools/registry.json").read_text())
-    assert registry["servers"]["unified"]["name"] == "rs_benchmark_mcp"
+    assert registry["servers"]["unified"]["name"] == "ERS"
     for entry in registry["tools"]:
         assert entry["tool_id"].startswith(entry["method_id"] + "_")
         assert set(entry.get("task_ids", [])) <= tasks

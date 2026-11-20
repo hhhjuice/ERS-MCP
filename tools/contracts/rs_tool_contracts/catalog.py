@@ -5,6 +5,9 @@ from pydantic import Field, model_validator, field_validator
 from .models import ContractModel
 
 
+UNIFIED_SERVER_NAME = "ERS"
+
+
 class ServerRegistration(ContractModel):
     name: str
     environment: str
@@ -52,8 +55,11 @@ class Registry(ContractModel):
     def bindings(self):
         if set(self.servers) != {"unified"}:
             raise ValueError("Exactly the unified server must be configured")
-        if self.servers["unified"].name != "rs_benchmark_mcp":
-            raise ValueError("The unified server must publish as rs_benchmark_mcp")
+        server = self.servers["unified"]
+        if server.name == "rs_benchmark_mcp":
+            self.servers["unified"] = server.model_copy(update={"name": UNIFIED_SERVER_NAME})
+        elif server.name != UNIFIED_SERVER_NAME:
+            raise ValueError(f"The unified server must publish as {UNIFIED_SERVER_NAME}")
         names, owners, directories, methods = set(), {}, {}, {}
         for tool in self.tools:
             if tool.tool_id in names:

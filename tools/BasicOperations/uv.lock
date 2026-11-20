@@ -567,7 +567,7 @@ dependencies = [
     { name = "numpy" },
     { name = "pillow" },
     { name = "rasterio" },
-    { name = "rs-benchmark-mcp" },
+    { name = "ers-mcp" },
     { name = "rs-tool-contracts" },
     { name = "scipy" },
     { name = "shapely" },
@@ -585,7 +585,7 @@ requires-dist = [
     { name = "numpy", specifier = "==2.2.6" },
     { name = "pillow", specifier = "==11.3.0" },
     { name = "rasterio", specifier = "==1.4.3" },
-    { name = "rs-benchmark-mcp", editable = "../../mcp_server" },
+    { name = "ers-mcp", editable = "../../mcp_server" },
     { name = "rs-tool-contracts", editable = "../contracts" },
     { name = "scipy", specifier = "==1.15.3" },
     { name = "shapely", specifier = "==2.1.2" },
@@ -598,7 +598,7 @@ dev = [
 ]
 
 [[package]]
-name = "rs-benchmark-mcp"
+name = "ers-mcp"
 version = "4.0.0"
 source = { editable = "../../mcp_server" }
 dependencies = [

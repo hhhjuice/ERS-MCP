@@ -2,7 +2,7 @@
 
 ## 项目结构
 
-- `mcp_server/rs_benchmark_mcp/` 实现统一的 stdio 网关。客户端配置生成和 Schema 导出脚本位于 `mcp_server/scripts/`。
+- `mcp_server/ers_mcp/` 实现统一的 stdio 网关。客户端配置生成和 Schema 导出脚本位于 `mcp_server/scripts/`。
 - `tools/BasicOperations/` 存放基础操作，`tools/RemoteSensingAlgorithms/` 按方法存放遥感算法工具。`tools/contracts/` 提供共享的请求与响应类型，`tools/registry.json` 登记工具及其运行时。
 - `resources/` 存放公开目录、提示词和结果 Schema。`schemas/` 定义目录及数据集格式，`scripts/` 存放维护校验脚本，`RS-Weights/` 存放部署清单和已冻结的辅助资产。
 
@@ -29,7 +29,7 @@ Python 代码使用 4 个空格缩进。函数和模块使用 `snake_case`，类
 
 ## 提交与拉取请求
 
-提交标题应简短，以动词说明改动，例如 `docs: design independent RS-MCP migration` 或 `test(mcp): align lifecycle fixtures with registry contract`。在拉取请求中概述改动，链接相关 Issue，并列出验证命令和结果。涉及推理的改动还应记录验证所用的模型资产和设备。
+提交标题应简短，以动词说明改动，例如 `docs: document ERS-MCP deployment` 或 `test(mcp): align lifecycle fixtures with registry contract`。在拉取请求中概述改动，链接相关 Issue，并列出验证命令和结果。涉及推理的改动还应记录验证所用的模型资产和设备。
 
 ## 智能体指令
 

@@ -43,8 +43,8 @@ def test_generated_clients_start_in_a_clean_terminal(format, tmp_path):
     servers = generate(format, tmp_path, options=("--config", config.name))
 
     async def check():
-        assert set(servers) == {"rs_benchmark_mcp"}
-        server = servers["rs_benchmark_mcp"]
+        assert set(servers) == {"ERS"}
+        server = servers["ERS"]
         assert "env_from_env" not in server
         environment = clean_environment()
         environment.update(server.get("env", {}))
@@ -111,7 +111,7 @@ def test_saved_paths_survive_terminal_and_workdir_changes(format, mode, tmp_path
             expected["outputs"] = str(config.parent / environment["RS_BENCHMARK_OUTPUT_ROOT"])
     if mode == "remove_local_config":
         (server_dir / "roots.local.toml").write_text('[paths]\ndata_root = "custom"\n')
-    server = generate(format, tmp_path, env=environment, options=options)["rs_benchmark_mcp"]
+    server = generate(format, tmp_path, env=environment, options=options)["ERS"]
     if mode == "remove_local_config":
         (server_dir / "roots.local.toml").unlink()
     if mode in ("config", "local_config"):
@@ -177,7 +177,7 @@ def local_gateway(tmp_path):
     registry = repo / "tools/registry.json"
     registry.write_text(json.dumps({
         "schema_version": "4.0",
-        "servers": {"unified": {"name": "rs_benchmark_mcp", "environment": "mcp_server"}},
+        "servers": {"unified": {"name": "ERS", "environment": "mcp_server"}},
         "runtimes": {
             "test_one": {"kind": "in_process", "directory": "tools/one"},
             "test_two": {"kind": "in_process", "directory": "tools/two"},
@@ -214,7 +214,7 @@ def test_list_runtimes_uses_full_registry_without_backend_environments(tmp_path,
         runtime.update(kind="mcp", module="missing")
     registry.write_text(json.dumps(candidate))
     env["RS_BENCHMARK_REGISTRY"] = str(tmp_path / "missing-registry.json")
-    command = [sys.executable, "-B", "-m", "rs_benchmark_mcp", "--list-runtimes",
+    command = [sys.executable, "-B", "-m", "ers_mcp", "--list-runtimes",
                "--registry", str(registry.relative_to(tmp_path))]
 
     result = subprocess.run(command, cwd=tmp_path, env=env, input="", capture_output=True,
@@ -237,7 +237,7 @@ def test_list_runtimes_uses_full_registry_without_backend_environments(tmp_path,
 def test_gateway_rejects_invalid_local_configuration(tmp_path, local_gateway, content, diagnostic):
     config, _, env = local_gateway
     config.write_text(content)
-    command = [sys.executable, "-B", "-m", "rs_benchmark_mcp"]
+    command = [sys.executable, "-B", "-m", "ers_mcp"]
 
     result = subprocess.run(command, cwd=tmp_path, env=env, input="", capture_output=True,
                             text=True, timeout=15)

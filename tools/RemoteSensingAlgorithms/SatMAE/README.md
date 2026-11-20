@@ -8,7 +8,7 @@
 | --- | --- |
 | 推理接口 | `satmae_classify_scene`（RGB 单景或同 AOI 时序组 → 62 类 softmax 分数） |
 | 查询接口 | `satmae_list_models`（rgb / temporal 两个 profile，只读） |
-| 分类服务 | 统一服务 `rs_benchmark_mcp`（已登记，T10 完整支持） |
+| 分类服务 | 统一服务 `ERS`（已登记，T10 完整支持） |
 | 状态 | 契约测试全数通过；checkpoint 已部署并经真实影像CPU 双 profile推理验证 |
 
 ## 安装部署

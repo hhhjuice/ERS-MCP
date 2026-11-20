@@ -5,7 +5,7 @@
 
 ## 功能
 
-从已定位的屋顶 RGB 切片中提取二维结构线及模型分数。工具名为 `roofmapnet_extract_roof_structure`，通过统一服务 `rs_benchmark_mcp` 发布，并提供 CLI 和 Python 接口。
+从已定位的屋顶 RGB 切片中提取二维结构线及模型分数。工具名为 `roofmapnet_extract_roof_structure`，通过统一服务 `ERS` 发布，并提供 CLI 和 Python 接口。
 
 当前不提供建筑定位、线类型或屋脊判定、三维重建及地理线几何导出；线分数为未校准的 sigmoid 分数。
 

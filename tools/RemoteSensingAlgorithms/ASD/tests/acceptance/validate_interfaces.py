@@ -121,7 +121,7 @@ async def interfaces(args, repo, inputs, assets, env, directory):
         await call("sequence-b", {**payload, "inputs": inputs[1:2], "output_dir": "outputs/sequence-b"})
         repeated, repeated_record = await call("sequence-a2", {**payload, "inputs": inputs[:1], "output_dir": "outputs/sequence-a2"})
         repeated_record["sequence_a_b_a_max_abs_error"] = compare_scores(score_arrays(repeated, assets), score_arrays(first, assets), "A-B-A")
-    return {"status": "passed", "real_unified_stdio": True, "server": "rs_benchmark_mcp",
+    return {"status": "passed", "real_unified_stdio": True, "server": "ERS",
             "continuous_connection_model_loads": 1, "cases": evidence}
 
 
@@ -148,7 +148,7 @@ async def wait_running(task, directory, *, timeout=60):
 
 
 async def lifecycle(args, inputs, assets, directory):
-    from rs_benchmark_mcp.gateway import BenchmarkGateway
+    from ers_mcp.gateway import BenchmarkGateway
     gateway = BenchmarkGateway(registry_path=args.registry, timeout=.05)
     payload = {"inputs": inputs[:1], "device": args.device, "preview_limit": 100}
     output = assets.roots["outputs"]

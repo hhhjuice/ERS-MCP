@@ -442,7 +442,7 @@ wheels = [
 ]
 
 [[package]]
-name = "rs-benchmark-mcp"
+name = "ers-mcp"
 version = "4.0.0"
 source = { editable = "." }
 dependencies = [

@@ -15,7 +15,7 @@ import rasterio
 from affine import Affine
 from jsonschema import validate
 from mcp import Client, StdioServerParameters
-from rs_benchmark_mcp.gateway import BenchmarkGateway
+from ers_mcp.gateway import BenchmarkGateway
 from rs_tool_contracts.paths import AssetPaths, project_root
 from rs_basic_operations.api import OPERATIONS, OPERATIONS_BY_NAME, execute
 from rs_basic_operations.common import read_raster
@@ -112,7 +112,7 @@ def test_all_twelve_python_cli_classified_mcp_and_images(prepared, tmp_path):
 
     async def check():
         params = StdioServerParameters(command=sys.executable,
-            args=["-B", "-m", "rs_benchmark_mcp", "--registry", str(registry_path)],
+            args=["-B", "-m", "ers_mcp", "--registry", str(registry_path)],
             cwd=str(tmp_path), env=os.environ.copy())
         async with Client(params, read_timeout_seconds=60) as client:
             listed = await client.list_tools()

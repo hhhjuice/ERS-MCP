@@ -8,7 +8,7 @@
 | --- | --- |
 | 推理接口 | `flair_predict_land_cover`（512×512 四波段航拍 patch → 19 类 LC 分割图） |
 | 查询接口 | `flair_list_models`（单一 aerial profile，只读） |
-| 分类服务 | 统一服务 `rs_benchmark_mcp`（已登记，T09 部分支持） |
+| 分类服务 | 统一服务 `ERS`（已登记，T09 部分支持） |
 | 状态 | 契约测试全数通过；checkpoint 已部署并经真实影像GPU推理验证 |
 
 ## 安装部署

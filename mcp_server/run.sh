@@ -6,4 +6,4 @@ if [[ ! -x "$rs_server_dir/.venv/bin/python" ]]; then
     printf '%s\n' 'Runtime missing: run uv sync --frozen in mcp_server.' >&2
     exit 1
 fi
-exec "$rs_server_dir/.venv/bin/python" -u -m rs_benchmark_mcp "$@"
+exec "$rs_server_dir/.venv/bin/python" -u -m ers_mcp "$@"

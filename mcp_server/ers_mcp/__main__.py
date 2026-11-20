@@ -23,7 +23,7 @@ def _runtime_ids(config):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="RS Benchmark unified MCP server")
+    parser = argparse.ArgumentParser(description="ERS MCP server (Everything Remote Sensing)")
     parser.add_argument("--config", type=Path, help="Local TOML configuration for asset roots and enabled runtimes")
     parser.add_argument("--registry", type=Path, help="Maintenance-only registry override for candidate acceptance")
     parser.add_argument("--list-runtimes", action="store_true", help="List all runtimes in the registry and exit")

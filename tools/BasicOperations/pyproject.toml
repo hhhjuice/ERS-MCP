@@ -3,7 +3,7 @@ name = "rs-basic-operations"
 version = "3.1.1"
 requires-python = ">=3.11,<3.12"
 dependencies = [
-  "rs-benchmark-mcp==4.0.0", "rs-tool-contracts==4.0.0",
+  "ers-mcp==4.0.0", "rs-tool-contracts==4.0.0",
   "numpy==2.2.6", "rasterio==1.4.3", "affine==2.4.0",
   "pillow==11.3.0", "shapely==2.1.2", "scipy==1.15.3",
 ]
@@ -22,5 +22,5 @@ build-backend = "hatchling.build"
 packages = ["rs_basic_operations"]
 
 [tool.uv.sources]
-rs-benchmark-mcp = { path = "../../mcp_server", editable = true }
+ers-mcp = { path = "../../mcp_server", editable = true }
 rs-tool-contracts = { path = "../contracts", editable = true }

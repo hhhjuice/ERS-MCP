@@ -5,7 +5,7 @@
 
 ## 功能
 
-对已定位的单船光学 RGB 裁片进行细粒度分类，固定使用42类具名船型模型 `p2net-ship-set-b-base-v1`。通过统一服务 `rs_benchmark_mcp` 发布 `p2net_classify_ships`（分类）和 `p2net_list_models`（模型与标签查询），并提供 CLI 和 Python 接口。
+对已定位的单船光学 RGB 裁片进行细粒度分类，固定使用42类具名船型模型 `p2net-ship-set-b-base-v1`。通过统一服务 `ERS` 发布 `p2net_classify_ships`（分类）和 `p2net_list_models`（模型与标签查询），并提供 CLI 和 Python 接口。
 
 内部按比例缩放、补黑至 224×224，保留官方双视图前向。不提供船舶检测或开放集拒识；分类分数为未校准的 softmax 分数。
 

@@ -5,7 +5,7 @@
 
 ## 功能
 
-从光学 RGB 影像中提取二维建筑候选轮廓，返回建筑多边形及几何质量标记。工具名为 `polyworld_extract_building_polygons`，通过统一服务 `rs_benchmark_mcp` 发布，并提供 CLI 和 Python 接口。
+从光学 RGB 影像中提取二维建筑候选轮廓，返回建筑多边形及几何质量标记。工具名为 `polyworld_extract_building_polygons`，通过统一服务 `ERS` 发布，并提供 CLI 和 Python 接口。
 
 当前逐张缩放至 320×320 推理，再将坐标回映到输入影像。不提供原生实例置信度、可靠孔洞恢复、高度、场景自动切片或跨瓦片去重。
 

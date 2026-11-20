@@ -3,7 +3,7 @@ import asyncio
 import argparse
 import json
 from pathlib import Path
-from rs_benchmark_mcp.gateway import BenchmarkGateway
+from ers_mcp.gateway import BenchmarkGateway
 from rs_tool_contracts.catalog import Registry
 from rs_tool_contracts.paths import project_root
 

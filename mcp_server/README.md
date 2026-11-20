@@ -1,6 +1,6 @@
-# RS Benchmark MCP 服务
+# ERS MCP 服务
 
-统一服务 `rs_benchmark_mcp` 使用 stdio 和公共响应契约 **4.0**。完整部署包含 12 个基础操作、18 个算法执行接口和 7 个模型查询接口。网关按部署配置启动受管后端，并在全部选中的后端就绪后提供服务。
+统一服务 `ERS`（Everything Remote Sensing）使用 stdio 和公共响应契约 **4.0**。完整部署包含 12 个基础操作、18 个算法执行接口和 7 个模型查询接口。网关按部署配置启动受管后端，并在全部选中的后端就绪后提供服务。
 
 服务同时发布 `rs_data_analysis_guide` 提示词、公共目录和结果 Schema。客户端启动服务，无需预先运行 `run.sh`。
 
@@ -65,6 +65,8 @@ cp mcp_server/roots.example.toml mcp_server/roots.local.toml
 
 ## 配置客户端
 
+从旧版升级时，先按上文同步网关和基础工具环境，再重新生成配置，用 `ERS` 服务条目替换旧条目。已有的 `schema_version = "4.0"` 自定义注册表仍可读取，网关会统一发布为 `ERS`。
+
 通用客户端：
 
 ```bash
@@ -86,7 +88,7 @@ uv run --frozen rsh list-mcp
 uv run --frozen rsh --workdir ./workdir
 ```
 
-`list-mcp` 应显示 1 个服务，默认 37 个工具，示例基础部署 12 个。仓库位置或环境覆盖项改变后重新生成配置；仅修改 `roots.local.toml` 时重启客户端。生成内容含本机路径，不提交到仓库。
+`list-mcp` 应显示 `ERS` 服务，默认 37 个工具，示例基础部署 12 个。仓库位置或环境覆盖项改变后重新生成配置；仅修改 `roots.local.toml` 时重启客户端。生成内容含本机路径，不提交到仓库。
 
 ## 手动启动
 
@@ -109,7 +111,7 @@ bash mcp_server/run.sh
 
 ## 维护与验收
 
-修改工具归属或新增后端时，更新[注册表](../tools/registry.json)。网关中的 `server.py` 绑定 MCP 请求，`gateway.py` 选择运行时并路由工具，`backend.py` 负责子进程握手、调用队列、重连与关闭。[网关源码](rs_benchmark_mcp/) · [共享契约与资产路径](../tools/contracts/README.md)
+修改工具归属或新增后端时，更新[注册表](../tools/registry.json)。网关中的 `server.py` 绑定 MCP 请求，`gateway.py` 选择运行时并路由工具，`backend.py` 负责子进程握手、调用队列、重连与关闭。[网关源码](ers_mcp/) · [共享契约与资产路径](../tools/contracts/README.md)
 
 ```bash
 mcp_server/.venv/bin/python -m pytest tools/contracts/tests mcp_server/tests -q

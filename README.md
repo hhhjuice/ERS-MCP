@@ -1,6 +1,6 @@
-# RS-MCP
+# ERS-MCP
 
-RS-BenchMark 遥感 MCP 服务的独立源码仓库。统一服务 `rs_benchmark_mcp` 通过 stdio 发布 **37 个工具**：12 项基础操作、18 项算法执行接口和 7 项模型查询接口，管理 18 个算法方法的 19 个后端运行时，公共响应契约版本为 4.0。
+ERS（Everything Remote Sensing）是一个统一的遥感 MCP 服务。它通过 stdio 发布 **37 个工具**，包括 12 项基础操作、18 项算法执行接口和 7 项模型查询接口。服务管理 18 个算法方法的 19 个后端运行时，公共响应契约版本为 4.0。
 
 本仓库迁移自 `hhhjuice/RS-BenchMark@64d9f62dd4096b4bf57dc130a24ded34940c32ef`。迁移保留原有相对路径、公开接口、资源、Schema、锁文件和测试，不包含前向运行与离线评分系统。
 
@@ -58,9 +58,9 @@ mcp_server/.venv/bin/python -m pytest tools/contracts/tests mcp_server/tests -q 
 ```bash
 tools/BasicOperations/.venv/bin/python \
   tools/BasicOperations/tests/acceptance/validate_relocation.py \
-  --work-dir RS-Dataset/outputs/rs-mcp-relocation \
+  --work-dir RS-Dataset/outputs/ers-mcp-relocation \
   --uv-cache "$(uv cache dir)" \
-  --report RS-Dataset/outputs/rs-mcp-relocation-report.json
+  --report RS-Dataset/outputs/ers-mcp-relocation-report.json
 ```
 
 按实际部署情况校验模型资产：

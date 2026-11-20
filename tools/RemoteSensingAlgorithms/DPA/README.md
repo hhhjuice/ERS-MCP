@@ -8,7 +8,7 @@
 | --- | --- |
 | 推理接口 | `dpa_predict_land_cover`（按城市 profile 输出逐像素 24 类分类图） |
 | 查询接口 | `dpa_list_models`（五个城市 profile，只读） |
-| 分类服务 | 统一服务 `rs_benchmark_mcp`（已登记，T09 完整支持） |
+| 分类服务 | 统一服务 `ERS`（已登记，T09 完整支持） |
 | 状态 | 契约测试全数通过；checkpoint 已部署并经真实影像GPU推理验证 |
 
 三种调用面一致：`python -m dpa_tool`（CLI）、`dpa_tool.api`（Python）、`python -m dpa_tool.server`（MCP stdio 后端，由分类服务管理时使用）。

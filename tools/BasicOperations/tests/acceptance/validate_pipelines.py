@@ -344,7 +344,7 @@ def main():
         source = sample_path(args.data_root, reference)
         report["observations"].append(stage_sample(source, data / (f"observation-{index}" + source.suffix.lower()), args.data_root))
     report["source_sha256"] = {str(path.relative_to(repo)): sha256(path) for directory in (
-        repo / "tools/BasicOperations/rs_basic_operations", repo / "tools/contracts/rs_tool_contracts", repo / "mcp_server/rs_benchmark_mcp")
+        repo / "tools/BasicOperations/rs_basic_operations", repo / "tools/contracts/rs_tool_contracts", repo / "mcp_server/ers_mcp")
         for path in sorted(directory.glob("*.py"))}
     write_json(args.work_dir / "report.json", report)
     try:

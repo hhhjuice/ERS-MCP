@@ -1,7 +1,7 @@
 """Maintenance-only acceptance of seven model queries and twelve basic tools.
 
 Run using tools/BasicOperations/.venv/bin/python for the local image readers.
-All calls use the formal unified rs_benchmark_mcp service and public schemas.
+All calls use the formal unified ERS service and public schemas.
 Geometry fixtures are explicit pixel operation regions, never object labels.
 """
 import argparse

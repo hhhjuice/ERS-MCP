@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from rs_benchmark_mcp import prompts
+from ers_mcp import prompts
 from rs_tool_contracts.paths import project_root
 
 FORBIDDEN_SUBSTRINGS = (
@@ -64,7 +64,7 @@ def test_published_prompt_texts_are_mode_neutral():
 
 def test_server_instructions_announce_the_unified_entry():
     instructions = prompts.instructions(project_root())
-    assert "rs_benchmark_mcp" in instructions
+    assert "ERS" in instructions
     assert "connect_mcp" in instructions
     assert "get_mcp_prompt" in instructions
     assert "next_offset" in instructions

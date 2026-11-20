@@ -90,7 +90,7 @@ class AcceptanceEvidenceTests(unittest.TestCase):
 
         repo = Path(__file__).resolve().parents[2]
         args = full_gateway_args(repo, 300)
-        self.assertEqual(args[:4], ["-B", "-u", "-m", "rs_benchmark_mcp"])
+        self.assertEqual(args[:4], ["-B", "-u", "-m", "ers_mcp"])
         self.assertEqual(args[args.index("--timeout") + 1], "300")
         config = Path(args[args.index("--config") + 1])
         self.assertEqual(config, repo / "mcp_server/roots.example.toml")

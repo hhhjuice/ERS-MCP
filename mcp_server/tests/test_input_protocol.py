@@ -1,7 +1,7 @@
 import hashlib
 import json
 import pytest
-from rs_benchmark_mcp import catalogs, prompts
+from ers_mcp import catalogs, prompts
 from rs_tool_contracts.paths import project_root
 
 KEYS = ('RS_BENCHMARK_INPUT_PROTOCOL', 'RS_FORWARD_CASE_ID', 'RS_FORWARD_CASE_DIR',

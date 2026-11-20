@@ -1,4 +1,4 @@
-"""Internal method backend managed by rs_benchmark_mcp."""
+"""Internal method backend managed by ERS."""
 from rs_tool_contracts.protocol import method_server, run_stdio
 from .api import OPERATION
 

@@ -1,8 +1,8 @@
 # 遥感数据分析流程指引
 
-本指引描述在 `rs_benchmark_mcp` 服务上完成一次遥感数据分析的通用流程。它不指定任何工具—任务对应关系：是否适用某个工具，始终由实际数据条件与该工具公开的用途、输入要求及限制判断。
+本指引描述在 `ERS` 服务上完成一次遥感数据分析的通用流程。它不指定任何工具—任务对应关系：是否适用某个工具，始终由实际数据条件与该工具公开的用途、输入要求及限制判断。
 
-每次分析先自主枚举本案 `data/` 中的匿名观测及必要配套文件，通过 `connect_mcp(name="rs_benchmark_mcp")` 连接服务并等待连接结果，再通过 `read_mcp_resource(server="rs_benchmark_mcp", uri=...)` 获取 `rs://catalogs/global-element-list`（全要素清单）、`rs://catalogs/task-set`（任务集）与 `rs://schemas/data-analysis-result`（数据分析结果 Schema）。本指引通过 `get_mcp_prompt(server="rs_benchmark_mcp", name="rs_data_analysis_guide")` 获取。文件枚举结果若被截断，应按子目录或文件模式继续检查；资源或提示词页面若返回 `truncated=true`，保持其他参数不变，以 `offset=next_offset` 续读至 `end=true`，不能只使用首页。
+每次分析先自主枚举本案 `data/` 中的匿名观测及必要配套文件，通过 `connect_mcp(name="ERS")` 连接服务并等待连接结果，再通过 `read_mcp_resource(server="ERS", uri=...)` 获取 `rs://catalogs/global-element-list`（全要素清单）、`rs://catalogs/task-set`（任务集）与 `rs://schemas/data-analysis-result`（数据分析结果 Schema）。本指引通过 `get_mcp_prompt(server="ERS", name="rs_data_analysis_guide")` 获取。文件枚举结果若被截断，应按子目录或文件模式继续检查；资源或提示词页面若返回 `truncated=true`，保持其他参数不变，以 `offset=next_offset` 续读至 `end=true`，不能只使用首页。
 
 ## 1. 输入数据类型判断
 

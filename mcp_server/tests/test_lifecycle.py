@@ -10,7 +10,7 @@ from typing import Literal
 import pytest
 from jsonschema import validate
 
-from rs_benchmark_mcp.gateway import BenchmarkGateway
+from ers_mcp.gateway import BenchmarkGateway
 from rs_tool_contracts.paths import project_root
 
 
@@ -327,7 +327,7 @@ def test_shutdown_cancels_active_and_rejects_queued_with_published_versions(tmp_
 def test_missing_error_version_metadata_rejects_backend_start(tmp_path, monkeypatch, missing):
     from types import SimpleNamespace
     from mcp.types import Tool
-    from rs_benchmark_mcp import backend as implementation
+    from ers_mcp import backend as implementation
     from rs_tool_contracts.models import Envelope
 
     schema = Envelope.model_json_schema()
