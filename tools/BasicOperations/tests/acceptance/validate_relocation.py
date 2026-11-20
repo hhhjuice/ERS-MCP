@@ -32,7 +32,7 @@ def sha256(path):
 
 def candidate_registry():
     """A maintenance-only registry; no public catalog or method weights are needed."""
-    return {"schema_version": "3.0", "servers": {
+    return {"schema_version": "4.0", "servers": {
         "unified": {"name": "rs_benchmark_mcp", "environment": "mcp_server"}},
         "runtimes": {"basic_shared": {"kind": "mcp", "directory": "tools/BasicOperations",
                                        "module": "rs_basic_operations.server"}},

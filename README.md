@@ -7,7 +7,7 @@ RS-BenchMark 遥感 MCP 服务的独立源码仓库。统一服务 `rs_benchmark
 ## 目录
 
 - `mcp_server/`：统一 MCP 网关、客户端配置生成器和接口测试。
-- `tools/`：基础操作、通用感知、专项分析、共享契约及工具注册表。
+- `tools/` 按[基础操作](tools/BasicOperations/)和[遥感算法工具](tools/RemoteSensingAlgorithms/)管理后端，另含共享契约及工具注册表。[工具清单](tools/README.md)
 - `resources/`：服务提示词、公共任务/要素目录和结果 Schema。
 - `schemas/`：公共目录及数据组织 Schema。
 - `RS-Weights/`：模型部署清单和少量已跟踪的冻结统计资产；不包含模型二进制。

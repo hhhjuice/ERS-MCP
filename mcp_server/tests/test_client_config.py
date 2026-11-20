@@ -176,7 +176,7 @@ def local_gateway(tmp_path):
     config.write_text('[gateway]\nruntimes = ["test_one"]\n')
     registry = repo / "tools/registry.json"
     registry.write_text(json.dumps({
-        "schema_version": "3.0",
+        "schema_version": "4.0",
         "servers": {"unified": {"name": "rs_benchmark_mcp", "environment": "mcp_server"}},
         "runtimes": {
             "test_one": {"kind": "in_process", "directory": "tools/one"},

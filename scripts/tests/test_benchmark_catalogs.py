@@ -469,7 +469,7 @@ class BenchmarkCatalogValidationTests(unittest.TestCase):
 
     def test_implementation_references_are_rejected_inside_text(self):
         for value in (
-            "调用 tools/SpecialAnalysis/example 执行。",
+            "调用 tools/RemoteSensingAlgorithms/example 执行。",
             "调用 DRNet 执行。",
             "参见 M-R01。",
             "基于 D-R01 数据源。",

@@ -6,11 +6,13 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+from jsonschema import Draft202012Validator
 from pydantic import ValidationError
 from rs_tool_contracts.catalog import Registry
 from rs_tool_contracts.models import AssetInput, ModelListRequest, OrientedDetectionRequest, ShipClassificationRequest
 from rs_tool_contracts.paths import AssetPaths, project_root
 from rs_tool_contracts.execution import RunFiles, ToolFailure
+from deployment_expectations import ALGORITHM_TOOLS, BASIC_TOOLS
 
 
 @pytest.mark.parametrize("path", ["/tmp/a.png", "data/../escape", "data/a/../../escape", "~/a", "C:\\image.png", "data//a", "unknown/image.png"])
@@ -91,6 +93,38 @@ def test_deployment_root_does_not_require_public_catalogs(tmp_path, monkeypatch)
 def test_invalid_classification_contract(payload):
     with pytest.raises(ValidationError):
         ShipClassificationRequest.model_validate(payload)
+
+
+def test_registered_categories_and_backend_projects():
+    root = project_root()
+    registry = Registry.model_validate_json((root / "tools/registry.json").read_bytes())
+    expected = {"basic": BASIC_TOOLS, "algorithm": ALGORITHM_TOOLS}
+    for category, tool_ids in expected.items():
+        assert {tool.tool_id for tool in registry.tools if tool.category == category} == tool_ids
+    for tool in registry.tools:
+        directory = root / registry.runtimes[tool.runtime_id].directory
+        if tool.category == "basic":
+            assert directory == root / "tools/BasicOperations"
+        else:
+            assert directory.parent == root / "tools/RemoteSensingAlgorithms"
+        assert (directory / "pyproject.toml").is_file()
+        assert (directory / "uv.lock").is_file()
+
+
+def test_registry_version_distinguishes_basic_only_custom_registries():
+    tools = project_root() / "tools"
+    data = json.loads((tools / "registry.json").read_bytes())
+    schema = json.loads((tools / "registry.schema.json").read_bytes())
+    assert data["schema_version"] == "4.0"
+    assert schema == Registry.model_json_schema()
+    data["tools"] = [entry for entry in data["tools"] if entry["category"] == "basic"]
+    validator = Draft202012Validator(schema)
+    validator.validate(data)
+    Registry.model_validate(data)
+    data["schema_version"] = "3.0"
+    assert [list(error.path) for error in validator.iter_errors(data)] == [["schema_version"]]
+    with pytest.raises(ValidationError, match="schema_version"):
+        Registry.model_validate(data)
 
 
 def test_cardinality_numeric_schema_and_registry():

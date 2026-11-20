@@ -480,6 +480,16 @@ def validate_complete_result(response, output_root, *, expected_tool=None, expec
             "summary_path": "outputs/" + summary_path.relative_to(Path(output_root).resolve()).as_posix()}
 
 
+def native_source_directory(source_repo, relative, component):
+    """Find the source project holding this asset, including files left behind by Git."""
+    current = source_repo / relative
+    previous = source_repo / "tools/SpecialAnalysis" / relative.name
+    for directory in (current, previous):
+        if any(path.is_file() for path in directory.glob(str(component))):
+            return directory
+    return current
+
+
 def deploy(source, run, repo=REPO):
     records = []
     for manifest in sorted((repo / "RS-Weights").glob("*/manifest.json")):
@@ -497,7 +507,9 @@ def deploy(source, run, repo=REPO):
                 if method == "SGGToolkit" and item["role"].startswith("pruning-autoencoder-") and not selected_source.is_file():
                     # These two original 55KB upstream files were formerly
                     # shipped beside vendored Python, outside the old manifest.
-                    selected_source = source.parent / "tools/SpecialAnalysis/SGGToolkit/maskrcnn_benchmark/modeling/roi_heads/relation_head" / item["file"]
+                    directory = Path("tools/RemoteSensingAlgorithms") / method
+                    component = Path("maskrcnn_benchmark/modeling/roi_heads/relation_head") / item["file"]
+                    selected_source = native_source_directory(source.parent, directory, component) / component
                 row["source"] = str(selected_source)
                 row["status"] = copy_verified(selected_source, repo / "RS-Weights" / relative,
                                               item["size_bytes"], item["sha256"])
@@ -856,42 +868,74 @@ def summarize(run, report, repo=REPO):
     return summary
 
 
-def sync_environments(source_repo, run, repo=REPO, uv="uv", cache=None, offline=False):
+def _sgg_source_hashes(engine):
+    return {path.relative_to(engine): digest(path)
+            for path in sorted((engine / "csrc").rglob("*")) if path.is_file()}
+
+
+def _verify_sgg_record(record_path, binary_paths, checksum, sources):
+    for component in json.loads(record_path.read_text(encoding="utf-8")):
+        binary = Path(component["path"])
+        if binary not in binary_paths or component.get("sha256") != checksum:
+            continue
+        expected = {str(binary.parent / path): sha for path, sha in sources.items()}
+        rows = component.get("sources", [])
+        if len(rows) == len(expected) and {row["path"]: row["sha256"] for row in rows} == expected:
+            return
+    raise ValueError(f"SGG extension or source hashes do not match {record_path}. "
+                     "Supply the original --source-native-components record or rebuild the extension.")
+
+
+def _sync_sgg_extension(source_repo, repo, sgg_directory, source_native_components):
+    relative = sgg_directory / "maskrcnn_benchmark"
+    target_engine = repo / relative
+    pattern = "_C.cpython-310-*.so"
+    source_method = native_source_directory(source_repo, sgg_directory, f"maskrcnn_benchmark/{pattern}")
+    source_engine = source_method / "maskrcnn_benchmark"
+    extensions = [path for path in source_engine.glob(pattern) if path.is_file()]
+    if len(extensions) != 1:
+        raise ValueError("Expected exactly one compiled CPython 3.10 SGG extension")
+    extension = extensions[0]
+    checksum = digest(extension)
+    sources = _sgg_source_hashes(target_engine)
+    if not sources:
+        raise ValueError("No SGG extension sources verified")
+
+    if source_method != source_repo / sgg_directory and not (source_engine / "csrc").exists():
+        # Git moved the sources but left the ignored binary. Bind both to the same earlier build record.
+        record = source_native_components or repo / sgg_directory / "build-info/pre-migration-native-components.json"
+        binary_paths = (extension.relative_to(source_repo), relative / extension.name)
+        _verify_sgg_record(record, binary_paths, checksum, sources)
+    elif _sgg_source_hashes(source_engine) != sources:
+        raise ValueError(f"Native extension source mismatch: {source_engine / 'csrc'}")
+
+    copy_verified(extension, target_engine / extension.name, extension.stat().st_size, checksum)
+    return {"path": str(relative / extension.name), "sha256": checksum,
+            "sources": [{"path": str(relative / path), "sha256": sha} for path, sha in sources.items()]}
+
+
+def sync_environments(source_repo, run, repo=REPO, uv="uv", cache=None, offline=False, *,
+                      source_native_components=None):
     """Install frozen environments; local native wheels must match uv.lock."""
     import tomllib
 
     run.mkdir(parents=True, exist_ok=True)
     native = []
-    for method in ("DRNet", "SGGToolkit"):
-        relative = Path("tools/SpecialAnalysis") / method
+    registry = json.loads((repo / "tools/registry.json").read_text())
+    runtimes = registry["runtimes"]
+    for runtime_id in ("drnet", "sgg"):
+        relative = Path(runtimes[runtime_id]["directory"])
         lock = tomllib.loads((repo / relative / "uv.lock").read_text())
         package = next(p for p in lock["package"] if p["name"] == "mmcv-full")
         wheel = Path(package["source"]["path"])
         checksum = package["wheels"][0]["hash"].removeprefix("sha256:")
-        source = source_repo / relative / wheel
+        source = native_source_directory(source_repo, relative, wheel) / wheel
         status = copy_verified(source, repo / relative / wheel, source.stat().st_size, checksum)
         native.append({"path": str(relative / wheel), "sha256": checksum, "status": status})
-    # A prebuilt extension can be reused only when every compiled source matches.
-    relative = Path("tools/SpecialAnalysis/SGGToolkit/maskrcnn_benchmark")
-    sources = []
-    for source in sorted((repo / relative / "csrc").rglob("*")):
-        if source.is_file():
-            counterpart = source_repo / source.relative_to(repo)
-            if not counterpart.is_file() or digest(source) != digest(counterpart):
-                raise ValueError(f"Native extension source mismatch: {source.relative_to(repo)}")
-            sources.append({"path": str(source.relative_to(repo)), "sha256": digest(source)})
-    if not sources:
-        raise ValueError("No SGG extension sources verified")
-    extensions = list((source_repo / relative).glob("_C.cpython-310-*.so"))
-    if len(extensions) != 1:
-        raise ValueError("Expected exactly one compiled CPython 3.10 SGG extension")
-    for source in extensions:
-        checksum = digest(source)
-        copy_verified(source, repo / relative / source.name, source.stat().st_size, checksum)
-        native.append({"path": str(relative / source.name), "sha256": checksum, "sources": sources})
+    sgg_directory = Path(runtimes["sgg"]["directory"])
+    native.append(_sync_sgg_extension(source_repo, repo, sgg_directory, source_native_components))
     write_json(run / "native-components.json", native)
-    registry = json.loads((repo / "tools/registry.json").read_text())
-    directories = [Path("mcp_server")] + [Path(v["directory"]) for v in registry["runtimes"].values()]
+    directories = [Path("mcp_server")] + [Path(v["directory"]) for v in runtimes.values()]
     records = []
     for relative in directories:
         metadata = tomllib.loads((repo / relative / "pyproject.toml").read_text())
@@ -940,6 +984,8 @@ def main():
     command.add_argument("--directory", type=Path, required=True)
     command = sub.add_parser("sync")
     command.add_argument("--source-repo", type=Path, required=True)
+    command.add_argument("--source-native-components", type=Path,
+                         help="Pre-migration native-components.json for a locally built SGG extension left in the old directory")
     command.add_argument("--run", type=Path, required=True)
     command.add_argument("--uv", default="uv")
     command.add_argument("--cache-dir", type=Path)
@@ -955,7 +1001,8 @@ def main():
         rows = deploy(args.source.resolve(), args.run.resolve(), args.repo.resolve())
         return int(any(row["status"] == "error" for row in rows))
     if args.command == "sync":
-        rows = sync_environments(args.source_repo.resolve(), args.run.resolve(), args.repo.resolve(), args.uv, args.cache_dir, args.offline)
+        rows = sync_environments(args.source_repo.resolve(), args.run.resolve(), args.repo.resolve(), args.uv,
+                                 args.cache_dir, args.offline, source_native_components=args.source_native_components)
         return int(any(row["exit_code"] for row in rows))
     if args.command == "run":
         rows = run_units(args.run.resolve(), args.repo.resolve(), args.only, args.device or ("cpu", "gpu"), args.resume)

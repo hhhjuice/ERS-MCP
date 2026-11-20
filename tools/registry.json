@@ -1,5 +1,5 @@
 {
-  "schema_version": "3.0",
+  "schema_version": "4.0",
   "servers": {
     "unified": {
       "name": "rs_benchmark_mcp",
@@ -14,92 +14,92 @@
     },
     "p2net": {
       "kind": "mcp",
-      "directory": "tools/SpecialAnalysis/P2Net",
+      "directory": "tools/RemoteSensingAlgorithms/P2Net",
       "module": "p2net_tool.server"
     },
     "drnet": {
       "kind": "mcp",
-      "directory": "tools/SpecialAnalysis/DRNet",
+      "directory": "tools/RemoteSensingAlgorithms/DRNet",
       "module": "drnet_tool.server"
     },
     "polyworld": {
       "kind": "mcp",
-      "directory": "tools/GeneralPerception/PolyWorld",
+      "directory": "tools/RemoteSensingAlgorithms/PolyWorld",
       "module": "polyworld_tool.server"
     },
     "roofmapnet": {
       "kind": "mcp",
-      "directory": "tools/SpecialAnalysis/RoofMapNet",
+      "directory": "tools/RemoteSensingAlgorithms/RoofMapNet",
       "module": "roofmapnet_tool.server"
     },
     "asd": {
       "kind": "mcp",
-      "directory": "tools/SpecialAnalysis/ASD",
+      "directory": "tools/RemoteSensingAlgorithms/ASD",
       "module": "asd_tool.server"
     },
     "pix2poly": {
       "kind": "mcp",
-      "directory": "tools/GeneralPerception/Pix2Poly",
+      "directory": "tools/RemoteSensingAlgorithms/Pix2Poly",
       "module": "pix2poly_tool.server"
     },
     "flair": {
       "kind": "mcp",
-      "directory": "tools/GeneralPerception/FLAIR",
+      "directory": "tools/RemoteSensingAlgorithms/FLAIR",
       "module": "flair_tool.server"
     },
     "satmae": {
       "kind": "mcp",
-      "directory": "tools/GeneralPerception/SatMAE",
+      "directory": "tools/RemoteSensingAlgorithms/SatMAE",
       "module": "satmae_tool.server"
     },
     "dpa": {
       "kind": "mcp",
-      "directory": "tools/SpecialAnalysis/DPA",
+      "directory": "tools/RemoteSensingAlgorithms/DPA",
       "module": "dpa_tool.server"
     },
     "fmow": {
       "kind": "mcp",
-      "directory": "tools/SpecialAnalysis/FMoW",
+      "directory": "tools/RemoteSensingAlgorithms/FMoW",
       "module": "fmow_tool.server"
     },
     "samroad": {
       "kind": "mcp",
-      "directory": "tools/SpecialAnalysis/SAMRoad",
+      "directory": "tools/RemoteSensingAlgorithms/SAMRoad",
       "module": "samroad_tool.server"
     },
     "prithvi": {
       "kind": "mcp",
-      "directory": "tools/SpecialAnalysis/PrithviEO",
+      "directory": "tools/RemoteSensingAlgorithms/PrithviEO",
       "module": "prithvi_tool.server"
     },
     "roofmaterial": {
       "kind": "mcp",
-      "directory": "tools/SpecialAnalysis/RoofMaterial",
+      "directory": "tools/RemoteSensingAlgorithms/RoofMaterial",
       "module": "roofmaterial_tool.server"
     },
     "damagetriage": {
       "kind": "mcp",
-      "directory": "tools/SpecialAnalysis/DamageTriage",
+      "directory": "tools/RemoteSensingAlgorithms/DamageTriage",
       "module": "damagetriage_tool.server"
     },
     "mstar_sca_conet": {
       "kind": "mcp",
-      "directory": "tools/SpecialAnalysis/MSTAR-SCA-CoNet",
+      "directory": "tools/RemoteSensingAlgorithms/MSTAR-SCA-CoNet",
       "module": "mstar_tool.server"
     },
     "hifrd_segformer": {
       "kind": "mcp",
-      "directory": "tools/SpecialAnalysis/HiFRD-SegFormer",
+      "directory": "tools/RemoteSensingAlgorithms/HiFRD-SegFormer",
       "module": "hifrd_tool.server"
     },
     "tornadonet": {
       "kind": "mcp",
-      "directory": "tools/SpecialAnalysis/TornadoNet",
+      "directory": "tools/RemoteSensingAlgorithms/TornadoNet",
       "module": "tornadonet_tool.server"
     },
     "sgg": {
       "kind": "mcp",
-      "directory": "tools/SpecialAnalysis/SGGToolkit",
+      "directory": "tools/RemoteSensingAlgorithms/SGGToolkit",
       "module": "sgg_tool.server"
     }
   },
@@ -108,7 +108,7 @@
       "tool_id": "p2net_list_models",
       "method_id": "p2net",
       "runtime_id": "p2net",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [],
       "element_ids": [],
       "role": "model_discovery"
@@ -117,7 +117,7 @@
       "tool_id": "p2net_classify_ships",
       "method_id": "p2net",
       "runtime_id": "p2net",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [
         "T01"
       ],
@@ -136,7 +136,7 @@
       "tool_id": "drnet_detect_oriented_objects",
       "method_id": "drnet",
       "runtime_id": "drnet",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [
         "T03",
         "T02"
@@ -204,7 +204,7 @@
       "tool_id": "polyworld_extract_building_polygons",
       "method_id": "polyworld",
       "runtime_id": "polyworld",
-      "category": "perception",
+      "category": "algorithm",
       "task_ids": [
         "T04"
       ],
@@ -225,7 +225,7 @@
       "tool_id": "pix2poly_list_models",
       "method_id": "pix2poly",
       "runtime_id": "pix2poly",
-      "category": "perception",
+      "category": "algorithm",
       "task_ids": [],
       "element_ids": [],
       "role": "model_discovery"
@@ -234,7 +234,7 @@
       "tool_id": "pix2poly_extract_building_polygons",
       "method_id": "pix2poly",
       "runtime_id": "pix2poly",
-      "category": "perception",
+      "category": "algorithm",
       "task_ids": [
         "T04"
       ],
@@ -255,7 +255,7 @@
       "tool_id": "roofmapnet_extract_roof_structure",
       "method_id": "roofmapnet",
       "runtime_id": "roofmapnet",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [
         "T04"
       ],
@@ -276,7 +276,7 @@
       "tool_id": "asd_detect_anomalies",
       "method_id": "asd",
       "runtime_id": "asd",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [
         "T07"
       ],
@@ -403,7 +403,7 @@
       "tool_id": "flair_list_models",
       "method_id": "flair",
       "runtime_id": "flair",
-      "category": "perception",
+      "category": "algorithm",
       "task_ids": [],
       "element_ids": [],
       "role": "model_discovery"
@@ -412,7 +412,7 @@
       "tool_id": "flair_predict_land_cover",
       "method_id": "flair",
       "runtime_id": "flair",
-      "category": "perception",
+      "category": "algorithm",
       "task_ids": [
         "T09"
       ],
@@ -431,7 +431,7 @@
       "tool_id": "dpa_list_models",
       "method_id": "dpa",
       "runtime_id": "dpa",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [],
       "element_ids": [],
       "role": "model_discovery"
@@ -440,7 +440,7 @@
       "tool_id": "dpa_predict_land_cover",
       "method_id": "dpa",
       "runtime_id": "dpa",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [
         "T09"
       ],
@@ -460,7 +460,7 @@
       "tool_id": "satmae_list_models",
       "method_id": "satmae",
       "runtime_id": "satmae",
-      "category": "perception",
+      "category": "algorithm",
       "task_ids": [],
       "element_ids": [],
       "role": "model_discovery"
@@ -469,7 +469,7 @@
       "tool_id": "satmae_classify_scene",
       "method_id": "satmae",
       "runtime_id": "satmae",
-      "category": "perception",
+      "category": "algorithm",
       "task_ids": [
         "T10"
       ],
@@ -488,7 +488,7 @@
       "tool_id": "fmow_list_models",
       "method_id": "fmow",
       "runtime_id": "fmow",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [],
       "element_ids": [],
       "role": "model_discovery"
@@ -497,7 +497,7 @@
       "tool_id": "fmow_classify_land_use",
       "method_id": "fmow",
       "runtime_id": "fmow",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [
         "T10"
       ],
@@ -546,7 +546,7 @@
       "tool_id": "samroad_extract_road_network",
       "method_id": "samroad",
       "runtime_id": "samroad",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [
         "T11"
       ],
@@ -568,7 +568,7 @@
       "tool_id": "prithvi_segment_anomalies",
       "method_id": "prithvi",
       "runtime_id": "prithvi",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [
         "T08"
       ],
@@ -591,7 +591,7 @@
       "tool_id": "roofmaterial_classify_materials",
       "method_id": "roofmaterial",
       "runtime_id": "roofmaterial",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [
         "T05"
       ],
@@ -613,7 +613,7 @@
       "tool_id": "damagetriage_classify_buildings",
       "method_id": "damagetriage",
       "runtime_id": "damagetriage",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [
         "T06"
       ],
@@ -635,7 +635,7 @@
       "tool_id": "mstar_sca_conet_classify_targets",
       "method_id": "mstar_sca_conet",
       "runtime_id": "mstar_sca_conet",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [
         "T01"
       ],
@@ -657,7 +657,7 @@
       "tool_id": "hifrd_segformer_segment_roof_materials",
       "method_id": "hifrd_segformer",
       "runtime_id": "hifrd_segformer",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [
         "T05"
       ],
@@ -679,7 +679,7 @@
       "tool_id": "tornadonet_detect_building_damage",
       "method_id": "tornadonet",
       "runtime_id": "tornadonet",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [
         "T06"
       ],
@@ -701,7 +701,7 @@
       "tool_id": "sgg_list_models",
       "method_id": "sgg",
       "runtime_id": "sgg",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [],
       "element_ids": [],
       "role": "model_discovery"
@@ -710,7 +710,7 @@
       "tool_id": "sgg_predict_scene_graph",
       "method_id": "sgg",
       "runtime_id": "sgg",
-      "category": "analysis",
+      "category": "algorithm",
       "task_ids": [
         "T12"
       ],

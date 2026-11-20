@@ -74,8 +74,7 @@
         "category": {
           "enum": [
             "basic",
-            "perception",
-            "analysis"
+            "algorithm"
           ],
           "title": "Category",
           "type": "string"
@@ -215,7 +214,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "3.0",
+      "const": "4.0",
       "title": "Schema Version",
       "type": "string"
     },

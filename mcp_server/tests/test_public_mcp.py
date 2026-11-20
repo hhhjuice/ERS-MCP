@@ -12,7 +12,7 @@ from jsonschema import validate
 from mcp import Client, StdioServerParameters
 from mcp.shared.exceptions import MCPError
 from rs_tool_contracts.paths import project_root
-from deployment_expectations import ANALYSIS_TOOLS, BASIC_TOOLS, PRODUCTION_TOOLS
+from deployment_expectations import BASIC_TOOLS, PRODUCTION_TOOLS
 
 
 def negotiated_instructions(session):
@@ -180,19 +180,19 @@ def test_unified_discovery_schemas_errors_and_legacy(tmp_path):
             # Compare published contracts directly with each method backend.
             for relative, module, tool_name in (
                 ("tools/BasicOperations", "rs_basic_operations.server", "rasterio_read_raster_window"),
-                ("tools/SpecialAnalysis/P2Net", "p2net_tool.server", "p2net_classify_ships"),
-                ("tools/SpecialAnalysis/DRNet", "drnet_tool.server", "drnet_detect_oriented_objects"),
-                ("tools/GeneralPerception/PolyWorld", "polyworld_tool.server", "polyworld_extract_building_polygons"),
-                ("tools/SpecialAnalysis/RoofMapNet", "roofmapnet_tool.server", "roofmapnet_extract_roof_structure"),
-                ("tools/SpecialAnalysis/ASD", "asd_tool.server", "asd_detect_anomalies"),
-                ("tools/SpecialAnalysis/SAMRoad", "samroad_tool.server", "samroad_extract_road_network"),
-                ("tools/SpecialAnalysis/PrithviEO", "prithvi_tool.server", "prithvi_segment_anomalies"),
-                ("tools/SpecialAnalysis/RoofMaterial", "roofmaterial_tool.server", "roofmaterial_classify_materials"),
-                ("tools/SpecialAnalysis/DamageTriage", "damagetriage_tool.server", "damagetriage_classify_buildings"),
-                ("tools/SpecialAnalysis/MSTAR-SCA-CoNet", "mstar_tool.server", "mstar_sca_conet_classify_targets"),
-                ("tools/SpecialAnalysis/HiFRD-SegFormer", "hifrd_tool.server", "hifrd_segformer_segment_roof_materials"),
-                ("tools/SpecialAnalysis/TornadoNet", "tornadonet_tool.server", "tornadonet_detect_building_damage"),
-                ("tools/SpecialAnalysis/SGGToolkit", "sgg_tool.server", "sgg_predict_scene_graph")):
+                ("tools/RemoteSensingAlgorithms/P2Net", "p2net_tool.server", "p2net_classify_ships"),
+                ("tools/RemoteSensingAlgorithms/DRNet", "drnet_tool.server", "drnet_detect_oriented_objects"),
+                ("tools/RemoteSensingAlgorithms/PolyWorld", "polyworld_tool.server", "polyworld_extract_building_polygons"),
+                ("tools/RemoteSensingAlgorithms/RoofMapNet", "roofmapnet_tool.server", "roofmapnet_extract_roof_structure"),
+                ("tools/RemoteSensingAlgorithms/ASD", "asd_tool.server", "asd_detect_anomalies"),
+                ("tools/RemoteSensingAlgorithms/SAMRoad", "samroad_tool.server", "samroad_extract_road_network"),
+                ("tools/RemoteSensingAlgorithms/PrithviEO", "prithvi_tool.server", "prithvi_segment_anomalies"),
+                ("tools/RemoteSensingAlgorithms/RoofMaterial", "roofmaterial_tool.server", "roofmaterial_classify_materials"),
+                ("tools/RemoteSensingAlgorithms/DamageTriage", "damagetriage_tool.server", "damagetriage_classify_buildings"),
+                ("tools/RemoteSensingAlgorithms/MSTAR-SCA-CoNet", "mstar_tool.server", "mstar_sca_conet_classify_targets"),
+                ("tools/RemoteSensingAlgorithms/HiFRD-SegFormer", "hifrd_tool.server", "hifrd_segformer_segment_roof_materials"),
+                ("tools/RemoteSensingAlgorithms/TornadoNet", "tornadonet_tool.server", "tornadonet_detect_building_damage"),
+                ("tools/RemoteSensingAlgorithms/SGGToolkit", "sgg_tool.server", "sgg_predict_scene_graph")):
                 directory = root / relative
                 child = StdioServerParameters(command=str(directory / ".venv/bin/python"), args=["-B","-m",module], cwd=str(directory), env=env)
                 async with Client(child, read_timeout_seconds=60) as backend:
@@ -216,19 +216,19 @@ print(json.dumps([op.name for op in operations]))
 """
     for directory, package, expected in (
         ("tools/BasicOperations", "rs_basic_operations", BASIC_TOOLS),
-        ("tools/SpecialAnalysis/P2Net", "p2net_tool", {"p2net_classify_ships", "p2net_list_models"}),
-        ("tools/SpecialAnalysis/DRNet", "drnet_tool", {"drnet_detect_oriented_objects"}),
-        ("tools/GeneralPerception/PolyWorld", "polyworld_tool", {"polyworld_extract_building_polygons"}),
-        ("tools/SpecialAnalysis/RoofMapNet", "roofmapnet_tool", {"roofmapnet_extract_roof_structure"}),
-        ("tools/SpecialAnalysis/ASD", "asd_tool", {"asd_detect_anomalies"}),
-        ("tools/SpecialAnalysis/SAMRoad", "samroad_tool", {"samroad_extract_road_network"}),
-        ("tools/SpecialAnalysis/PrithviEO", "prithvi_tool", {"prithvi_segment_anomalies"}),
-        ("tools/SpecialAnalysis/RoofMaterial", "roofmaterial_tool", {"roofmaterial_classify_materials"}),
-        ("tools/SpecialAnalysis/DamageTriage", "damagetriage_tool", {"damagetriage_classify_buildings"}),
-        ("tools/SpecialAnalysis/MSTAR-SCA-CoNet", "mstar_tool", {"mstar_sca_conet_classify_targets"}),
-        ("tools/SpecialAnalysis/HiFRD-SegFormer", "hifrd_tool", {"hifrd_segformer_segment_roof_materials"}),
-        ("tools/SpecialAnalysis/TornadoNet", "tornadonet_tool", {"tornadonet_detect_building_damage"}),
-        ("tools/SpecialAnalysis/SGGToolkit", "sgg_tool", {"sgg_predict_scene_graph", "sgg_list_models"}),
+        ("tools/RemoteSensingAlgorithms/P2Net", "p2net_tool", {"p2net_classify_ships", "p2net_list_models"}),
+        ("tools/RemoteSensingAlgorithms/DRNet", "drnet_tool", {"drnet_detect_oriented_objects"}),
+        ("tools/RemoteSensingAlgorithms/PolyWorld", "polyworld_tool", {"polyworld_extract_building_polygons"}),
+        ("tools/RemoteSensingAlgorithms/RoofMapNet", "roofmapnet_tool", {"roofmapnet_extract_roof_structure"}),
+        ("tools/RemoteSensingAlgorithms/ASD", "asd_tool", {"asd_detect_anomalies"}),
+        ("tools/RemoteSensingAlgorithms/SAMRoad", "samroad_tool", {"samroad_extract_road_network"}),
+        ("tools/RemoteSensingAlgorithms/PrithviEO", "prithvi_tool", {"prithvi_segment_anomalies"}),
+        ("tools/RemoteSensingAlgorithms/RoofMaterial", "roofmaterial_tool", {"roofmaterial_classify_materials"}),
+        ("tools/RemoteSensingAlgorithms/DamageTriage", "damagetriage_tool", {"damagetriage_classify_buildings"}),
+        ("tools/RemoteSensingAlgorithms/MSTAR-SCA-CoNet", "mstar_tool", {"mstar_sca_conet_classify_targets"}),
+        ("tools/RemoteSensingAlgorithms/HiFRD-SegFormer", "hifrd_tool", {"hifrd_segformer_segment_roof_materials"}),
+        ("tools/RemoteSensingAlgorithms/TornadoNet", "tornadonet_tool", {"tornadonet_detect_building_damage"}),
+        ("tools/RemoteSensingAlgorithms/SGGToolkit", "sgg_tool", {"sgg_predict_scene_graph", "sgg_list_models"}),
     ):
         python = root / directory / ".venv/bin/python"
         result = subprocess.run([str(python), "-B", "-c", inspect, package], cwd=tmp_path, env=env,
@@ -260,9 +260,9 @@ def test_geometry_discovery_contracts_errors_and_recovery(tmp_path):
                 assert tool.input_schema["additionalProperties"] is False
                 if name.startswith("polyworld"):
                     assert "batch_size" not in properties
-                    directory, module = root / "tools/GeneralPerception/PolyWorld", "polyworld_tool.server"
+                    directory, module = root / "tools/RemoteSensingAlgorithms/PolyWorld", "polyworld_tool.server"
                 else:
-                    directory, module = root / "tools/SpecialAnalysis/RoofMapNet", "roofmapnet_tool.server"
+                    directory, module = root / "tools/RemoteSensingAlgorithms/RoofMapNet", "roofmapnet_tool.server"
                 public_text = json.dumps(tool.model_dump()).lower()
                 for private in ("crowdai", "spacenet", "urban3d", "method-datasets", "/file/", "t04", "t12"):
                     assert private not in public_text

@@ -84,7 +84,7 @@ def test_manifest_and_component_symlinks_cannot_escape(tmp_path, name):
 
 def test_old_method_deployment_is_never_a_fallback(tmp_path):
     root, _ = deploy(tmp_path)
-    old = tmp_path / "tools/GeneralPerception/PolyWorld/weights"
+    old = tmp_path / "tools/RemoteSensingAlgorithms/PolyWorld/weights"
     old.parent.mkdir(parents=True)
     root.rename(old)
     with pytest.raises(ToolFailure) as error:

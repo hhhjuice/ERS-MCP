@@ -88,7 +88,7 @@ def source_reference(response, identifiers=None):
 class PipelineClient:
     def __init__(self, args, assets, report):
         self.args, self.assets, self.report = args, assets, report
-        self.clients, self.tools = {}, {}
+        self.client, self.tools = None, {}
 
     def persist(self):
         write_json(self.args.work_dir / "report.json", self.report)
@@ -108,10 +108,10 @@ class PipelineClient:
             cwd=str(self.args.work_dir), env=env)
         client = await stack.enter_async_context(Client(params, read_timeout_seconds=1860))
         discovered = (await client.list_tools()).tools
-        self.clients["unified"] = client
+        self.client = client
         for tool in discovered:
             require(tool.name not in self.tools, "Duplicate tool name in the unified service")
-            self.tools[tool.name] = (categories.get(tool.name, "analysis"), tool)
+            self.tools[tool.name] = (categories[tool.name], tool)
         self.report["discovery"]["unified"] = sorted(tool.name for tool in discovered)
         self.persist()
         require(len(self.tools) == 17, "Candidate deployment must discover exactly 17 tools in the unified service")
@@ -125,7 +125,7 @@ class PipelineClient:
         self.report["calls"].append(call)
         self.persist()
         print(json.dumps({"branch": branch, "tool": name, "status": "running"}), flush=True)
-        response = await self.clients[category].call_tool(name, payload)
+        response = await self.client.call_tool(name, payload)
         body = response.structured_content
         validate(body, tool.output_schema)
         call.update(status=body["status"], runtime=body.get("runtime"), model=body.get("model"),

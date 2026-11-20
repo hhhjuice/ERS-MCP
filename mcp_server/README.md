@@ -28,7 +28,11 @@ set -o pipefail
 bash mcp_server/run.sh --list-runtimes | tail -n +2 | cut -f2 | xargs -r -d '\n' -n1 uv sync --frozen --project
 ```
 
-每个方法的 `pyproject.toml` 和 `uv.lock` 定义 Python 与依赖版本。算法权重和冻结统计量按部署清单准备，完整安装后可用 `mcp_server/.venv/bin/python scripts/validate_tool_weights.py` 检查资产。部分方法还需要适配的原生组件。[权重部署清单](../RS-Weights/README.md) · [DRNet 安装](../tools/SpecialAnalysis/DRNet/README.md) · [SGG-ToolKit 引擎构建](../tools/SpecialAnalysis/SGGToolkit/README.md#引擎环境构建)
+从旧布局升级时，在 `tools/RemoteSensingAlgorithms/<方法名>/` 准备各方法所需的原生组件，并按新路径同步环境。已有 `gateway.runtimes` 配置可继续使用原运行时 ID。
+
+使用 `--registry` 指定自定义注册表时，把顶层 `schema_version` 从 `3.0` 改为 `4.0`，仅包含基础工具的清单也需要更新版本号。基础工具继续使用 `basic`。将算法条目的 `perception` 和 `analysis` 分类改为 `algorithm`，并把相应运行时的 `directory` 改为新方法路径。
+
+每个方法的 `pyproject.toml` 和 `uv.lock` 定义 Python 与依赖版本。算法权重和冻结统计量按部署清单准备，完整安装后可用 `mcp_server/.venv/bin/python scripts/validate_tool_weights.py` 检查资产。部分方法还需要适配的原生组件。[权重部署清单](../RS-Weights/README.md) · [DRNet 安装](../tools/RemoteSensingAlgorithms/DRNet/README.md) · [SGG-ToolKit 引擎构建](../tools/RemoteSensingAlgorithms/SGGToolkit/README.md#引擎环境构建)
 
 ## 选择后端
 

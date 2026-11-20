@@ -20,7 +20,7 @@ mcp_server/.venv/bin/python -m pytest tools/contracts/tests -q
 
 工具发现以实际后端定义为准。公开目录独立维护，工具到运行时的映射统一登记在 [tools/registry.json](../registry.json)。
 
-公共响应使用 `schema_version=4.0`。`rasterio_read_raster_window` 和 `rasterio_resample_raster_grid` 的 `tool_version=4.0.1`，包括整数最近邻采样的精度修复。各工具的实际版本见其公开输出 Schema。包发布版本和锁文件独立于契约版本。公共目录的 `catalog_version=6.0.0`、`schema_version=3.1.0`，任务连续编号为 T01–T12，内部注册表为 `3.0`。[旧、新任务 ID 对照](../../docs/benchmark构建方法/rs-benchmark-tool-dataset-task-element-map-2026-11-11.md#七-2026-11-12-任务编号调整)
+公共响应使用 `schema_version=4.0`。`rasterio_read_raster_window` 和 `rasterio_resample_raster_grid` 的 `tool_version=4.0.1`，包括整数最近邻采样的精度修复。各工具的实际版本见其公开输出 Schema。包发布版本和锁文件独立于契约版本。公共目录的 `catalog_version=6.0.0`、`schema_version=3.1.0`，任务连续编号为 T01–T12。内部注册表 `4.0` 使用 `basic` 和 `algorithm` 两类。[自定义注册表升级说明](../../mcp_server/README.md#安装) · [旧、新任务 ID 对照](../../docs/benchmark构建方法/rs-benchmark-tool-dataset-task-element-map-2026-11-11.md#七-2026-11-12-任务编号调整)
 
 部署配置不属于公开请求，CLI、Python、MCP均拒绝这些旧字段：
 

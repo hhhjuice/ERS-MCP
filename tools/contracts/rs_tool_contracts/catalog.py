@@ -29,7 +29,7 @@ class ToolRegistration(ContractModel):
     tool_id: str = Field(pattern=r"^[a-z][a-z0-9]*_[a-z0-9_]+$", max_length=128)
     method_id: str
     runtime_id: str
-    category: Literal["basic", "perception", "analysis"]
+    category: Literal["basic", "algorithm"]
     physical_types: list[Literal["optical_rgb", "optical_multispectral", "sar_detected", "sar_complex"]] = Field(default_factory=list)
     task_ids: list[str] = Field(default_factory=list)
     element_ids: list[str] = Field(default_factory=list)
@@ -43,7 +43,7 @@ class ToolRegistration(ContractModel):
 
 
 class Registry(ContractModel):
-    schema_version: Literal["3.0"]
+    schema_version: Literal["4.0"]
     servers: dict[str, ServerRegistration]
     runtimes: dict[str, RuntimeRegistration]
     tools: list[ToolRegistration]

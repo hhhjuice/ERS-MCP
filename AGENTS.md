@@ -3,7 +3,7 @@
 ## 项目结构
 
 - `mcp_server/rs_benchmark_mcp/` 实现统一的 stdio 网关。客户端配置生成和 Schema 导出脚本位于 `mcp_server/scripts/`。
-- `tools/BasicOperations/`、`tools/GeneralPerception/` 和 `tools/SpecialAnalysis/` 存放各工具的后端实现。`tools/contracts/` 提供共享的请求与响应类型，`tools/registry.json` 登记工具及其运行时。
+- `tools/BasicOperations/` 存放基础操作，`tools/RemoteSensingAlgorithms/` 按方法存放遥感算法工具。`tools/contracts/` 提供共享的请求与响应类型，`tools/registry.json` 登记工具及其运行时。
 - `resources/` 存放公开目录、提示词和结果 Schema。`schemas/` 定义目录及数据集格式，`scripts/` 存放维护校验脚本，`RS-Weights/` 存放部署清单和已冻结的辅助资产。
 
 ## 环境配置与本地开发

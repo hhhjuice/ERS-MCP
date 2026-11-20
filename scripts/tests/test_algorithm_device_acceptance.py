@@ -5,11 +5,86 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts.algorithm_device_acceptance import copy_verified, validate_success, prepare_tensorflow_links, run_units, summarize
 
 
 class AcceptanceEvidenceTests(unittest.TestCase):
+    def test_native_sync_uses_the_layout_containing_each_component(self):
+        from scripts.algorithm_device_acceptance import sync_environments
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            repo, source, run = root / "target", root / "source", root / "run"
+            runtimes = {}
+            for runtime_id, method in (("drnet", "DRNet"), ("sgg", "SGGToolkit")):
+                relative = Path("tools/RemoteSensingAlgorithms") / method
+                runtimes[runtime_id] = {"directory": str(relative)}
+                (repo / relative).mkdir(parents=True)
+                (source / relative).mkdir(parents=True)
+                # Git moved the tracked projects. DRNet's ignored wheel is still in the old layout.
+                wheel_root = source / ("tools/SpecialAnalysis/DRNet" if runtime_id == "drnet" else relative)
+                (wheel_root / ".wheels").mkdir(parents=True)
+                (wheel_root / ".wheels/native.whl").write_bytes(method.encode())
+                checksum = hashlib.sha256(method.encode()).hexdigest()
+                (repo / relative / "uv.lock").write_text(
+                    '[[package]]\nname = "mmcv-full"\nsource = { path = ".wheels/native.whl" }\n'
+                    f'wheels = [{{ hash = "sha256:{checksum}" }}]\n')
+                (repo / relative / "pyproject.toml").write_text('[project]\nrequires-python = ">=3.11"\n')
+            (repo / "mcp_server").mkdir()
+            (repo / "mcp_server/pyproject.toml").write_text('[project]\nrequires-python = ">=3.11"\n')
+            (repo / "tools/registry.json").write_text(json.dumps({"runtimes": runtimes}))
+            engine = Path(runtimes["sgg"]["directory"]) / "maskrcnn_benchmark"
+            old_engine = source / "tools/SpecialAnalysis/SGGToolkit/maskrcnn_benchmark"
+            for location in (repo / engine, source / engine):
+                (location / "csrc").mkdir(parents=True)
+                (location / "csrc/kernel.cpp").write_text("matching source")
+            extension = "_C.cpython-310-fixture.so"
+            old_engine.mkdir(parents=True)
+            (old_engine / extension).write_bytes(b"compiled fixture")
+            receipt = {
+                "path": str((old_engine / extension).relative_to(source)),
+                "sha256": hashlib.sha256(b"compiled fixture").hexdigest(),
+                "sources": [{"path": str((old_engine / "csrc/kernel.cpp").relative_to(source)),
+                             "sha256": hashlib.sha256(b"matching source").hexdigest()}],
+            }
+            frozen = repo / engine.parent / "build-info/pre-migration-native-components.json"
+            frozen.parent.mkdir()
+            frozen.write_text(json.dumps([receipt]))
+
+            with patch("scripts.algorithm_device_acceptance.subprocess.run") as uv:
+                uv.return_value.returncode = 0
+                sync_environments(source, run, repo)
+            for runtime in runtimes.values():
+                project = repo / runtime["directory"]
+                self.assertEqual((project / ".wheels/native.whl").read_text(), project.name)
+            self.assertEqual((repo / engine / extension).read_bytes(), b"compiled fixture")
+            migrated = json.loads((run / "native-components.json").read_text())[-1]
+            self.assertEqual(migrated, {**receipt, "path": str(engine / extension), "sources": [
+                {**receipt["sources"][0], "path": str(engine / "csrc/kernel.cpp")}]})
+            # A previously verified destination must not disguise an unverified source binary.
+            (old_engine / extension).write_bytes(b"different binary")
+            with self.assertRaisesRegex(ValueError, "SGG extension or source hashes"):
+                sync_environments(source, run, repo)
+            self.assertEqual((repo / engine / extension).read_bytes(), b"compiled fixture")
+            custom = root / "previous-deployment.json"
+            custom.write_text(json.dumps([{**receipt, "sha256": hashlib.sha256(b"different binary").hexdigest()}]))
+            with patch("scripts.algorithm_device_acceptance.subprocess.run") as uv:
+                uv.return_value.returncode = 0
+                sync_environments(source, run, repo, source_native_components=custom)
+                sync_environments(source, run, repo, source_native_components=run / "native-components.json")
+            self.assertEqual((repo / engine / extension).read_bytes(), b"different binary")
+            (old_engine / extension).write_bytes(b"compiled fixture")
+            (repo / engine / "csrc/extra.cpp").write_text("extra source")
+            with self.assertRaisesRegex(ValueError, "SGG extension or source hashes"):
+                sync_environments(source, run, repo)
+            (repo / engine / "csrc/extra.cpp").unlink()
+            (old_engine / "csrc").mkdir()
+            (old_engine / "csrc/kernel.cpp").write_text("different source")
+            with self.assertRaisesRegex(ValueError, "Native extension source mismatch"):
+                sync_environments(source, run, repo)
+
     def test_gateway_launch_selects_the_bundled_full_configuration(self):
         from scripts.algorithm_device_acceptance import full_gateway_args
 
