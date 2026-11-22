@@ -10,7 +10,7 @@ from pydantic import Field
 from rs_tool_contracts.models import ContractModel, Envelope
 from rs_tool_contracts.protocol import Operation, method_server, run_stdio
 
-name = os.environ.get("RS_BENCHMARK_RUNTIME_ID", "fixture") + "_probe"
+name = os.environ.get("ERS_RUNTIME_ID", "fixture") + "_probe"
 count = 0
 version = "7.1.0" if name.startswith("fixture_a") else "9.2.0"
 

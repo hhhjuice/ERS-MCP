@@ -146,9 +146,9 @@ def test_success_shape_with_fake_predictor(assets, monkeypatch, tmp_path):
 
 
 def test_cli_reports_device_refusal(assets, capsys, monkeypatch, tmp_path):
-    monkeypatch.setenv("RS_BENCHMARK_ROOT", str(assets.roots["repo"]))
-    monkeypatch.setenv("RS_BENCHMARK_DATA_ROOT", str(assets.roots["data"]))
-    monkeypatch.setenv("RS_BENCHMARK_OUTPUT_ROOT", str(assets.roots["outputs"]))
+    monkeypatch.setenv("ERS_ROOT", str(assets.roots["repo"]))
+    monkeypatch.setenv("ERS_DATA_ROOT", str(assets.roots["data"]))
+    monkeypatch.setenv("ERS_OUTPUT_ROOT", str(assets.roots["outputs"]))
     weights = tmp_path / "weights"
     deploy_fake_manifest(weights)
     point_weights_root_at(monkeypatch, weights)

@@ -71,10 +71,10 @@ def main():
                 shutil.copyfile(args.data_root / "test" / f"test{index}{suffix}", data / f"observation-{index}{suffix}")
             inputs.append({"path": f"data/observation-{index}", "object_id": f"observation-{index}"})
         method = deployed / "tools/RemoteSensingAlgorithms/ASD"
-        environment = dict(os.environ, RS_BENCHMARK_ROOT=str(deployed), RS_BENCHMARK_DATA_ROOT=str(data),
-                           RS_BENCHMARK_OUTPUT_ROOT=str(results), PYTHONPATH="", PYTHONDONTWRITEBYTECODE="1",
+        environment = dict(os.environ, ERS_ROOT=str(deployed), ERS_DATA_ROOT=str(data),
+                           ERS_OUTPUT_ROOT=str(results), PYTHONPATH="", PYTHONDONTWRITEBYTECODE="1",
                            UV_OFFLINE="1", GDAL_VRT_ENABLE_PYTHON="NO")
-        for key in ("RS_BENCHMARK_CONFIG", "RS_BENCHMARK_REGISTRY"):
+        for key in ("ERS_CONFIG", "ERS_REGISTRY"):
             environment.pop(key, None)
         command = ["uv", "sync", "--project", str(method), "--frozen", "--offline", "--python", "3.11"]
         build = subprocess.run(command, cwd=work, env=environment, capture_output=True, text=True, timeout=600)

@@ -39,6 +39,7 @@
       "additionalProperties": false,
       "properties": {
         "name": {
+          "const": "everything-remote-sensing",
           "title": "Name",
           "type": "string"
         },

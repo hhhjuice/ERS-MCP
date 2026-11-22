@@ -71,6 +71,7 @@ dist/
 /outputs/
 *.log
 /RS-Harness/
+/RS-Data/
 /RS-Dataset/
 
 # Local regression tests; retain files without Git tracking.

@@ -33,7 +33,7 @@ def sha256(path):
 def candidate_registry():
     """A maintenance-only registry; no public catalog or method weights are needed."""
     return {"schema_version": "4.0", "servers": {
-        "unified": {"name": "ERS", "environment": "mcp_server"}},
+        "unified": {"name": "everything-remote-sensing", "environment": "mcp_server"}},
         "runtimes": {"basic_shared": {"kind": "mcp", "directory": "tools/BasicOperations",
                                        "module": "rs_basic_operations.server"}},
         "tools": [{"tool_id": name, "method_id": "basic_shared", "runtime_id": "basic_shared",
@@ -60,11 +60,11 @@ def verify_read_only_evaluations(tools, evaluation_path):
 
 def clean_environment(repo, data, outputs):
     environment = dict(os.environ)
-    for name in ("RS_BENCHMARK_CONFIG", "RS_BENCHMARK_REGISTRY", "RS_BENCHMARK_RUNTIME_ID", "PYTHONHOME",
+    for name in ("ERS_CONFIG", "ERS_REGISTRY", "ERS_RUNTIME_ID", "PYTHONHOME",
                  "PYTHONPATH", "VIRTUAL_ENV", "UV_PROJECT_ENVIRONMENT"):
         environment.pop(name, None)
-    environment.update(RS_BENCHMARK_ROOT=str(repo), RS_BENCHMARK_DATA_ROOT=str(data),
-                       RS_BENCHMARK_OUTPUT_ROOT=str(outputs), PYTHONDONTWRITEBYTECODE="1",
+    environment.update(ERS_ROOT=str(repo), ERS_DATA_ROOT=str(data),
+                       ERS_OUTPUT_ROOT=str(outputs), PYTHONDONTWRITEBYTECODE="1",
                        CUDA_VISIBLE_DEVICES="", UV_OFFLINE="1")
     return environment
 

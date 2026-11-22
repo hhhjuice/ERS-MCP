@@ -12,19 +12,19 @@ from .models import validate_internal_reference
 
 
 def project_root():
-    override = os.environ.get("RS_BENCHMARK_ROOT")
+    override = os.environ.get("ERS_ROOT")
     if override:
         return Path(override).resolve()
     for parent in Path(__file__).resolve().parents:
         if (parent / "tools/registry.json").is_file():
             return parent
-    raise RuntimeError("Set RS_BENCHMARK_ROOT to the deployed repository")
+    raise RuntimeError("Set ERS_ROOT to the deployed repository")
 
 
 def resolve_config_path(config=None, *, repo=None):
     """Select a local TOML file with CLI, environment, then repository precedence."""
     repo = Path(repo) if repo is not None else project_root()
-    configured = os.environ.get("RS_BENCHMARK_CONFIG")
+    configured = os.environ.get("ERS_CONFIG")
     if config is not None:
         path = Path(config).expanduser()
     elif configured:
@@ -76,19 +76,20 @@ class AssetPaths:
             value = os.environ.get(env) or settings.get(key)
             return base / Path(value).expanduser() if value else None
 
-        data = root("data_root", "RS_BENCHMARK_DATA_ROOT")
-        outputs = root("output_root", "RS_BENCHMARK_OUTPUT_ROOT")
+        data = root("data_root", "ERS_DATA_ROOT")
+        outputs = root("output_root", "ERS_OUTPUT_ROOT")
         if data is None:
-            data = repo / "RS-Dataset/data"
+            dataset = repo / "RS-Data"
+            data = dataset / "data"
             if outputs is None:
-                outputs = repo / "RS-Dataset/outputs"
+                outputs = dataset / "outputs"
         return cls(repo, data, outputs)
 
     def resolve(self, reference, *, must_exist=False):
         validate_internal_reference(reference)
         alias, *parts = reference.split("/")
         if alias not in self.roots:
-            raise ValueError(f"Asset root {alias} is not configured; set paths.data_root/output_root or RS_BENCHMARK_DATA_ROOT/OUTPUT_ROOT")
+            raise ValueError(f"Asset root {alias} is not configured; set paths.data_root/output_root or ERS_DATA_ROOT/OUTPUT_ROOT")
         root = self.roots[alias].resolve()
         path = root.joinpath(*parts).resolve()
         if not path.is_relative_to(root):

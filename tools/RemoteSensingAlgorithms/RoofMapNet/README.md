@@ -5,7 +5,7 @@
 
 ## 功能
 
-从已定位的屋顶 RGB 切片中提取二维结构线及模型分数。工具名为 `roofmapnet_extract_roof_structure`，通过统一服务 `ERS` 发布，并提供 CLI 和 Python 接口。
+从已定位的屋顶 RGB 切片中提取二维结构线及模型分数。工具名为 `roofmapnet_extract_roof_structure`，通过统一服务 `everything-remote-sensing` 发布，并提供 CLI 和 Python 接口。
 
 当前不提供建筑定位、线类型或屋脊判定、三维重建及地理线几何导出；线分数为未校准的 sigmoid 分数。
 
@@ -17,9 +17,9 @@
 
 ```bash
 uv sync --project tools/RemoteSensingAlgorithms/RoofMapNet --frozen --python 3.10
-export RS_BENCHMARK_DATA_ROOT="$PWD/data"
-export RS_BENCHMARK_OUTPUT_ROOT="$PWD/outputs"
-mkdir -p "$RS_BENCHMARK_DATA_ROOT" "$RS_BENCHMARK_OUTPUT_ROOT"
+export ERS_DATA_ROOT="$PWD/data"
+export ERS_OUTPUT_ROOT="$PWD/outputs"
+mkdir -p "$ERS_DATA_ROOT" "$ERS_OUTPUT_ROOT"
 ```
 
 部署前将模型权重放入仓库根 `RS-Weights/RoofMapNet/roof-lines-v1.pth`，字节数与 SHA-256 须匹配 [权重清单](../../../RS-Weights/RoofMapNet/manifest.json)。推理时校验权重，不自动下载，也不依赖 `methods/`。

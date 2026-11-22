@@ -37,10 +37,10 @@ async def exercise(repo, data, output, cwd, device, original_registry, prefix=()
     selected["runtimes"] = {k: v for k, v in selected["runtimes"].items() if k == "drnet"}
     registry = cwd / "drnet-registry.json"
     registry.write_text(json.dumps(selected))
-    env = dict(os.environ, RS_BENCHMARK_ROOT=str(repo), RS_BENCHMARK_DATA_ROOT=str(data),
-        RS_BENCHMARK_OUTPUT_ROOT=str(output), PYTHONPATH="", PYTHONDONTWRITEBYTECODE="1")
-    env.pop("RS_BENCHMARK_CONFIG", None)
-    env.pop("RS_BENCHMARK_REGISTRY", None)
+    env = dict(os.environ, ERS_ROOT=str(repo), ERS_DATA_ROOT=str(data),
+        ERS_OUTPUT_ROOT=str(output), PYTHONPATH="", PYTHONDONTWRITEBYTECODE="1")
+    env.pop("ERS_CONFIG", None)
+    env.pop("ERS_REGISTRY", None)
     assets = AssetPaths(repo, data, output)
     payload = {"inputs": [{"path": "data/scene.tif"}], "device": device, "visualize": True}
     request = cwd / "request.json"

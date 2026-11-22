@@ -22,23 +22,23 @@ def test_asset_rejects_nonportable_paths(path):
 
 
 @pytest.mark.parametrize("settings,overrides,data,outputs", [
-    (None, {}, "RS-Dataset/data", "RS-Dataset/outputs"),
-    ('[paths]\n', {}, "RS-Dataset/data", "RS-Dataset/outputs"),
-    (None, {"RS_BENCHMARK_DATA_ROOT": "inputs"}, "inputs", "inputs/tool-results"),
-    (None, {"RS_BENCHMARK_OUTPUT_ROOT": "results"}, "RS-Dataset/data", "results"),
+    (None, {}, "RS-Data/data", "RS-Data/outputs"),
+    ('[paths]\n', {}, "RS-Data/data", "RS-Data/outputs"),
+    (None, {"ERS_DATA_ROOT": "inputs"}, "inputs", "inputs/tool-results"),
+    (None, {"ERS_OUTPUT_ROOT": "results"}, "RS-Data/data", "results"),
     ('[paths]\ndata_root = "inputs"\n', {}, "configuration/inputs", "configuration/inputs/tool-results"),
-    ('[paths]\noutput_root = "results"\n', {}, "RS-Dataset/data", "configuration/results"),
+    ('[paths]\noutput_root = "results"\n', {}, "RS-Data/data", "configuration/results"),
 ])
 def test_default_and_partial_roots_ignore_cwd(tmp_path, monkeypatch, settings, overrides, data, outputs):
     repo = tmp_path / "部署 with spaces"
-    for name in ("RS_BENCHMARK_CONFIG", "RS_BENCHMARK_DATA_ROOT", "RS_BENCHMARK_OUTPUT_ROOT"):
+    for name in ("ERS_CONFIG", "ERS_DATA_ROOT", "ERS_OUTPUT_ROOT"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("RS_BENCHMARK_ROOT", str(repo))
+    monkeypatch.setenv("ERS_ROOT", str(repo))
     if settings is not None:
         config = repo / "configuration/roots.toml"
         config.parent.mkdir(parents=True)
         config.write_text(settings)
-        monkeypatch.setenv("RS_BENCHMARK_CONFIG", "configuration/roots.toml")
+        monkeypatch.setenv("ERS_CONFIG", "configuration/roots.toml")
     for name, value in overrides.items():
         monkeypatch.setenv(name, value)
     source = repo / data / "image.png"
@@ -60,9 +60,9 @@ def test_roots_ignore_cwd_and_prevent_symlink_escape(tmp_path, monkeypatch):
     (data / "image.png").write_bytes(b"data")
     config = tmp_path / "roots.toml"
     config.write_text('[paths]\ndata_root = "数据 with space"\n')
-    monkeypatch.setenv("RS_BENCHMARK_CONFIG", str(config))
-    monkeypatch.delenv("RS_BENCHMARK_DATA_ROOT", raising=False)
-    monkeypatch.delenv("RS_BENCHMARK_OUTPUT_ROOT", raising=False)
+    monkeypatch.setenv("ERS_CONFIG", str(config))
+    monkeypatch.delenv("ERS_DATA_ROOT", raising=False)
+    monkeypatch.delenv("ERS_OUTPUT_ROOT", raising=False)
     monkeypatch.chdir(tmp_path.parent)
     assets = AssetPaths.from_environment()
     assert assets.resolve("data/image.png", must_exist=True).read_bytes() == b"data"
@@ -76,7 +76,7 @@ def test_deployment_root_does_not_require_public_catalogs(tmp_path, monkeypatch)
     from rs_tool_contracts import paths
     (tmp_path / "tools").mkdir()
     (tmp_path / "tools/registry.json").write_text('{}')
-    monkeypatch.delenv("RS_BENCHMARK_ROOT", raising=False)
+    monkeypatch.delenv("ERS_ROOT", raising=False)
     monkeypatch.setattr(paths, "__file__", str(tmp_path / "tools/contracts/rs_tool_contracts/paths.py"))
     assert paths.project_root() == tmp_path
     assert not (tmp_path / "TaskSet.json").exists()
@@ -127,13 +127,18 @@ def test_registry_version_distinguishes_basic_only_custom_registries():
         Registry.model_validate(data)
 
 
-def test_legacy_registry_name_is_normalized_to_ers():
-    data = json.loads((project_root() / "tools/registry.json").read_bytes())
-    data["servers"]["unified"]["name"] = "rs_benchmark_mcp"
+@pytest.mark.parametrize("old_name", ["rs_benchmark_mcp", "ERS", "RES"])
+def test_legacy_registry_name_is_rejected(old_name):
+    repo = project_root()
+    data = json.loads((repo / "tools/registry.json").read_bytes())
+    data["servers"]["unified"]["name"] = old_name
 
-    registry = Registry.model_validate(data)
-
-    assert registry.servers["unified"].name == "ERS"
+    with pytest.raises(ValidationError, match="everything-remote-sensing"):
+        Registry.model_validate(data)
+    schema = json.loads((repo / "tools/registry.schema.json").read_bytes())
+    assert [list(error.path) for error in Draft202012Validator(schema).iter_errors(data)] == [
+        ["servers", "unified", "name"],
+    ]
 
 
 def test_cardinality_numeric_schema_and_registry():

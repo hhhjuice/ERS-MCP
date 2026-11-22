@@ -35,8 +35,8 @@ uv sync --project tools/RemoteSensingAlgorithms/DamageTriage --frozen --python 3
 ## 调用
 
 ```bash
-export RS_BENCHMARK_DATA_ROOT="$PWD/RS-Dataset/data"
-export RS_BENCHMARK_OUTPUT_ROOT="$PWD/RS-Dataset/outputs"
+export ERS_DATA_ROOT="$PWD/RS-Data/data"
+export ERS_OUTPUT_ROOT="$PWD/RS-Data/outputs"
 tools/RemoteSensingAlgorithms/DamageTriage/.venv/bin/python -m damagetriage_tool classify \
   --asset data/damage_triage/test/image.tif \
   --footprints data/damage_triage/test/footprints.geojson

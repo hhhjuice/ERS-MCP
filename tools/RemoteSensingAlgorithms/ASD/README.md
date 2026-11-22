@@ -3,7 +3,7 @@
 公共契约为 `4.0`，工具版本为 `4.0.0`。请求只保留分析操作参数，未知字段被拒绝，响应固定 JSON。设备、批量、预览数量和内存由部署环境配置，见 [共享契约](../../contracts/README.md)。模型、权重和运行设备证据只写维护侧 `RS_TOOL_AUDIT_ROOT`，不进入公开响应或完整成果。
 
 
-`asd_detect_anomalies` 通过统一服务 `ERS` 发布，工具版本 **4.0.0**，公共响应契约 **4.0**。固定模型为 `asd-spectral-anomaly-v1`，四份网络权重与正常背景统计量在部署阶段准备；调用方只提供待推理影像。
+`asd_detect_anomalies` 通过统一服务 `everything-remote-sensing` 发布，工具版本 **4.0.0**，公共响应契约 **4.0**。固定模型为 `asd-spectral-anomaly-v1`，四份网络权重与正常背景统计量在部署阶段准备；调用方只提供待推理影像。
 
 正式 MCP、CLI、Python 仅提供样本推理，不提供训练、背景拟合、真值对比、阈值选择或精度评估。分数表示相对冻结正常背景的偏离程度，不是异常概率，不判定具体异常类型，也不输出二值异常区域。
 
@@ -13,8 +13,8 @@ Linux x86_64，独立 Python 3.11 环境。先按 [组件清单](../../../RS-Wei
 
 ```bash
 uv sync --project tools/RemoteSensingAlgorithms/ASD --frozen --python 3.11
-export RS_BENCHMARK_DATA_ROOT="$PWD/data"
-export RS_BENCHMARK_OUTPUT_ROOT="$PWD/outputs"
+export ERS_DATA_ROOT="$PWD/data"
+export ERS_OUTPUT_ROOT="$PWD/outputs"
 
 uv run --project tools/RemoteSensingAlgorithms/ASD --frozen python -m asd_tool predict \
   --asset data/incoming/observation.tif

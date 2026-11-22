@@ -20,7 +20,7 @@ def test_real_stdio_discovery_validation_reuse_and_recovery(tmp_path):
 
     async def check():
         params = StdioServerParameters(command="bash", args=[str(ROOT / "run.sh")], cwd=str(tmp_path),
-                                       env={"CUDA_VISIBLE_DEVICES": "", "PYTHONPATH": "", "RS_BENCHMARK_DATA_ROOT": str(tmp_path), "RS_BENCHMARK_OUTPUT_ROOT": str(tmp_path / "results"), "RS_TOOL_DEVICE": "cpu", "RS_TOOL_AUDIT_ROOT": str(tmp_path.parent / (tmp_path.name + "-audit"))})
+                                       env={"CUDA_VISIBLE_DEVICES": "", "PYTHONPATH": "", "ERS_DATA_ROOT": str(tmp_path), "ERS_OUTPUT_ROOT": str(tmp_path / "results"), "RS_TOOL_DEVICE": "cpu", "RS_TOOL_AUDIT_ROOT": str(tmp_path.parent / (tmp_path.name + "-audit"))})
         async with Client(params, read_timeout_seconds=120) as client:
             tools = await client.list_tools()
             assert [tool.name for tool in tools.tools] == ["drnet_detect_oriented_objects"]
@@ -62,7 +62,7 @@ def test_cancelled_stdio_call_recovers_without_publishing_success(tmp_path):
 
     async def check():
         params = StdioServerParameters(command="bash", args=[str(ROOT / "run.sh")], cwd=str(tmp_path),
-                                       env={"CUDA_VISIBLE_DEVICES": "", "PYTHONPATH": "", "RS_BENCHMARK_DATA_ROOT": str(tmp_path), "RS_BENCHMARK_OUTPUT_ROOT": str(tmp_path / "results"), "RS_TOOL_DEVICE": "cpu", "RS_TOOL_AUDIT_ROOT": str(tmp_path.parent / (tmp_path.name + "-audit"))})
+                                       env={"CUDA_VISIBLE_DEVICES": "", "PYTHONPATH": "", "ERS_DATA_ROOT": str(tmp_path), "ERS_OUTPUT_ROOT": str(tmp_path / "results"), "RS_TOOL_DEVICE": "cpu", "RS_TOOL_AUDIT_ROOT": str(tmp_path.parent / (tmp_path.name + "-audit"))})
         async with Client(params, read_timeout_seconds=120) as client:
             args = {"inputs": [{"path": "data/rgb.tif"}], "score_threshold": 1, "visualize": False}
             with anyio.move_on_after(0.1) as scope:

@@ -3,7 +3,7 @@
 公共契约为 `4.0`。窗口读取与网格重采样工具版本为 `4.0.1`，其余工具为 `4.0.0`。请求只保留分析操作参数，未知字段被拒绝，响应固定 JSON。设备、批量、预览数量和内存由部署环境配置，见 [共享契约](../contracts/README.md)。模型、权重和运行设备证据只写维护侧 `RS_TOOL_AUDIT_ROOT`，不进入公开响应或完整成果。
 
 
-`ERS` 统一服务发布 12 项确定性操作，共用一个 Python 3.11 uv 环境和受统一网关管理的后端。包版本 `3.1.1`，公共响应契约 `4.0`。基础工具固定使用 CPU，设备参数不对外暴露。正式运行离线执行，不下载权重或数据。
+`everything-remote-sensing` 统一服务发布 12 项确定性操作，共用一个 Python 3.11 uv 环境和受统一网关管理的后端。包版本 `3.1.1`，公共响应契约 `4.0`。基础工具固定使用 CPU，设备参数不对外暴露。正式运行离线执行，不下载权重或数据。
 
 ## 安装与接口
 
@@ -14,7 +14,7 @@ uv sync --project mcp_server --frozen
 uv sync --project tools/BasicOperations --frozen
 ```
 
-客户端自动启动 `ERS`。仅启用基础后端时可以发现 12 个工具。公开请求使用 `data/...`、`outputs/...`，拒绝绝对资产路径、路径跳转、越界符号链接和未知参数。
+客户端自动启动 `everything-remote-sensing`。仅启用基础后端时可以发现 12 个工具。公开请求使用 `data/...`、`outputs/...`，拒绝绝对资产路径、路径跳转、越界符号链接和未知参数。
 
 ```bash
 tools/BasicOperations/.venv/bin/python -m rs_basic_operations \

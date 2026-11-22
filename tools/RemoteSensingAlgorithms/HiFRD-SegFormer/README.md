@@ -29,8 +29,8 @@ uv sync --project tools/RemoteSensingAlgorithms/HiFRD-SegFormer --frozen --pytho
 ## 调用
 
 ```bash
-export RS_BENCHMARK_DATA_ROOT="$PWD/RS-Dataset/data"
-export RS_BENCHMARK_OUTPUT_ROOT="$PWD/RS-Dataset/outputs"
+export ERS_DATA_ROOT="$PWD/RS-Data/data"
+export ERS_OUTPUT_ROOT="$PWD/RS-Data/outputs"
 tools/RemoteSensingAlgorithms/HiFRD-SegFormer/.venv/bin/python -m hifrd_tool segment \
   --asset data/hifrd_segformer/Samples/Samples/<image>.tif
 ```

@@ -149,9 +149,9 @@ def test_cancelled_run(assets, fake_model):
 
 
 def test_cli_matches_python(assets, fake_model, capsys, monkeypatch):
-    monkeypatch.setenv("RS_BENCHMARK_ROOT", str(assets.roots["repo"]))
-    monkeypatch.setenv("RS_BENCHMARK_DATA_ROOT", str(assets.roots["data"]))
-    monkeypatch.setenv("RS_BENCHMARK_OUTPUT_ROOT", str(assets.roots["outputs"]))
+    monkeypatch.setenv("ERS_ROOT", str(assets.roots["repo"]))
+    monkeypatch.setenv("ERS_DATA_ROOT", str(assets.roots["data"]))
+    monkeypatch.setenv("ERS_OUTPUT_ROOT", str(assets.roots["outputs"]))
     from dpa_tool.cli import main
     monkeypatch.setenv("RS_TOOL_PREVIEW_LIMIT", "5")
     main(["dpa_predict_land_cover", "--asset", "data/scene.tif"])

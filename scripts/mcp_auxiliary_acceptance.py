@@ -118,9 +118,9 @@ async def run_auxiliary(repo, data_root, output_root, evidence):
               'purpose': 'Real imagery; pixel geometry fixtures are explicit operation regions, not labels'}
     write_json(evidence / 'input-manifest.json', frozen)
     env = {key: value for key, value in os.environ.items() if not key.startswith(
-        ('RS_FORWARD_', 'RS_BENCHMARK_', 'RS_TOOL_', 'RS_MCP_'))}
-    env.update(RS_BENCHMARK_ROOT=str(repo), RS_BENCHMARK_DATA_ROOT=str(data_root),
-        RS_BENCHMARK_OUTPUT_ROOT=str(output_root), RS_TOOL_DEVICE='cpu',
+        ('RS_FORWARD_', 'ERS_', 'RS_TOOL_', 'RS_MCP_'))}
+    env.update(ERS_ROOT=str(repo), ERS_DATA_ROOT=str(data_root),
+        ERS_OUTPUT_ROOT=str(output_root), RS_TOOL_DEVICE='cpu',
         RS_TOOL_AUDIT_ROOT=str(evidence / 'tool-audit'), RS_MCP_AUDIT_ROOT=str(evidence / 'mcp-audit'),
         PYTHONDONTWRITEBYTECODE='1', PYTHONPATH='', OMP_NUM_THREADS='4', OPENBLAS_NUM_THREADS='4',
         HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1')

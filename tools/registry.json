@@ -2,7 +2,7 @@
   "schema_version": "4.0",
   "servers": {
     "unified": {
-      "name": "ERS",
+      "name": "everything-remote-sensing",
       "environment": "mcp_server"
     }
   },

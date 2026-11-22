@@ -32,7 +32,8 @@ IMPLEMENTATION_REFERENCE = re.compile(
     r"[A-Za-z]:[\\/]|\\\\[^\\\s]+\\[^\s]+|"
     r"tools/|methods/|method-Datasets|method-checkpoints|"
     r"\bM-(?:R|S|T)\d|\bP-[MR]\d|\bD-(?:R|S|T|P)\d|"
-    r"P[²2]Net|DRNet|FAIR1M|FGSC(?:R)?-|RoofMapNet|PolyWorld|\bASD\b|RS-Dataset)",
+    r"P[²2]Net|DRNet|FAIR1M|FGSC(?:R)?-|RoofMapNet|PolyWorld|\bASD\b|"
+    r"RS-Dataset|RS-Data(?![A-Za-z0-9_]))",
     re.IGNORECASE,
 )
 TASK_REFERENCE = re.compile(r"(?<![A-Za-z0-9_])T\d{2}(?![A-Za-z0-9_])")

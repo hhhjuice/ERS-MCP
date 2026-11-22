@@ -94,10 +94,10 @@ class PipelineClient:
         write_json(self.args.work_dir / "report.json", self.report)
 
     async def connect(self, stack):
-        env = dict(os.environ, RS_BENCHMARK_ROOT=str(self.assets.roots["repo"]),
-            RS_BENCHMARK_DATA_ROOT=str(self.assets.roots["data"]),
-            RS_BENCHMARK_OUTPUT_ROOT=str(self.assets.roots["outputs"]),
-            RS_BENCHMARK_REGISTRY=str(self.args.registry), PYTHONDONTWRITEBYTECODE="1")
+        env = dict(os.environ, ERS_ROOT=str(self.assets.roots["repo"]),
+            ERS_DATA_ROOT=str(self.assets.roots["data"]),
+            ERS_OUTPUT_ROOT=str(self.assets.roots["outputs"]),
+            ERS_REGISTRY=str(self.args.registry), PYTHONDONTWRITEBYTECODE="1")
         for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
             env.setdefault(key, "4")
         registry = json.loads(Path(self.args.registry).read_text())

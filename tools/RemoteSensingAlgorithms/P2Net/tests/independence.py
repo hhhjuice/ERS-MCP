@@ -28,7 +28,7 @@ async def probe(request):
     python = classify_ships(**request)
     assert python["runtime"]["device_actual"] == "cpu"
     cli = subprocess.run([str(TOOL_DIR / ".venv/bin/p2net"), "predict", "--input-json",
-                          str(Path(os.environ["RS_BENCHMARK_DATA_ROOT"]) / "request.json")], capture_output=True, text=True, check=True)
+                          str(Path(os.environ["ERS_DATA_ROOT"]) / "request.json")], capture_output=True, text=True, check=True)
     cli = json.loads(cli.stdout)
     server = StdioServerParameters(command=str(TOOL_DIR / ".venv/bin/python"),
                                   args=["-m", "p2net_tool.server"], env=dict(os.environ))
@@ -70,7 +70,7 @@ def main():
                    "--tmpfs", str(ROOT / "methods"), "--tmpfs", str(args.data_root.resolve()), "--chdir", str(temp),
                    str(TOOL_DIR / ".venv/bin/python"), str(Path(__file__).resolve()), "--child", str(request)]
         completed = subprocess.run(command, capture_output=True, text=True, timeout=180,
-                                   env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1", RS_TEST_HIDDEN_DATA_ROOT=str(args.data_root.resolve()), RS_BENCHMARK_DATA_ROOT=str(temp), RS_BENCHMARK_OUTPUT_ROOT="/tmp/generated", CUDA_VISIBLE_DEVICES=""))
+                                   env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1", RS_TEST_HIDDEN_DATA_ROOT=str(args.data_root.resolve()), ERS_DATA_ROOT=str(temp), ERS_OUTPUT_ROOT="/tmp/generated", CUDA_VISIBLE_DEVICES=""))
         if completed.returncode:
             raise RuntimeError(completed.stderr + completed.stdout)
         result = json.loads(completed.stdout)

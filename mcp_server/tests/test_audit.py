@@ -5,11 +5,12 @@ from types import SimpleNamespace
 import pytest
 from mcp.types import CallToolResult, TextContent
 from ers_mcp.audit import CallAudit
+from rs_tool_contracts.catalog import UNIFIED_SERVER_NAME
 
 
 @pytest.fixture(autouse=True)
 def isolated_asset_configuration(monkeypatch):
-    for name in ("RS_BENCHMARK_CONFIG", "RS_BENCHMARK_DATA_ROOT", "RS_BENCHMARK_OUTPUT_ROOT",
+    for name in ("ERS_CONFIG", "ERS_DATA_ROOT", "ERS_OUTPUT_ROOT",
                  "RS_FORWARD_CASE_DIR", "RS_MCP_AUDIT_ROOT"):
         monkeypatch.delenv(name, raising=False)
 
@@ -21,12 +22,12 @@ def configure_roots(tmp_path, monkeypatch, *, output=True):
     if output:
         settings += 'output_root = "../results"\n'
     (configuration / "roots.toml").write_text(settings)
-    monkeypatch.setenv("RS_BENCHMARK_ROOT", str(tmp_path))
-    monkeypatch.setenv("RS_BENCHMARK_CONFIG", "configuration/roots.toml")
+    monkeypatch.setenv("ERS_ROOT", str(tmp_path))
+    monkeypatch.setenv("ERS_CONFIG", "configuration/roots.toml")
 
 
 def test_audit_retains_full_result_and_separate_transport_identity(tmp_path):
-    audit = CallAudit(tmp_path / "private", "ERS")
+    audit = CallAudit(tmp_path / "private", UNIFIED_SERVER_NAME)
     context = SimpleNamespace(method="tools/call", request_id=7,
                               params={"name": "test", "arguments": {"path": "data/image"}})
     result = CallToolResult(content=[TextContent(type="text", text="x" * (1024 * 1024 + 1))],
@@ -48,7 +49,7 @@ def test_audit_retains_full_result_and_separate_transport_identity(tmp_path):
 
 @pytest.mark.parametrize("error", [ValueError("invalid params"), asyncio.CancelledError()])
 def test_audit_records_rejection_and_cancellation_before_dispatch(tmp_path, error):
-    audit = CallAudit(tmp_path / "private", "ERS")
+    audit = CallAudit(tmp_path / "private", UNIFIED_SERVER_NAME)
     context = SimpleNamespace(method="tools/call", request_id="request", params={"name": 42})
 
     async def handler(ctx):
@@ -65,7 +66,7 @@ def test_audit_records_rejection_and_cancellation_before_dispatch(tmp_path, erro
 def test_private_audit_cannot_be_in_case_workdir(tmp_path, monkeypatch):
     monkeypatch.setenv("RS_FORWARD_CASE_DIR", str(tmp_path / "case"))
     with pytest.raises(ValueError, match="outside"):
-        CallAudit(tmp_path / "case/private", "ERS")
+        CallAudit(tmp_path / "case/private", UNIFIED_SERVER_NAME)
 
 
 @pytest.mark.parametrize("location", ["inputs", "inputs/private", "results", "results/private"])
@@ -73,7 +74,7 @@ def test_toml_roots_are_checked_before_creating_audit_files(tmp_path, monkeypatc
     configure_roots(tmp_path, monkeypatch)
     before = set(tmp_path.rglob("*"))
     with pytest.raises(ValueError, match="outside"):
-        CallAudit(tmp_path / location, "ERS")
+        CallAudit(tmp_path / location, UNIFIED_SERVER_NAME)
     assert set(tmp_path.rglob("*")) == before
 
 
@@ -81,24 +82,24 @@ def test_implicit_output_root_is_private_to_assets(tmp_path, monkeypatch):
     configure_roots(tmp_path, monkeypatch, output=False)
     destination = tmp_path / "inputs/tool-results/audit"
     with pytest.raises(ValueError, match="outside"):
-        CallAudit(destination, "ERS")
+        CallAudit(destination, UNIFIED_SERVER_NAME)
     assert not destination.exists()
 
 
-@pytest.mark.parametrize("variable,old_root", [("RS_BENCHMARK_DATA_ROOT", "inputs"),
-                                              ("RS_BENCHMARK_OUTPUT_ROOT", "results")])
+@pytest.mark.parametrize("variable,old_root", [("ERS_DATA_ROOT", "inputs"),
+                                              ("ERS_OUTPUT_ROOT", "results")])
 def test_environment_override_uses_configuration_relative_base(tmp_path, monkeypatch, variable, old_root):
     configure_roots(tmp_path, monkeypatch)
     monkeypatch.setenv(variable, "../override")
     # A relative environment override is resolved exactly like asset IO, against the TOML directory.
     with pytest.raises(ValueError, match="outside"):
-        CallAudit(tmp_path / "override/audit", "ERS")
+        CallAudit(tmp_path / "override/audit", UNIFIED_SERVER_NAME)
     assert not (tmp_path / "override").exists()
-    audit = CallAudit(tmp_path / old_root / "audit", "ERS")
+    audit = CallAudit(tmp_path / old_root / "audit", UNIFIED_SERVER_NAME)
     assert audit.directory.is_dir()
 
 
-@pytest.mark.parametrize("variable", ["RS_BENCHMARK_DATA_ROOT", "RS_BENCHMARK_OUTPUT_ROOT"])
+@pytest.mark.parametrize("variable", ["ERS_DATA_ROOT", "ERS_OUTPUT_ROOT"])
 def test_environment_only_roots_and_their_symlinks_are_rejected(tmp_path, monkeypatch, variable):
     visible = tmp_path / "visible"
     visible.mkdir()
@@ -106,16 +107,16 @@ def test_environment_only_roots_and_their_symlinks_are_rejected(tmp_path, monkey
     alias.symlink_to(visible, target_is_directory=True)
     monkeypatch.setenv(variable, str(alias))
     with pytest.raises(ValueError, match="outside"):
-        CallAudit(visible, "ERS")
+        CallAudit(visible, UNIFIED_SERVER_NAME)
     with pytest.raises(ValueError, match="outside"):
-        CallAudit(alias / "audit", "ERS")
+        CallAudit(alias / "audit", UNIFIED_SERVER_NAME)
     assert not list(visible.iterdir())
 
 
 def test_valid_external_audit_still_records_calls_with_toml_roots(tmp_path, monkeypatch):
     configure_roots(tmp_path, monkeypatch)
     monkeypatch.setenv("RS_MCP_AUDIT_ROOT", str(tmp_path / "private"))
-    audit = CallAudit.from_environment("ERS")
+    audit = CallAudit.from_environment(UNIFIED_SERVER_NAME)
     context = SimpleNamespace(method="tools/call", request_id=1, params={"name": "fixture"})
 
     async def handler(ctx):
@@ -129,7 +130,7 @@ def test_valid_external_audit_still_records_calls_with_toml_roots(tmp_path, monk
 
 
 def test_audit_records_prompt_and_resource_reads_but_not_listings(tmp_path):
-    audit = CallAudit(tmp_path / "private", "ERS")
+    audit = CallAudit(tmp_path / "private", UNIFIED_SERVER_NAME)
     prompt = SimpleNamespace(method="prompts/get", request_id=3, params={"name": "rs_data_analysis_guide"})
     resource = SimpleNamespace(method="resources/read", request_id=4, params={"uri": "rs://catalogs/task-set"})
     prompt_listing = SimpleNamespace(method="prompts/list", request_id=5, params={})
@@ -152,15 +153,15 @@ def test_audit_records_prompt_and_resource_reads_but_not_listings(tmp_path):
 
 
 def test_invalid_asset_configuration_does_not_create_audit_directory(tmp_path, monkeypatch):
-    monkeypatch.setenv("RS_BENCHMARK_CONFIG", str(tmp_path / "missing.toml"))
+    monkeypatch.setenv("ERS_CONFIG", str(tmp_path / "missing.toml"))
     with pytest.raises(FileNotFoundError):
-        CallAudit(tmp_path / "private", "ERS")
+        CallAudit(tmp_path / "private", UNIFIED_SERVER_NAME)
     assert not (tmp_path / "private").exists()
 
 
 def test_audit_binds_every_event_to_run_attempt_separately_from_call_id(tmp_path, monkeypatch):
     monkeypatch.setenv('RS_FORWARD_ATTEMPT_ID', 'frozen-claim-token')
-    audit = CallAudit(tmp_path / 'private', 'ERS')
+    audit = CallAudit(tmp_path / 'private', UNIFIED_SERVER_NAME)
     context = SimpleNamespace(method='tools/call', request_id=1, params={'name': 'fixture'})
 
     async def handler(ctx):

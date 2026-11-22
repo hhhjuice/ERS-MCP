@@ -20,7 +20,7 @@ def test_pruning_prior_loads_original_values_from_central_weights(tmp_path, monk
     weights.mkdir(parents=True)
     torch.save({"model_state_dict1": first_state, "model_state_dict2": second_state},
                weights / f"best_model_{kind}.pth")
-    monkeypatch.setenv("RS_BENCHMARK_ROOT", str(tmp_path))
+    monkeypatch.setenv("ERS_ROOT", str(tmp_path))
     from maskrcnn_benchmark.config import cfg
     monkeypatch.setattr(cfg, "OUTPUT_DIR", str(weights))
     # This is a path/loading regression; actual CUDA is tested by the MCP run.

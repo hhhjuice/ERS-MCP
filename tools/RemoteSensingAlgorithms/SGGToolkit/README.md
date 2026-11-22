@@ -1,6 +1,6 @@
 # SGG-ToolKit 场景图工具（已封装注册，CUDA 引擎）
 
-上游方法为 SGG-ToolKit，用于 STAR 大幅高分影像的 RPCM 场景图预测。本包为 **0.2.0 正式工具包**，包含编译引擎、集中权重与统计缓存、公共契约以及 CLI/Python/MCP 一致性测试。工具已登记在 `tools/registry.json` 中，由统一服务 `ERS` 发布。
+上游方法为 SGG-ToolKit，用于 STAR 大幅高分影像的 RPCM 场景图预测。本包为 **0.2.0 正式工具包**，包含编译引擎、集中权重与统计缓存、公共契约以及 CLI/Python/MCP 一致性测试。工具已登记在 `tools/registry.json` 中，由统一服务 `everything-remote-sensing` 发布。
 
 ## 功能
 

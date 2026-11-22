@@ -6,7 +6,7 @@ from ers_mcp import prompts
 from rs_tool_contracts.paths import project_root
 
 FORBIDDEN_SUBSTRINGS = (
-    "fgsc", "fair1m", "rs-dataset", "packages.json", "crowdai", "roofmapset",
+    "fgsc", "fair1m", "rs-data/", "rs-dataset", "packages.json", "crowdai", "roofmapset",
     "rs_basic_mcp", "rs_perception_mcp", "rs_analysis_mcp", "/home/", "/file/",
     "polyworld", "p2net", "drnet", "roofmapnet", "asd_detect",
 )
@@ -64,7 +64,7 @@ def test_published_prompt_texts_are_mode_neutral():
 
 def test_server_instructions_announce_the_unified_entry():
     instructions = prompts.instructions(project_root())
-    assert "ERS" in instructions
+    assert "everything-remote-sensing" in instructions
     assert "connect_mcp" in instructions
     assert "get_mcp_prompt" in instructions
     assert "next_offset" in instructions

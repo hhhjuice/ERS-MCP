@@ -33,8 +33,8 @@ mcp_server/.venv/bin/python scripts/algorithm_device_acceptance.py native-libs \
 ## 调用
 
 ```bash
-export RS_BENCHMARK_DATA_ROOT="$PWD/RS-Dataset/data"
-export RS_BENCHMARK_OUTPUT_ROOT="$PWD/RS-Dataset/outputs"
+export ERS_DATA_ROOT="$PWD/RS-Data/data"
+export ERS_OUTPUT_ROOT="$PWD/RS-Data/outputs"
 tools/RemoteSensingAlgorithms/RoofMaterial/.venv/bin/python -m roofmaterial_tool classify \
   --asset data/roof_material/test/patch_64.tif
 ```

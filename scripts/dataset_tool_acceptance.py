@@ -543,9 +543,9 @@ async def execute_session(repo, run, data, session_file):
     outputs, audit_root, mcp_root = (session / n for n in ('outputs', 'tool-audit', 'mcp-audit'))
     outputs.mkdir()
     requested = 'cuda:0' if setting['device'] == 'gpu' else setting['device']
-    env = {k: v for k, v in os.environ.items() if not k.startswith(('RS_TOOL_', 'RS_MCP_', 'RS_FORWARD_', 'RS_BENCHMARK_'))}
-    env.update(RS_BENCHMARK_ROOT=str(repo), RS_BENCHMARK_DATA_ROOT=str(data),
-               RS_BENCHMARK_OUTPUT_ROOT=str(outputs), RS_TOOL_DEVICE=requested,
+    env = {k: v for k, v in os.environ.items() if not k.startswith(('RS_TOOL_', 'RS_MCP_', 'RS_FORWARD_', 'ERS_'))}
+    env.update(ERS_ROOT=str(repo), ERS_DATA_ROOT=str(data),
+               ERS_OUTPUT_ROOT=str(outputs), RS_TOOL_DEVICE=requested,
                RS_TOOL_AUDIT_ROOT=str(audit_root), RS_MCP_AUDIT_ROOT=str(mcp_root),
                CUDA_VISIBLE_DEVICES='' if requested == 'cpu' else str(manifest['gpu_index']),
                CUDA_DEVICE_ORDER='PCI_BUS_ID', OMP_NUM_THREADS='4', MKL_NUM_THREADS='4',
@@ -824,12 +824,12 @@ def main():
     parser.add_argument('--resume',action='store_true')
     parser.add_argument('--session-file',type=Path)
     args=parser.parse_args(); repo=args.repo.resolve(); run=args.run.resolve();run.mkdir(parents=True,exist_ok=True)
-    data=(args.data_root or (args.dataset_root or repo/'RS-Dataset')/'data').resolve()
+    dataset = args.dataset_root or repo / 'RS-Data'
+    data = (args.data_root or dataset / 'data').resolve()
     if args.command=='prepare':
         path=run/'inputs.json'
         if path.exists(): raise FileExistsError('Frozen inputs already exist; use a separate run')
         if not args.gpu_uuid: parser.error('--gpu-uuid is required for preparation')
-        dataset=args.dataset_root or repo/'RS-Dataset'
         inventory=args.inventory or dataset/'maintenance/expansion-20261111/inventory-90.csv'
         write_json(path,build_manifest(dataset,inventory,repo/'tools/registry.json',gpu_uuid=args.gpu_uuid,gpu_index=args.gpu_index))
         write_json(run/'inputs.sha256.json', {'inputs_sha256': digest(path)})

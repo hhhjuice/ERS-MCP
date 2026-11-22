@@ -15,6 +15,10 @@ RESOURCES = (
 )
 
 
+class UnknownResource(ValueError):
+    """The requested URI is outside the published catalogs."""
+
+
 def _read(repo, filename, collection):
     path = resource_path(repo, filename)
     try:
@@ -48,4 +52,4 @@ def read_resource_result(uri, repo=None):
         if uri == candidate:
             return ReadResourceResult(contents=[
                 TextResourceContents(uri=uri, mime=MIME, text=_read(root, filename, collection))])
-    raise ValueError(f"Unknown resource: {uri}")
+    raise UnknownResource(f"Unknown resource: {uri}")

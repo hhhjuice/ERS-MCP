@@ -21,7 +21,7 @@ RUN_GATEWAY = REPO / "mcp_server/run.sh"
 
 def clean_environment():
     return {key: value for key, value in os.environ.items()
-            if not key.startswith("RS_BENCHMARK_")}
+            if not key.startswith(("ERS_", "RS_BENCHMARK_"))}
 
 
 def generate(format, cwd, *, env=None, options=()):
@@ -36,6 +36,47 @@ def generate(format, cwd, *, env=None, options=()):
     return tomllib.loads(result.stdout)["mcp"]["servers"]
 
 
+def test_client_config_only_uses_ers_environment(tmp_path):
+    config = tmp_path / "roots.toml"
+    config.write_text("")
+    registry = tmp_path / "registry.json"
+    servers = generate("json", tmp_path, env={
+        "ERS_ROOT": str(tmp_path),
+        "ERS_CONFIG": config.name,
+        "ERS_DATA_ROOT": "inputs",
+        "ERS_REGISTRY": str(registry),
+        "RS_BENCHMARK_ROOT": str(tmp_path / "old"),
+        "RS_BENCHMARK_DATA_ROOT": "old-inputs",
+        "RS_BENCHMARK_OUTPUT_ROOT": "old-results",
+        "RS_BENCHMARK_CONFIG": "old.toml",
+        "RS_BENCHMARK_REGISTRY": str(tmp_path / "old.json"),
+    })
+
+    assert set(servers) == {"everything-remote-sensing"}
+    assert servers["everything-remote-sensing"]["env"] == {
+        "ERS_ROOT": str(tmp_path),
+        "ERS_DATA_ROOT": "inputs",
+        "ERS_CONFIG": str(config),
+        "ERS_REGISTRY": str(registry),
+    }
+
+
+def test_asset_paths_ignore_old_environment_names(tmp_path, monkeypatch):
+    for key in ("ERS_CONFIG", "ERS_DATA_ROOT", "ERS_OUTPUT_ROOT"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("ERS_ROOT", str(tmp_path))
+    monkeypatch.setenv("RS_BENCHMARK_ROOT", str(tmp_path / "old"))
+    monkeypatch.setenv("RS_BENCHMARK_CONFIG", "missing.toml")
+    monkeypatch.setenv("RS_BENCHMARK_DATA_ROOT", "old-data")
+    monkeypatch.setenv("RS_BENCHMARK_OUTPUT_ROOT", "old-outputs")
+
+    assert AssetPaths.from_environment().roots == {
+        "repo": tmp_path,
+        "data": tmp_path / "RS-Data/data",
+        "outputs": tmp_path / "RS-Data/outputs",
+    }
+
+
 @pytest.mark.parametrize("format", ["json", "toml"])
 def test_generated_clients_start_in_a_clean_terminal(format, tmp_path):
     config = tmp_path / "full.toml"
@@ -43,8 +84,8 @@ def test_generated_clients_start_in_a_clean_terminal(format, tmp_path):
     servers = generate(format, tmp_path, options=("--config", config.name))
 
     async def check():
-        assert set(servers) == {"ERS"}
-        server = servers["ERS"]
+        assert set(servers) == {"everything-remote-sensing"}
+        server = servers["everything-remote-sensing"]
         assert "env_from_env" not in server
         environment = clean_environment()
         environment.update(server.get("env", {}))
@@ -75,20 +116,20 @@ def test_saved_paths_survive_terminal_and_workdir_changes(format, mode, tmp_path
     (server_dir / "run.sh").write_text(
         f"#!/usr/bin/env bash\nexec {shlex.quote(sys.executable)} -B -c {shlex.quote(probe)}\n"
     )
-    environment = {"RS_BENCHMARK_ROOT": str(repo)}
+    environment = {"ERS_ROOT": str(repo)}
     options = []
-    expected = {"repo": str(repo), "data": str(repo / "RS-Dataset/data"),
-                "outputs": str(repo / "RS-Dataset/outputs")}
+    expected = {"repo": str(repo), "data": str(repo / "RS-Data/data"),
+                "outputs": str(repo / "RS-Data/outputs")}
     if mode == "data_only":
-        environment["RS_BENCHMARK_DATA_ROOT"] = "输入 with spaces"
+        environment["ERS_DATA_ROOT"] = "输入 with spaces"
         expected.update(data=str(repo / "输入 with spaces"),
                         outputs=str(repo / "输入 with spaces/tool-results"))
     if mode == "output_only":
-        environment["RS_BENCHMARK_OUTPUT_ROOT"] = "成果 output"
+        environment["ERS_OUTPUT_ROOT"] = "成果 output"
         expected["outputs"] = str(repo / "成果 output")
     if mode == "create_local_config_with_overrides":
-        environment.update(RS_BENCHMARK_DATA_ROOT="relative inputs",
-                           RS_BENCHMARK_OUTPUT_ROOT="relative results")
+        environment.update(ERS_DATA_ROOT="relative inputs",
+                           ERS_OUTPUT_ROOT="relative results")
     if mode in ("config", "local_config", "overrides", "local_overrides"):
         local_config = server_dir / "roots.local.toml"
         if mode in ("config", "overrides"):
@@ -99,19 +140,19 @@ def test_saved_paths_survive_terminal_and_workdir_changes(format, mode, tmp_path
         expected.update(data=str(config.parent / "inputs"), outputs=str(config.parent / "results"))
         if mode == "config":
             # An explicit flag takes precedence over the environment selection.
-            environment["RS_BENCHMARK_CONFIG"] = str(local_config)
+            environment["ERS_CONFIG"] = str(local_config)
         if mode in ("overrides", "local_overrides"):
             # Relative environment overrides follow the existing TOML base rule.
-            environment.update(RS_BENCHMARK_DATA_ROOT="影像 $cash 'quoted'",
-                               RS_BENCHMARK_OUTPUT_ROOT="成果 output")
+            environment.update(ERS_DATA_ROOT="影像 $cash 'quoted'",
+                               ERS_OUTPUT_ROOT="成果 output")
             if mode == "overrides":
-                environment["RS_BENCHMARK_CONFIG"] = os.path.relpath(config, repo)
+                environment["ERS_CONFIG"] = os.path.relpath(config, repo)
             options = []
-            expected["data"] = str(config.parent / environment["RS_BENCHMARK_DATA_ROOT"])
-            expected["outputs"] = str(config.parent / environment["RS_BENCHMARK_OUTPUT_ROOT"])
+            expected["data"] = str(config.parent / environment["ERS_DATA_ROOT"])
+            expected["outputs"] = str(config.parent / environment["ERS_OUTPUT_ROOT"])
     if mode == "remove_local_config":
         (server_dir / "roots.local.toml").write_text('[paths]\ndata_root = "custom"\n')
-    server = generate(format, tmp_path, env=environment, options=options)["ERS"]
+    server = generate(format, tmp_path, env=environment, options=options)["everything-remote-sensing"]
     if mode == "remove_local_config":
         (server_dir / "roots.local.toml").unlink()
     if mode in ("config", "local_config"):
@@ -121,8 +162,8 @@ def test_saved_paths_survive_terminal_and_workdir_changes(format, mode, tmp_path
     if mode in ("create_local_config", "create_local_config_with_overrides"):
         config = server_dir / "roots.local.toml"
         config.write_text('[paths]\ndata_root = "new-inputs"\noutput_root = "new-results"\n')
-        expected.update(data=str(config.parent / environment.get("RS_BENCHMARK_DATA_ROOT", "new-inputs")),
-                        outputs=str(config.parent / environment.get("RS_BENCHMARK_OUTPUT_ROOT", "new-results")))
+        expected.update(data=str(config.parent / environment.get("ERS_DATA_ROOT", "new-inputs")),
+                        outputs=str(config.parent / environment.get("ERS_OUTPUT_ROOT", "new-results")))
     if mode == "create_local_config_with_overrides":
         manual = subprocess.run(
             ["bash", str(server_dir / "run.sh")], cwd=tmp_path.parent,
@@ -154,10 +195,10 @@ def test_asset_paths_find_repo_local_config(monkeypatch, tmp_path):
     config.parent.mkdir(parents=True)
     config.write_text('[paths]\ndata_root = "inputs"\n')
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("RS_BENCHMARK_ROOT", str(repo))
-    monkeypatch.delenv("RS_BENCHMARK_CONFIG", raising=False)
-    monkeypatch.delenv("RS_BENCHMARK_OUTPUT_ROOT", raising=False)
-    monkeypatch.setenv("RS_BENCHMARK_DATA_ROOT", "overridden-inputs")
+    monkeypatch.setenv("ERS_ROOT", str(repo))
+    monkeypatch.delenv("ERS_CONFIG", raising=False)
+    monkeypatch.delenv("ERS_OUTPUT_ROOT", raising=False)
+    monkeypatch.setenv("ERS_DATA_ROOT", "overridden-inputs")
 
     assets = AssetPaths.from_environment()
 
@@ -177,7 +218,7 @@ def local_gateway(tmp_path):
     registry = repo / "tools/registry.json"
     registry.write_text(json.dumps({
         "schema_version": "4.0",
-        "servers": {"unified": {"name": "ERS", "environment": "mcp_server"}},
+        "servers": {"unified": {"name": "everything-remote-sensing", "environment": "mcp_server"}},
         "runtimes": {
             "test_one": {"kind": "in_process", "directory": "tools/one"},
             "test_two": {"kind": "in_process", "directory": "tools/two"},
@@ -190,7 +231,7 @@ def local_gateway(tmp_path):
         ],
     }))
     env = clean_environment()
-    env.update(RS_BENCHMARK_ROOT=str(repo), PYTHONPATH=str(Path(__file__).parent))
+    env.update(ERS_ROOT=str(repo), PYTHONPATH=str(Path(__file__).parent))
     return config, registry, env
 
 
@@ -213,7 +254,7 @@ def test_list_runtimes_uses_full_registry_without_backend_environments(tmp_path,
     for runtime in candidate["runtimes"].values():
         runtime.update(kind="mcp", module="missing")
     registry.write_text(json.dumps(candidate))
-    env["RS_BENCHMARK_REGISTRY"] = str(tmp_path / "missing-registry.json")
+    env["ERS_REGISTRY"] = str(tmp_path / "missing-registry.json")
     command = [sys.executable, "-B", "-m", "ers_mcp", "--list-runtimes",
                "--registry", str(registry.relative_to(tmp_path))]
 

@@ -471,6 +471,8 @@ class BenchmarkCatalogValidationTests(unittest.TestCase):
         for value in (
             "调用 tools/RemoteSensingAlgorithms/example 执行。",
             "调用 DRNet 执行。",
+            "输入位于 RS-Data/data 下。",
+            "结果位于 RS-Dataset/outputs 下。",
             "参见 M-R01。",
             "基于 D-R01 数据源。",
             "参见 https://example.invalid/model。",

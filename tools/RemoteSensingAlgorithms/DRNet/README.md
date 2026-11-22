@@ -5,7 +5,7 @@
 
 ## 功能
 
-在光学 RGB 场景影像中检测飞机、船舶、车辆及场地设施等目标，提供 37 个细类和 5 个固定父类映射。工具名为 `drnet_detect_oriented_objects`，通过统一服务 `ERS` 发布，并提供 CLI 和 Python 接口。
+在光学 RGB 场景影像中检测飞机、船舶、车辆及场地设施等目标，提供 37 个细类和 5 个固定父类映射。工具名为 `drnet_detect_oriented_objects`，通过统一服务 `everything-remote-sensing` 发布，并提供 CLI 和 Python 接口。
 
 场景推理对齐已归档 DRNet 源码的 `inference_detector_by_patches`，采用 1024×1024 窗口、824 像素步长、比例 1、批量 1 和 IoU=0.1 的原生旋转 NMS。窗口、补边、缩放和坐标回映直接沿用源实现。父类为结果展示用的固定映射，不干预模型原生粗细类筛选，不提供独立层级概率或开放集拒识。
 
@@ -19,9 +19,9 @@
 
 ```bash
 uv sync --project tools/RemoteSensingAlgorithms/DRNet --frozen --python 3.11
-export RS_BENCHMARK_DATA_ROOT="$PWD/data"
-export RS_BENCHMARK_OUTPUT_ROOT="$PWD/outputs"
-mkdir -p "$RS_BENCHMARK_DATA_ROOT" "$RS_BENCHMARK_OUTPUT_ROOT"
+export ERS_DATA_ROOT="$PWD/data"
+export ERS_OUTPUT_ROOT="$PWD/outputs"
+mkdir -p "$ERS_DATA_ROOT" "$ERS_OUTPUT_ROOT"
 ```
 
 部署前将模型权重放入仓库根 `RS-Weights/DRNet/epoch_12.pth`，字节数与 SHA-256 须匹配 [权重清单](../../../RS-Weights/DRNet/manifest.json)。推理时校验权重，不自动下载，也不依赖 `methods/`。

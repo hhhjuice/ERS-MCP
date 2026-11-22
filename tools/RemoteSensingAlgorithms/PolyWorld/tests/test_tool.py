@@ -202,7 +202,7 @@ def test_verified_manifest_identity_invalidates_hot_cache_even_with_same_stats(t
         model = object()
         calls.append(model)
         return model
-    monkeypatch.setenv("RS_BENCHMARK_ROOT", str(tmp_path))
+    monkeypatch.setenv("ERS_ROOT", str(tmp_path))
     monkeypatch.setattr(api, "_MODELS", {})
     monkeypatch.setattr(api, "_LOADS", 0)
     monkeypatch.setattr(polyworld.core, "PolyWorldExtractor", constructor)

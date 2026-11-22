@@ -18,8 +18,8 @@ class PublicContractTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         (self.root / 'data').mkdir()
         self.env = patch.dict('os.environ', {
-            'RS_BENCHMARK_DATA_ROOT': str(self.root / 'data'),
-            'RS_BENCHMARK_OUTPUT_ROOT': str(self.root / 'results'),
+            'ERS_DATA_ROOT': str(self.root / 'data'),
+            'ERS_OUTPUT_ROOT': str(self.root / 'results'),
             'RS_TOOL_AUDIT_ROOT': str(self.root / 'audit'), 'RS_TOOL_DEVICE': 'cpu'})
         self.env.start()
         self.addCleanup(self.env.stop)
@@ -70,7 +70,7 @@ class PublicContractTests(unittest.TestCase):
         self.assertFalse((self.root/'results').exists())
 
     def test_configuration_error_is_structured(self):
-        with patch.dict('os.environ', {'RS_BENCHMARK_CONFIG': str(self.root / 'missing.toml')}):
+        with patch.dict('os.environ', {'ERS_CONFIG': str(self.root / 'missing.toml')}):
             result = list_models()
         self.assertEqual(result['error']['code'], 'CONFIGURATION_ERROR')
         self.assertNotIn(str(self.root), json.dumps(result))

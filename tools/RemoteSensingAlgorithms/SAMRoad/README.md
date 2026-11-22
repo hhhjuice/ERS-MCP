@@ -21,8 +21,8 @@ uv sync --project tools/RemoteSensingAlgorithms/SAMRoad --frozen --python 3.11
 ## 调用
 
 ```bash
-export RS_BENCHMARK_DATA_ROOT="$PWD/RS-Dataset/data"
-export RS_BENCHMARK_OUTPUT_ROOT="$PWD/RS-Dataset/outputs"
+export ERS_DATA_ROOT="$PWD/RS-Data/data"
+export ERS_OUTPUT_ROOT="$PWD/RS-Data/outputs"
 tools/RemoteSensingAlgorithms/SAMRoad/.venv/bin/python -m samroad_tool extract \
   --asset data/incoming/road_scene.png
 ```

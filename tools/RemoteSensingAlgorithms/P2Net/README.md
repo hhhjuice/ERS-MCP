@@ -5,7 +5,7 @@
 
 ## 功能
 
-对已定位的单船光学 RGB 裁片进行细粒度分类，固定使用42类具名船型模型 `p2net-ship-set-b-base-v1`。通过统一服务 `ERS` 发布 `p2net_classify_ships`（分类）和 `p2net_list_models`（模型与标签查询），并提供 CLI 和 Python 接口。
+对已定位的单船光学 RGB 裁片进行细粒度分类，固定使用42类具名船型模型 `p2net-ship-set-b-base-v1`。通过统一服务 `everything-remote-sensing` 发布 `p2net_classify_ships`（分类）和 `p2net_list_models`（模型与标签查询），并提供 CLI 和 Python 接口。
 
 内部按比例缩放、补黑至 224×224，保留官方双视图前向。不提供船舶检测或开放集拒识；分类分数为未校准的 softmax 分数。
 
@@ -17,9 +17,9 @@
 
 ```bash
 uv sync --project tools/RemoteSensingAlgorithms/P2Net --frozen --python 3.11
-export RS_BENCHMARK_DATA_ROOT="$PWD/data"
-export RS_BENCHMARK_OUTPUT_ROOT="$PWD/outputs"
-mkdir -p "$RS_BENCHMARK_DATA_ROOT" "$RS_BENCHMARK_OUTPUT_ROOT"
+export ERS_DATA_ROOT="$PWD/data"
+export ERS_OUTPUT_ROOT="$PWD/outputs"
+mkdir -p "$ERS_DATA_ROOT" "$ERS_OUTPUT_ROOT"
 ```
 
 部署前按 [权重清单](../../../RS-Weights/P2Net/manifest.json) 将权重放入仓库根 `RS-Weights/P2Net/`，保持文件名、字节数及 SHA-256 一致。集中清单包含四份已部署模型，以模型 ID 关联；公开推理仍固定使用默认的 42 类模型。[模型配置](p2net_tool/assets/models.json) 的内部结构版本为 `4.0`，保留模型与标签配置，权重文件信息统一来自集中清单。迁移时携带集中权重、方法代码和标签资产，按锁文件重建环境；推理不自动下载，也不依赖 `methods/`。

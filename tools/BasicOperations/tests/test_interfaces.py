@@ -42,12 +42,12 @@ def prepared(tmp_path, monkeypatch):
     with rasterio.open(data / "scene.tif", "w", driver="GTiff", width=16, height=16, count=1,
                        dtype="uint8", crs="EPSG:32650", transform=Affine(2, 0, 100, 0, -2, 200)) as dataset:
         dataset.write(array, 1)
-    for name, value in {"RS_BENCHMARK_ROOT": project_root(), "RS_BENCHMARK_DATA_ROOT": data,
-                        "RS_BENCHMARK_OUTPUT_ROOT": output}.items():
+    for name, value in {"ERS_ROOT": project_root(), "ERS_DATA_ROOT": data,
+                        "ERS_OUTPUT_ROOT": output}.items():
         monkeypatch.setenv(name, str(value))
     config = tmp_path / "isolated.toml"
     config.write_text("", encoding="utf-8")
-    monkeypatch.setenv("RS_BENCHMARK_CONFIG", str(config))
+    monkeypatch.setenv("ERS_CONFIG", str(config))
     assets = AssetPaths(project_root(), data, output)
     return assets, data, output
 

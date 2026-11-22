@@ -184,9 +184,9 @@ def test_path_escape_and_missing_input_precede_model_loading(assets, tmp_path, m
 @pytest.mark.parametrize("content", ["[]", "null", '"string"', "{malformed"])
 def test_cli_invalid_control_file_is_structured_error(assets, tmp_path, monkeypatch, capsys, content):
     from asd_tool.__main__ import main
-    monkeypatch.setenv("RS_BENCHMARK_ROOT", str(assets.roots["repo"]))
-    monkeypatch.setenv("RS_BENCHMARK_DATA_ROOT", str(assets.roots["data"]))
-    monkeypatch.setenv("RS_BENCHMARK_OUTPUT_ROOT", str(assets.roots["outputs"]))
+    monkeypatch.setenv("ERS_ROOT", str(assets.roots["repo"]))
+    monkeypatch.setenv("ERS_DATA_ROOT", str(assets.roots["data"]))
+    monkeypatch.setenv("ERS_OUTPUT_ROOT", str(assets.roots["outputs"]))
     path = tmp_path / "control.json"
     path.write_text(content)
     assert main(["predict", "--input-json", str(path)]) == 1

@@ -32,4 +32,4 @@ mcp_server/.venv/bin/python -m pytest tools/contracts/tests -q
 | `RS_TOOL_MAX_MEMORY_MB` | 基础操作256，范围1–4096 |
 | `RS_TOOL_AUDIT_ROOT` | 可选私有维护目录；前向runner始终设置；须位于data、outputs及RS_FORWARD_CASE_DIR之外 |
 
-输出位置固定为outputs逻辑根，实际位置由 `RS_BENCHMARK_OUTPUT_ROOT` 注入。公开响应及predictions/summary删除model、runtime；私有审计保存模型权重、环境与设备证据。图像预览只返回PNG引用。P²Net分类固定42类模型；查询输入为 `{}`，`result.model.classes` 一次返回完整有序词表，无分页。
+输出位置固定为outputs逻辑根，实际位置由 `ERS_OUTPUT_ROOT` 注入。公开响应及predictions/summary删除model、runtime；私有审计保存模型权重、环境与设备证据。图像预览只返回PNG引用。P²Net分类固定42类模型；查询输入为 `{}`，`result.model.classes` 一次返回完整有序词表，无分页。

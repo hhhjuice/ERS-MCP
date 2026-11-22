@@ -28,8 +28,8 @@ uv sync --project tools/RemoteSensingAlgorithms/MSTAR-SCA-CoNet --frozen --pytho
 ## 调用
 
 ```bash
-export RS_BENCHMARK_DATA_ROOT="$PWD/RS-Dataset/data"
-export RS_BENCHMARK_OUTPUT_ROOT="$PWD/RS-Dataset/outputs"
+export ERS_DATA_ROOT="$PWD/RS-Data/data"
+export ERS_OUTPUT_ROOT="$PWD/RS-Data/outputs"
 tools/RemoteSensingAlgorithms/MSTAR-SCA-CoNet/.venv/bin/python -m mstar_tool classify \
   --asset data/mstar_sca_conet/MSTAR-SOC/test/2S1/HB14931.000.jpeg
 ```

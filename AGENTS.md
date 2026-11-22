@@ -2,7 +2,7 @@
 
 ## 项目结构
 
-- `mcp_server/ers_mcp/` 实现统一的 stdio 网关。客户端配置生成和 Schema 导出脚本位于 `mcp_server/scripts/`。
+- `mcp_server/ers_mcp/` 实现支持 stdio 和 Streamable HTTP 的统一网关。客户端配置生成和 Schema 导出脚本位于 `mcp_server/scripts/`。
 - `tools/BasicOperations/` 存放基础操作，`tools/RemoteSensingAlgorithms/` 按方法存放遥感算法工具。`tools/contracts/` 提供共享的请求与响应类型，`tools/registry.json` 登记工具及其运行时。
 - `resources/` 存放公开目录、提示词和结果 Schema。`schemas/` 定义目录及数据集格式，`scripts/` 存放维护校验脚本，`RS-Weights/` 存放部署清单和已冻结的辅助资产。
 
@@ -13,7 +13,7 @@
 - `uv sync --project mcp_server --frozen` 按锁文件安装网关的 Python 3.11 环境。各后端使用独立环境，按各自的 README 和锁文件配置。
 - `mcp_server/.venv/bin/python mcp_server/scripts/client_config.py --format json` 生成客户端配置。需要 TOML 格式时使用 `--format toml`。
 - `bash mcp_server/run.sh` 在前台启动网关，供 stdio 调试。完整启动所需的后端环境和部署资产见[网关 README](mcp_server/README.md)。
-- 创建 `RS-Dataset/data/` 和 `RS-Dataset/outputs/` 作为默认资产目录。需要自定义目录时，将 `mcp_server/roots.example.toml` 复制为 `mcp_server/roots.local.toml`，再修改路径。将本地配置、数据集和模型二进制文件留在本地。
+- 创建 `RS-Data/data/` 和 `RS-Data/outputs/` 作为默认资产目录。需要自定义目录时，将 `mcp_server/roots.example.toml` 复制为 `mcp_server/roots.local.toml`，再修改路径。将本地配置、数据集和模型二进制文件留在本地。
 
 ## 代码风格
 

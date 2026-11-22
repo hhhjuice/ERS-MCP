@@ -39,7 +39,7 @@ class Operation:
             logging.getLogger("rs_tools").exception("Invalid asset root configuration")
             return self.response(run_id=run_id, status="error", error=ErrorInfo(
                 code="CONFIGURATION_ERROR", message="Asset-root configuration could not be loaded.",
-                suggestion="Check RS_BENCHMARK_CONFIG and the configured data/output roots."))
+                suggestion="Check ERS_CONFIG and the configured data/output roots."))
         try:
             request = self.request.model_validate(arguments)
             result = self.handler(request, assets, run_id, cancel)

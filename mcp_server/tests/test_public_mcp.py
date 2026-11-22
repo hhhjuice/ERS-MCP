@@ -25,9 +25,9 @@ def negotiated_instructions(session):
 def deployment_environment(data_dir):
     config = data_dir / "full.toml"
     config.write_text("", encoding="utf-8")
-    env = dict(os.environ, RS_BENCHMARK_CONFIG=str(config), RS_BENCHMARK_DATA_ROOT=str(data_dir),
-               RS_BENCHMARK_OUTPUT_ROOT=str(data_dir / "results"), PYTHONDONTWRITEBYTECODE="1")
-    env.pop("RS_BENCHMARK_REGISTRY", None)
+    env = dict(os.environ, ERS_CONFIG=str(config), ERS_DATA_ROOT=str(data_dir),
+               ERS_OUTPUT_ROOT=str(data_dir / "results"), PYTHONDONTWRITEBYTECODE="1")
+    env.pop("ERS_REGISTRY", None)
     return env
 
 
@@ -56,7 +56,7 @@ def test_basic_deployment_from_another_workdir(tmp_path, binding):
     data = tmp_path / "input"
     data.mkdir()
     config.write_text('[paths]\ndata_root = "input"\n[gateway]\nruntimes = ["basic_shared"]\n', encoding="utf-8")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("RS_BENCHMARK_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("ERS_")}
     if binding == "manual":
         server = {"command": "bash", "args": [str(root / "mcp_server/run.sh"), "--config", str(config)]}
     else:
@@ -64,14 +64,14 @@ def test_basic_deployment_from_another_workdir(tmp_path, binding):
             [sys.executable, str(root / "mcp_server/scripts/client_config.py"), "--format", binding,
              "--config", config.name], cwd=tmp_path, env=env, text=True, timeout=15)
         servers = json.loads(output)["mcpServers"] if binding == "json" else tomllib.loads(output)["mcp"]["servers"]
-        server = servers["ERS"]
+        server = servers["everything-remote-sensing"]
     params = StdioServerParameters(command=server["command"], args=server["args"], cwd=str(data),
                                   env={**env, **server.get("env", {})})
 
     async def check():
         async with Client(params, read_timeout_seconds=60, mode="legacy") as client:
             info = client.session.initialize_result.server_info
-            assert (info.name, info.title) == ("ERS", "Everything Remote Sensing")
+            assert (info.name, info.title) == ("everything-remote-sensing", "Everything Remote Sensing")
             listing = {tool.name: tool for tool in (await client.list_tools()).tools}
             assert set(listing) == BASIC_TOOLS
             assert [p.name for p in (await client.list_prompts()).prompts] == ["rs_data_analysis_guide"]
@@ -98,15 +98,15 @@ def test_unified_discovery_schemas_errors_and_legacy(tmp_path):
             assert set(listing) == PRODUCTION_TOOLS
             await check_geometry_call(client, listing, tmp_path)
             instructions = negotiated_instructions(client.session)
-            assert instructions and "ERS" in instructions
-            for source in ("fgsc", "fair1m", "rs-dataset", "t01", "t02", "t04", "t07", "t12",
+            assert instructions and "everything-remote-sensing" in instructions
+            for source in ("fgsc", "fair1m", "rs-data/", "rs-dataset", "t01", "t02", "t04", "t07", "t12",
                            "packages.json", "rs_basic_mcp", "rs_perception_mcp", "rs_analysis_mcp",
                            "/home/", "/file/"):
                 assert source not in instructions.lower()
             prompts = await client.list_prompts()
             assert [prompt.name for prompt in prompts.prompts] == ["rs_data_analysis_guide"]
             guide = await client.get_prompt("rs_data_analysis_guide")
-            for source in ("fgsc", "fair1m", "rs-dataset", "packages.json", "rs_basic_mcp",
+            for source in ("fgsc", "fair1m", "rs-data/", "rs-dataset", "packages.json", "rs_basic_mcp",
                            "rs_perception_mcp", "rs_analysis_mcp", "/home/", "/file/"):
                 assert source not in guide.messages[0].content.text.lower()
             # Public contracts are served as read-only resources, byte-identical
@@ -309,7 +309,7 @@ def test_registry_references_independent_catalogs():
     tasks = {t["task_id"] for t in json.loads((root / "resources" / "TaskSet.json").read_text())["tasks"]}
     elements = {e["element_id"] for e in json.loads((root / "resources" / "GlobalElementList.json").read_text())["elements"]}
     registry = json.loads((root / "tools/registry.json").read_text())
-    assert registry["servers"]["unified"]["name"] == "ERS"
+    assert registry["servers"]["unified"]["name"] == "everything-remote-sensing"
     for entry in registry["tools"]:
         assert entry["tool_id"].startswith(entry["method_id"] + "_")
         assert set(entry.get("task_ids", [])) <= tasks

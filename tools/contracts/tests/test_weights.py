@@ -34,7 +34,7 @@ def deploy(repo, method="PolyWorld"):
 def test_root_uses_explicit_repository_then_environment_and_ignores_cwd(tmp_path, monkeypatch):
     selected = tmp_path / "selected repo"
     configured = tmp_path / "configured repo"
-    monkeypatch.setenv("RS_BENCHMARK_ROOT", str(configured))
+    monkeypatch.setenv("ERS_ROOT", str(configured))
     monkeypatch.chdir(tmp_path)
     assert method_weights_dir("ASD") == configured / "RS-Weights/ASD"
     assert method_weights_dir("ASD", repo=selected) == selected / "RS-Weights/ASD"
@@ -116,7 +116,7 @@ for method in methods:
     assert len(files) == 1 and all(path.is_relative_to(root) for path in files.values())
 print('verified', len(methods))
 """
-    environment = dict(os.environ, RS_BENCHMARK_ROOT=str(relocated), PYTHONDONTWRITEBYTECODE="1",
+    environment = dict(os.environ, ERS_ROOT=str(relocated), PYTHONDONTWRITEBYTECODE="1",
                        PYTHONPATH=str(package.parent))
     process = subprocess.run([sys.executable, "-c", script, str(relocated), json.dumps(METHODS)],
                              cwd=work, env=environment, text=True, capture_output=True, timeout=30)

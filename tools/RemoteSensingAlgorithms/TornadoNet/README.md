@@ -27,8 +27,8 @@ uv sync --project tools/RemoteSensingAlgorithms/TornadoNet --frozen --python 3.1
 ## 调用
 
 ```bash
-export RS_BENCHMARK_DATA_ROOT="$PWD/RS-Dataset/data"
-export RS_BENCHMARK_OUTPUT_ROOT="$PWD/RS-Dataset/outputs"
+export ERS_DATA_ROOT="$PWD/RS-Data/data"
+export ERS_OUTPUT_ROOT="$PWD/RS-Data/outputs"
 tools/RemoteSensingAlgorithms/TornadoNet/.venv/bin/python -m tornadonet_tool detect \
   --asset data/tornadonet/TornadoNet/test/images/<image>.jpg
 ```

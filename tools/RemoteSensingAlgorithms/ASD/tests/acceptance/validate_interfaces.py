@@ -121,7 +121,7 @@ async def interfaces(args, repo, inputs, assets, env, directory):
         await call("sequence-b", {**payload, "inputs": inputs[1:2], "output_dir": "outputs/sequence-b"})
         repeated, repeated_record = await call("sequence-a2", {**payload, "inputs": inputs[:1], "output_dir": "outputs/sequence-a2"})
         repeated_record["sequence_a_b_a_max_abs_error"] = compare_scores(score_arrays(repeated, assets), score_arrays(first, assets), "A-B-A")
-    return {"status": "passed", "real_unified_stdio": True, "server": "ERS",
+    return {"status": "passed", "real_unified_stdio": True, "server": "everything-remote-sensing",
             "continuous_connection_model_loads": 1, "cases": evidence}
 
 
@@ -233,12 +233,12 @@ def main():
         inputs, original_manifest = copy_originals(args.data_root, data)
         write_json(args.output_dir / "original-input-manifest.json", original_manifest)
         assets = AssetPaths(repo=repo, data=data, outputs=args.output_dir / "tool-outputs")
-        environment = dict(os.environ, RS_BENCHMARK_ROOT=str(repo), RS_BENCHMARK_DATA_ROOT=str(data),
-                           RS_BENCHMARK_OUTPUT_ROOT=str(assets.roots["outputs"]), RS_BENCHMARK_REGISTRY=str(args.registry),
+        environment = dict(os.environ, ERS_ROOT=str(repo), ERS_DATA_ROOT=str(data),
+                           ERS_OUTPUT_ROOT=str(assets.roots["outputs"]), ERS_REGISTRY=str(args.registry),
                            PYTHONDONTWRITEBYTECODE="1", CUBLAS_WORKSPACE_CONFIG=":4096:8")
         environment.pop("PYTHONPATH", None)
         # Gateway workers inherit these roots; subprocess interfaces receive the same values explicitly.
-        os.environ.update({key: value for key, value in environment.items() if key.startswith("RS_BENCHMARK_")})
+        os.environ.update({key: value for key, value in environment.items() if key.startswith("ERS_")})
         interface_result = asyncio.run(interfaces(args, repo, inputs, assets, environment, args.output_dir))
         lifecycle_result = asyncio.run(lifecycle(args, inputs, assets, args.output_dir))
         payloads = [{"path": path.relative_to(args.output_dir).as_posix(), "sha256": sha256(path),

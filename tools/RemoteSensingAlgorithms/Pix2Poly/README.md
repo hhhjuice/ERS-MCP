@@ -8,7 +8,7 @@
 | --- | --- |
 | 推理接口 | `pix2poly_extract_building_polygons`（RGB 影像 → 闭合建筑多边形候选，输入像素坐标） |
 | 查询接口 | `pix2poly_list_models`（inria / spacenet / whu 三个 checkpoint profile，只读） |
-| 分类服务 | 统一服务 `ERS`（已登记 `tools/registry.json`，T04 部分支持） |
+| 分类服务 | 统一服务 `everything-remote-sensing`（已登记 `tools/registry.json`，T04 部分支持） |
 | 状态 | 契约测试 25/25 通过；三个 checkpoint 已部署并经真实影像 CPU/GPU 推理验证 |
 
 三种调用面一致：`python -m pix2poly_tool`（CLI）、`pix2poly_tool.api`（Python）、`python -m pix2poly_tool.server`（MCP stdio 后端）。

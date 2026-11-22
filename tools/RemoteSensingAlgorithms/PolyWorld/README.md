@@ -5,7 +5,7 @@
 
 ## 功能
 
-从光学 RGB 影像中提取二维建筑候选轮廓，返回建筑多边形及几何质量标记。工具名为 `polyworld_extract_building_polygons`，通过统一服务 `ERS` 发布，并提供 CLI 和 Python 接口。
+从光学 RGB 影像中提取二维建筑候选轮廓，返回建筑多边形及几何质量标记。工具名为 `polyworld_extract_building_polygons`，通过统一服务 `everything-remote-sensing` 发布，并提供 CLI 和 Python 接口。
 
 当前逐张缩放至 320×320 推理，再将坐标回映到输入影像。不提供原生实例置信度、可靠孔洞恢复、高度、场景自动切片或跨瓦片去重。
 
@@ -17,9 +17,9 @@
 
 ```bash
 uv sync --project tools/RemoteSensingAlgorithms/PolyWorld --frozen --python 3.10
-export RS_BENCHMARK_DATA_ROOT="$PWD/data"
-export RS_BENCHMARK_OUTPUT_ROOT="$PWD/outputs"
-mkdir -p "$RS_BENCHMARK_DATA_ROOT" "$RS_BENCHMARK_OUTPUT_ROOT"
+export ERS_DATA_ROOT="$PWD/data"
+export ERS_OUTPUT_ROOT="$PWD/outputs"
+mkdir -p "$ERS_DATA_ROOT" "$ERS_OUTPUT_ROOT"
 ```
 
 部署前按 [权重清单](../../../RS-Weights/PolyWorld/manifest.json) 将 `backbone.pt`、`vertex_head.pt`、`matching.pt` 放入仓库根 `RS-Weights/PolyWorld/`。也可使用 [scripts/deploy.py](scripts/deploy.py) 的 `--backbone`、`--vertex-head`、`--matching` 参数校验并复制到集中目录。推理时校验权重，不自动下载，也不依赖 `methods/`。

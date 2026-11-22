@@ -20,7 +20,7 @@ class BenchmarkGateway:
     def __init__(self, repo=None, registry=None, timeout=600, registry_path=None, *, runtime_ids=None):
         self.repo = Path(repo or project_root()).resolve()
         if registry is None:
-            selected = registry_path or os.environ.get("RS_BENCHMARK_REGISTRY")
+            selected = registry_path or os.environ.get("ERS_REGISTRY")
             path = Path(selected) if selected else self.repo / "tools/registry.json"
             self.registry = Registry.model_validate_json(path.read_bytes())
         else:

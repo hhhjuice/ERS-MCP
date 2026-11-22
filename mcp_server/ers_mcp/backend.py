@@ -147,7 +147,7 @@ class Backend:
         return await client.call_tool(item.name, item.arguments, read_timeout_seconds=self.timeout + 5)
 
     async def _session(self, first=None):
-        env = dict(os.environ, RS_BENCHMARK_ROOT=str(self.repo), RS_BENCHMARK_RUNTIME_ID=self.runtime_id,
+        env = dict(os.environ, ERS_ROOT=str(self.repo), ERS_RUNTIME_ID=self.runtime_id,
                    PYTHONPATH="", PYTHONDONTWRITEBYTECODE="1")
         params = StdioServerParameters(command=str(self.directory / ".venv/bin/python"),
                                       args=["-B", "-u", "-m", self.module], cwd=str(self.directory), env=env)

@@ -1,6 +1,6 @@
 # ERS-MCP
 
-ERS（Everything Remote Sensing）是一个统一的遥感 MCP 服务。它通过 stdio 发布 **37 个工具**，包括 12 项基础操作、18 项算法执行接口和 7 项模型查询接口。服务管理 18 个算法方法的 19 个后端运行时，公共响应契约版本为 4.0。
+Everything Remote Sensing 是一个统一的遥感 MCP 服务，服务标识为 `everything-remote-sensing`。它通过 stdio 或 Streamable HTTP 发布 **37 个工具**，包括 12 项基础操作、18 项算法执行接口和 7 项模型查询接口。服务管理 18 个算法方法的 19 个后端运行时，公共响应契约版本为 4.0。
 
 本仓库迁移自 `hhhjuice/RS-BenchMark@64d9f62dd4096b4bf57dc130a24ded34940c32ef`。迁移保留原有相对路径、公开接口、资源、Schema、锁文件和测试，不包含前向运行与离线评分系统。
 
@@ -19,7 +19,7 @@ ERS（Everything Remote Sensing）是一个统一的遥感 MCP 服务。它通�
 
 ```bash
 uv sync --project mcp_server --frozen
-mkdir -p RS-Dataset/data RS-Dataset/outputs
+mkdir -p RS-Data/data RS-Data/outputs
 bash mcp_server/run.sh --list-runtimes
 ```
 
@@ -45,6 +45,12 @@ mcp_server/.venv/bin/python mcp_server/scripts/client_config.py --format toml
 
 自定义数据和输出目录时，参考[配置模板](mcp_server/roots.example.toml)中的 `[paths]`。本机配置由 Git 忽略。[路径解析和环境覆盖规则](mcp_server/README.md#配置资产目录)
 
+远程客户端使用 Streamable HTTP。在服务器上运行以下命令，客户端连接 `http://127.0.0.1:8000/mcp`（回环地址可通过 SSH 转发访问）。客户端可上传本地影像，直接使用现有遥感工具，再下载完整产物。[远程接入和文件传输示例](mcp_server/README.md#streamable-http-与远程文件传输)
+
+```bash
+bash mcp_server/run.sh --transport streamable-http
+```
+
 ## 校验
 
 ```bash
@@ -58,9 +64,9 @@ mcp_server/.venv/bin/python -m pytest tools/contracts/tests mcp_server/tests -q 
 ```bash
 tools/BasicOperations/.venv/bin/python \
   tools/BasicOperations/tests/acceptance/validate_relocation.py \
-  --work-dir RS-Dataset/outputs/ers-mcp-relocation \
+  --work-dir RS-Data/outputs/ers-mcp-relocation \
   --uv-cache "$(uv cache dir)" \
-  --report RS-Dataset/outputs/ers-mcp-relocation-report.json
+  --report RS-Data/outputs/ers-mcp-relocation-report.json
 ```
 
 按实际部署情况校验模型资产：
