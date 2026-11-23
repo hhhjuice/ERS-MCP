@@ -21,16 +21,22 @@
 
 ## 权重
 
-| 组件角色 | 部署文件名 | 来源 |
+| 组件角色 | 部署文件名（相对 `RS-Weights/DPA/`） | 来源 |
 | --- | --- | --- |
-| checkpoint-wuhan | `weights/unet_wuhan.pth.tar` | 上游 Google Drive 发布目录（见上游 README「model_DPA」） |
-| checkpoint-chengdu | `weights/unet_chengdu.pth.tar` | 同上 |
-| checkpoint-shanghai | `weights/unet_shanghai.pth.tar` | 同上 |
-| checkpoint-beijing | `weights/unet_beijing.pth.tar` | 同上 |
-| checkpoint-guangzhou | `weights/unet_guangzhou.pth.tar` | 同上 |
+| checkpoint-wuhan | `unet_wuhan.pth.tar` | 上游 Google Drive 发布目录（见上游 README「model_DPA」） |
+| checkpoint-chengdu | `unet_chengdu.pth.tar` | 同上 |
+| checkpoint-shanghai | `unet_shanghai.pth.tar` | 同上 |
+| checkpoint-beijing | `unet_beijing.pth.tar` | 同上 |
+| checkpoint-guangzhou | `unet_guangzhou.pth.tar` | 同上 |
 
-权重未部署：`weights/manifest.json` 由 `scripts/deploy.py` 在部署时生成并记录 SHA-256；推理每次调用严格校验。精确字节数与摘要以 manifest 为准，验收记录冻结后不得更换。
+当前部署按角色从 [DPA 权重清单](../../../RS-Weights/DPA/manifest.json) 校验文件。`dpa-unet-wuhan-v1` 使用 `checkpoint-wuhan`，对应 `unet_wuhan.pth.tar`。实测文件 SHA-256 为 `a1bcf0bd4d2a44fe241be235b5b0c295d6a25a87a75b10df614ffc42b61f3037`，分类头有 25 个输出通道。
+
+## 武汉模型类别索引
+
+[GID-24 类别表](gid24_classes.json) 以输出栅格值 `id` 为索引。模型通道 0 对应黑色的未标注像元，上游训练将 0 设为忽略标签，推理在其余 24 个通道上取 argmax，因此 `model_channel = id + 1`。输出 0 表示工业区，23 表示机场。见[上游训练](https://github.com/x-ytong/DPA/blob/49ba7eea7cda383db4559c63602fc1783601efe8/train.py#L137)和[上游推理](https://github.com/x-ytong/DPA/blob/49ba7eea7cda383db4559c63602fc1783601efe8/predict.py#L65-L76)。
+
+`get_gid24_labels()[id]` 给出预览 RGB。`evaluate.py` 的颜色表为同一 RGB 标注了英文类名，排列顺序与推理色表不同。两表按 RGB 关联，24 个色值均与 Five-Billion-Pixels 作者图例中的具名色块一致。中文名称为对应英文类名的译名，`bare land` 沿用作者图例中的拼写。见[上游推理色表](https://github.com/x-ytong/DPA/blob/49ba7eea7cda383db4559c63602fc1783601efe8/dataloaders/utils.py#L52-L79)、[上游具名色表](https://github.com/x-ytong/DPA/blob/49ba7eea7cda383db4559c63602fc1783601efe8/evaluate.py#L16-L40)和[作者标注图例](https://x-ytong.github.io/figure/FBP/FBPexample.png)。
 
 ## 维护侧任务支持
 
-T09（像素级地表覆盖分类）登记为 full：任意尺寸场景经原生切片推理，逐像素 24 类输出，opaque 标签；chengdu/shanghai 内部 3/4 缩放的原生 GSD 语义需在后续验收中核对。2026-11-02 契约 4.0 迁移并经真实权重推理验证后随目录 5.1.0 登记。
+T09（像素级地表覆盖分类）登记为 full。任意尺寸场景经原生切片推理，逐像素输出 24 类编号。成都和上海配置内部使用 3/4 缩放，其原生 GSD 语义需在后续验收中核对。2026-11-02 契约 4.0 迁移并经真实权重推理验证后随目录 5.1.0 登记。

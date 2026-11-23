@@ -1,0 +1,42 @@
+{
+  "model_id": "dpa-unet-wuhan-v1",
+  "checkpoint_role": "checkpoint-wuhan",
+  "checkpoint_sha256": "a1bcf0bd4d2a44fe241be235b5b0c295d6a25a87a75b10df614ffc42b61f3037",
+  "sources": {
+    "checkpoint_release": "https://github.com/x-ytong/DPA/blob/49ba7eea7cda383db4559c63602fc1783601efe8/README.md#prediction",
+    "prediction_channels": "https://github.com/x-ytong/DPA/blob/49ba7eea7cda383db4559c63602fc1783601efe8/predict.py#L65-L76",
+    "inference_colors": "https://github.com/x-ytong/DPA/blob/49ba7eea7cda383db4559c63602fc1783601efe8/dataloaders/utils.py#L52-L79",
+    "class_names_by_color": "https://github.com/x-ytong/DPA/blob/49ba7eea7cda383db4559c63602fc1783601efe8/evaluate.py#L16-L40",
+    "annotation_legend": "https://x-ytong.github.io/figure/FBP/FBPexample.png",
+    "training_ignore_index": "https://github.com/x-ytong/DPA/blob/49ba7eea7cda383db4559c63602fc1783601efe8/train.py#L137"
+  },
+  "excluded_model_channels": [
+    {"model_channel": 0, "en": "unlabeled", "zh": "未标注（背景）", "color": "#000000"}
+  ],
+  "classes": [
+    {"id": 0,  "model_channel": 1,  "zh": "工业区",     "en": "industrial area",   "color": "#c80000"},
+    {"id": 1,  "model_channel": 2,  "zh": "水田",       "en": "paddy field",       "color": "#00c800"},
+    {"id": 2,  "model_channel": 3,  "zh": "水浇地",     "en": "irrigated field",   "color": "#96fa00"},
+    {"id": 3,  "model_channel": 4,  "zh": "旱地",       "en": "dry cropland",      "color": "#96c896"},
+    {"id": 4,  "model_channel": 5,  "zh": "园地",       "en": "garden land",       "color": "#c800c8"},
+    {"id": 5,  "model_channel": 6,  "zh": "乔木林地",   "en": "arbor forest",      "color": "#9600fa"},
+    {"id": 6,  "model_channel": 7,  "zh": "灌木林地",   "en": "shrub forest",      "color": "#9696fa"},
+    {"id": 7,  "model_channel": 8,  "zh": "公园",       "en": "park",              "color": "#c896c8"},
+    {"id": 8,  "model_channel": 9,  "zh": "天然草地",   "en": "natural meadow",    "color": "#fac800"},
+    {"id": 9,  "model_channel": 10, "zh": "人工草地",   "en": "artificial meadow", "color": "#c8c800"},
+    {"id": 10, "model_channel": 11, "zh": "河流",       "en": "river",             "color": "#0000c8"},
+    {"id": 11, "model_channel": 12, "zh": "城镇住宅区", "en": "urban residential", "color": "#fa0096"},
+    {"id": 12, "model_channel": 13, "zh": "湖泊",       "en": "lake",              "color": "#0096c8"},
+    {"id": 13, "model_channel": 14, "zh": "池塘",       "en": "pond",              "color": "#00c8fa"},
+    {"id": 14, "model_channel": 15, "zh": "鱼塘",       "en": "fish pond",         "color": "#96c8fa"},
+    {"id": 15, "model_channel": 16, "zh": "积雪",       "en": "snow",              "color": "#fafafa"},
+    {"id": 16, "model_channel": 17, "zh": "裸地",       "en": "bare land",         "color": "#c8c8c8"},
+    {"id": 17, "model_channel": 18, "zh": "农村住宅区", "en": "rural residential", "color": "#c89696"},
+    {"id": 18, "model_channel": 19, "zh": "体育场",     "en": "stadium",           "color": "#fac896"},
+    {"id": 19, "model_channel": 20, "zh": "广场",       "en": "square",            "color": "#969600"},
+    {"id": 20, "model_channel": 21, "zh": "道路",       "en": "road",              "color": "#fa9696"},
+    {"id": 21, "model_channel": 22, "zh": "立交桥",     "en": "overpass",          "color": "#fa9600"},
+    {"id": 22, "model_channel": 23, "zh": "铁路车站",   "en": "railway station",   "color": "#fac8fa"},
+    {"id": 23, "model_channel": 24, "zh": "机场",       "en": "airport",           "color": "#c89600"}
+  ]
+}

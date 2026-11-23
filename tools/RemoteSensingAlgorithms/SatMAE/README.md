@@ -33,7 +33,7 @@ tools/RemoteSensingAlgorithms/SatMAE/.venv/bin/python -m satmae_tool --asset dat
 ## 输入
 
 - `inputs[]`：逻辑资产引用，PIL 解码（非 RGB 自动转换）。
-- `model_id`：`satmae-fmow-rgb-v1`（单图 ViT-B）或 `satmae-fmow-temporal-v1`（默认，时序 ViT-L）。
+- `model_id` 可选 `satmae-fmow-rgb-v1`（单图 ViT-L）或 `satmae-fmow-temporal-v1`（默认，时序 ViT-L）。
 - temporal profile：同一 `object_id` 的输入（1–3 张）构成一个时序样本，按提交顺序堆叠；单张图像按上游回退行为复制到三个时隙；无 `object_id` 时每个输入独立成单图样本。rgb profile：每个输入独立。
 - `top_k`（1–62，默认 5）。
 
@@ -45,7 +45,8 @@ tools/RemoteSensingAlgorithms/SatMAE/.venv/bin/python -m satmae_tool --asset dat
 
 ## 输出
 
-- `result.predictions[]`：逐样本 top-k 类别与分数（未校准 softmax，闭集，无开放集拒识）；类名为位置占位（opaque），上游仓库未内置类名表。
+- `result.predictions[]` 返回逐样本的 top-k 闭集类别与未校准的 softmax 分数。原始响应中的 `class_index` 为 0–61，`class_name` 为 `class-00` 至 `class-61`。
+- 对照页按 `satmae-fmow-rgb-v1` 的 `class_index` 补注中英文语义。例如，`class-00` 是机场（`airport`），`class-44` 是机场跑道（`runway`）。[RGB 62 类词表](fmow_rgb_classes.json) · [训练标签与权重核对记录](SOURCE.md#rgb-类别编号)
 - 运行产物：`outputs/satmae/<run_id>/{predictions.json,summary.json,status.json}`。
 
 ## 维护检查
@@ -55,7 +56,7 @@ tools/RemoteSensingAlgorithms/SatMAE/.venv/bin/python -m pytest tools/RemoteSens
 tools/RemoteSensingAlgorithms/SatMAE/.venv/bin/python tools/RemoteSensingAlgorithms/SatMAE/scripts/validate_mcp.py --asset data/... --report /tmp/satmae-mcp.json
 ```
 
-已验证：契约严格性、错误路径、时序分组语义、CLI/Python/MCP 错误面一致（FakeModel 回归）。**未验证**：真实权重推理（含 checkpoint 头类别数核对）、数值回归、精度、迁移验收。
+FakeModel 回归覆盖契约严格性、错误路径、时序分组语义和 CLI/Python/MCP 错误面一致性。RGB 词表已与发布权重的分类头和训练、验证 CSV 核对。数值回归、精度和迁移仍需单独验收。[核对方法](SOURCE.md#rgb-类别编号)
 
 2026-11-11 设备策略回归使用隔离的 CUDA 操作测试选择、错误边界与真实审计写入；该单元测试不证明真实 GPU 推理成功。真实设备验收须分别记录 auto 的实际设备、显式 CPU 和显式 CUDA 结果，CPU 回退成功不能计为 GPU 成功。
 

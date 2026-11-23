@@ -38,12 +38,13 @@ uv sync --project tools/RemoteSensingAlgorithms/SGGToolkit --frozen --python 3.1
 
 ## 权重部署（集中式）
 
-权重与配套统计缓存统一部署在仓库根 `RS-Weights/SGGToolkit/`：RPCM SGDet 检查点、Swin-L 检测器源权重、GloVe 词嵌入，以及模型构造所需的冻结统计缓存（`STAR_with_attribute_train_statistics.cache`；SGDet profile 关闭频率先验，缓存仅承载词表长度）。当前配置需要 `glove/glove.6B.200d.(pt|txt)`；维护侧验收部署同时从已校验归档准备 200d/300d 文件并记录哈希。缺少配置所需的本地词向量时直接报部署错误，阻断上游下载回退。推理每次调用严格校验清单；维护侧统一部署入口为仓库根 `scripts/algorithm_device_acceptance.py deploy`。
+仓库根 `RS-Weights/SGGToolkit/` 集中存放 RPCM SGDet 检查点、Swin-L 检测器源权重、GloVe 词嵌入和冻结统计缓存 `STAR_with_attribute_train_statistics.cache`。当前 SGDet 配置关闭频率先验。引擎从缓存读取类别列表初始化嵌入，随后载入 RPCM 检查点中训练好的对象和谓词嵌入。当前配置需要 `glove/glove.6B.200d.(pt|txt)`；维护侧验收部署同时从已校验归档准备 200d/300d 文件并记录哈希。缺少配置所需的本地词向量时直接报部署错误，阻断上游下载回退。推理每次调用严格校验清单；维护侧统一部署入口为仓库根 `scripts/algorithm_device_acceptance.py deploy`。
 
 ## 输入 / 输出
 
 - 输入：大幅 RGB 场景影像（逻辑资产引用），`score_threshold`（默认 0.05）。
-- 输出：`result.triples[]`（主体/客体类别与框、关系词、未校准 SGDet 三元组联合分数）；类别与关系词表为 opaque 位置占位（上游 48 对象类 / 58 关系类语义名待验收审核）；`predictions.json/summary.json/status.json` 完整产物。
+- `result.triples[]` 按“主体 → 谓词 → 客体”描述一对检测框，附未校准的 SGDet 三元组联合分数。公开结果以 `class-NN` 和 `predicate-NN` 保存类别与关系编号，完整产物为 `predictions.json`、`summary.json` 和 `status.json`。
+- 当前 HBB SGDet 权重的 48 个对象和 58 个谓词均可按 `NN` 直接查表。例如 `class-01 → predicate-01 → class-08` 表示“船舶 → 平行停靠于 → 码头”。词表保留 STAR 原始英文并提供中文释义，编号 0 是背景。[HBB SGDet 中英文词表](star_hbb_classes.json)
 - 语义边界：SGDet 分数未校准；先验关系不等于影像证据；PredCls/SGCls（给定真值框/类别）模式未封装。
 
 ## 维护检查

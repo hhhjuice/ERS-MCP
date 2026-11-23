@@ -46,7 +46,8 @@ tools/RemoteSensingAlgorithms/DPA/.venv/bin/python -m dpa_tool --asset data/inco
 ## 输出
 
 - `result.maps[]`：每张输入一条，包含类别栅格（uint8，类别索引 0–23，输入网格，含 CRS 透传）、显示预览 PNG（上游 GID-24 色板，仅展示）、逐类像素计数与占比、完整 processing 记录。
-- 语义边界：argmax 输出，无逐像素置信度；模型第 0 类（背景）在上游即被排除，公开索引 0–23 对应模型第 1–24 类；上游未发布经验证的类名表，标签体系按 opaque 处理。
+- 读取武汉模型 `dpa-unet-wuhan-v1` 的栅格和 `class_counts[].class_index` 时，按 [GID-24 类别表](gid24_classes.json) 的 `id` 查中英文名称和预览色。例如 0 为工业区，1 为水田，11 为城镇住宅区，23 为机场。
+- 上游将未标注像元记为背景。推理跳过背景通道 0，在模型通道 1–24 中取最大值，返回从 0 开始的类别索引。公开响应沿用 `dpa-gid24-opaque-v1` 并按编号返回计数，无逐像素置信度。
 - 运行产物：`outputs/dpa/<run_id>/{predictions.json,summary.json,status.json}` 及上述工件；失败/取消不留下可消费的成功摘要。
 
 ## 维护检查
@@ -56,7 +57,7 @@ tools/RemoteSensingAlgorithms/DPA/.venv/bin/python -m pytest tools/RemoteSensing
 tools/RemoteSensingAlgorithms/DPA/.venv/bin/python tools/RemoteSensingAlgorithms/DPA/scripts/validate_mcp.py --asset data/... --report /tmp/dpa-mcp.json
 ```
 
-已验证：契约严格性、错误路径、CLI/Python/MCP 错误面一致、工件完整性与预览截断（FakeModel 回归）。**未验证**：真实权重推理、CPU/GPU 数值回归、精度、迁移重启验收（待权重部署后的验收阶段）。
+方法测试覆盖契约严格性、错误路径、CLI/Python/MCP 错误面一致性、工件完整性与预览截断（FakeModel 回归）。武汉模型另有真实权重影像推理记录。模型权重及类别映射依据见 [SOURCE.md](SOURCE.md)。
 
 ## 来源
 

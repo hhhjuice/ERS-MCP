@@ -38,7 +38,8 @@ tools/RemoteSensingAlgorithms/FLAIR/.venv/bin/python -m flair_tool --asset data/
 ## 输出
 
 - `result.maps[]`：类别栅格（uint8，0–18，输入网格，CRS 透传）、显示预览、逐类像素计数、完整 processing 记录。
-- 语义边界：argmax 无逐像素置信度；19 类中仅部分类在上游得到充分验证（15 个有效类），类名为位置占位（opaque）；归一化统计为上游发布的 AERIAL_RGBI 常数。
+- 类别栅格的像元值直接对应 LC-A 的 0–18 号输出通道。0 为建筑物、6 为水体、7 为积雪、18 为未确定地类。模型查询仍返回位置编号。对照页按已核对的权重解释类别，并保留原始像元值。[完整中英类别、官方配色和来源](lc_aerial_classes.json)
+- 输出为 argmax，无逐像元置信度。官方报告给出 0–14 的逐类指标。15–18 是已定义的类别，其训练损失权重设为 0。
 
 ## 维护检查
 

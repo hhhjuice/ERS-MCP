@@ -30,21 +30,29 @@
 未完成边界（后续验收项）：
 
 - 与上游 py3.8/torch 1.7.1 环境的同设备 SGDet 数值对照（上游 conda 环境未在本机复建）。
-- 48 对象类 / 58 关系类语义词表的验收审核（当前公开输出为位置占位；上游 48 类名单已随检查点 meta 进入统计缓存）。
 - PredCls/SGCls（给定真值框/类别）诊断轨未封装。
+
+## HBB SGDet 的类别编号
+
+`sgg-rpcm-hbb-sgdet-v1` 使用 STAR 作者标注归档中的 `STAR-SGG-dicts-with-attri.json`。本地归档的 SHA-256 与作者发布的 `eb6f78ad3db29a4d98c5645267f2885113f12208a12d753f3324369cdd626f9c` 一致。词表中的 `en` 逐项保留原字典的字符串，`zh` 为本仓库翻译。两组正反向映射分别覆盖对象 1–48、谓词 1–58。[STAR 标注归档](https://huggingface.co/datasets/Zhuzi24/STAR/blob/7b746149c67c0c0ba36c0309f7344452dcdd2b9c/STAR_SGG_Annotation.zip) · [权重、字典指纹和全部词条](star_hbb_classes.json)
+
+- 静态读取本地 RPCM 和 Swin-L 两个检查点的 `data.pkl`，两份 `meta.CLASSES` 的 48 个前景类均逐位匹配 STAR 的 `idx_to_label[1..48]`。HBB 引擎用 `pos_HBB = [48, 0, …, 47]` 将检测器末列的背景移到第 0 列，关系后处理输出的 `pred_labels` 已使用 STAR 编号。公开结果中的 `class-NN` 直接取此标签。[HBB 引擎](maskrcnn_benchmark/modeling/detector/two_stage_RS_HBB.py) · [输出编码](sgg_tool/runtime.py)
+- 训练配置选用 `STAR_with_attribute_train`。加载器给背景分配 0，并按 `predicate_to_idx` 的数值排列谓词。RPCM 检查点中 `rel_embed.weight` 有 59 行，包含背景。后处理保留关系类别列序，工具逐行取 `pred_rel_scores[:, 1:]` 中最高分的列索引，再加 1 得到 `predicate-NN` 的编号。部署缓存里的 `predicate-01` 至 `predicate-58` 是占位文本。[训练配置](configs/e2e_relation_X_101_32_8_FPN_1x_trans_base.yaml) · [数据集路径](maskrcnn_benchmark/config/paths_catalog.py) · [字典加载](maskrcnn_benchmark/data/datasets/visual_genome.py) · [关系后处理](maskrcnn_benchmark/modeling/roi_heads/relation_head/inference.py)
+- 上游辅助函数 `get_semantic_diversity` 的 `pred2idx` 在 32–41、56–58 采用另一顺序。当前 RPCM 用训练好的 `rel_embed.weight` 的行生成谓词得分列。按上游 `rel_vectors` 和 GloVe 300 维向量从标注字典重建各项初始嵌入，与检查点同编号前景行的余弦相似度均高于 0.9974。`parallelly` 与 `isolatedly` 在 GloVe 中缺词，1/2 和 12/13 两组各自共享初始向量，其确切编号可由标注字典和有向三元组核对。[辅助函数](maskrcnn_benchmark/modeling/roi_heads/relation_head/utils_prototype.py) · [词向量初始化](maskrcnn_benchmark/modeling/roi_heads/relation_head/utils_motifs.py) · [RPCM 输出](maskrcnn_benchmark/modeling/roi_heads/relation_head/roi_relation_predictors.py)
+- 用原字典解码 `STAR-SGG-with-attri.h5` 的对象标签、谓词和有序对象对，再与同包 `STAR_relationships_v1.json` 的主体名称、谓词、客体名称逐行核对。1,273 张影像的 401,366 条关系全部一致，覆盖 58 个谓词。首条记录由对象类 1 指向对象类 8，谓词 1 对应 `ship → parallelly docked at → dock`。
 
 ## 权重（集中部署）
 
 | 组件角色 | 部署文件名 | 来源 |
 | --- | --- | --- |
-| checkpoint-sgg-hbb | `weights/rpcm_hbb_sgdet.pth` | HF `Zhuzi24/STAR_OBJ_REL_WEIGHTS` 的 HBB RPCM SGDet 检查点 |
-| detector-hbb | `weights/hbb_swin_l_obd.pth` | 同仓库 `Pretrained_Obj/HBB_swin_L_OBD.pth`（Swin-L 检测器） |
-| glove-embeddings | `weights/glove.6B.200d.zip`（解压至 `weights/glove/`） | 同仓库 glove.zip |
+| checkpoint-sgg-hbb | `RS-Weights/SGGToolkit/rpcm_hbb_sgdet.pth` | HF `Zhuzi24/STAR_OBJ_REL_WEIGHTS` 的 `LHBB_RPCM_SGDet.pth` |
+| detector-hbb | `RS-Weights/SGGToolkit/hbb_swin_l_obd.pth` | 同仓库 `HBB_swin_L_OBD.pth`（Swin-L 检测器） |
+| glove-embeddings | `RS-Weights/SGGToolkit/glove.6B.200d.zip` | 同仓库 `glove.zip`，本地 300 维核验使用 `RS-Weights/SGGToolkit/glove/glove.6B.300d.pt` |
 | pruning-autoencoder-hbb | `RS-Weights/SGGToolkit/best_model_HBB.pth` | 上游 `a58e2d5` 随库文件，SHA-256 `4a5a7e6ec1a7126dc3d5e9e7083615fac0cd21c82349e8719433e383d24be1b9` |
 | pruning-autoencoder-obb | `RS-Weights/SGGToolkit/best_model_OBB.pth` | 上游 `a58e2d5` 随库文件，SHA-256 `c2607bdce81cb2c4c5ea782be3d0a32441e26a5156f974bc1c8e7325938007e0` |
 
-权重未部署：`weights/manifest.json` 由 `scripts/deploy.py` 部署时生成；推理每次调用严格校验。
+本次核验的 RPCM 与 Swin-L 检查点 SHA-256 均与集中部署清单和作者权重仓库的文件指纹一致。[部署清单](../../../RS-Weights/SGGToolkit/manifest.json) · [上游权重](https://huggingface.co/Zhuzi24/STAR_OBJ_REL_WEIGHTS/tree/fd8ba0c2b80054d12e834c2e0031b13a84696ea6)
 
 ## 维护侧任务支持（登记前的维护结论）
 
-T12（对象空间关系/场景图）候选：SGDet 模式影像端到端三元组；PredCls/SGCls（给定框/类别）属诊断轨未封装；58 关系词表为特定场景体系，先验关系不等于影像证据。该任务已随本包验收登记进公共任务目录，工具-任务映射与部分支持边界记录于 registry.json（partial：opaque 词表、未校准分数）。目录 5.5.0 及此前登记编号为 T14；2026-11-12 随目录 6.0.0 调整为 T12。
+T12（对象空间关系/场景图）采用 SGDet 模式从影像预测三元组。公共接口保留位置编号，已核验的 HBB SGDet 模型可通过本包词表解读。联合分数未经校准，预测的关系仍需结合影像核对。工具登记在公共任务目录中，`registry.json` 记录部分支持的边界。目录 5.5.0 及此前登记编号为 T14，2026-11-12 随目录 6.0.0 调整为 T12。
