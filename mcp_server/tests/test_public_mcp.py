@@ -12,7 +12,7 @@ from jsonschema import validate
 from mcp import Client, StdioServerParameters
 from mcp.shared.exceptions import MCPError
 from rs_tool_contracts.paths import project_root
-from deployment_expectations import BASIC_TOOLS, PRODUCTION_TOOLS
+from deployment_expectations import BASIC_TOOLS, PRODUCTION_TOOLS, REMOVED_TOOL_IDS
 
 
 def negotiated_instructions(session):
@@ -81,7 +81,7 @@ def test_basic_deployment_from_another_workdir(tmp_path, binding):
                 "rs://catalogs/task-set", "rs://catalogs/global-element-list", "rs://schemas/data-analysis-result"}
             assert (await client.read_resource("rs://catalogs/task-set")).contents
             with pytest.raises(MCPError) as error:
-                await client.call_tool("flair_list_models", {})
+                await client.call_tool("p2net_list_models", {})
             assert error.value.code == -32602
             await check_geometry_call(client, listing, data)
 
@@ -96,6 +96,11 @@ def test_unified_discovery_schemas_errors_and_legacy(tmp_path):
         async with Client(params, read_timeout_seconds=120) as client:
             listing = {t.name: t for t in (await client.list_tools()).tools}
             assert set(listing) == PRODUCTION_TOOLS
+            assert not REMOVED_TOOL_IDS & set(listing)
+            for removed in REMOVED_TOOL_IDS:
+                with pytest.raises(MCPError) as error:
+                    await client.call_tool(removed, {})
+                assert error.value.code == -32602
             await check_geometry_call(client, listing, tmp_path)
             instructions = negotiated_instructions(client.session)
             assert instructions and "everything-remote-sensing" in instructions
@@ -172,8 +177,6 @@ def test_unified_discovery_schemas_errors_and_legacy(tmp_path):
                         payload.update(operation="buffer", distance=1.0)
                 if name == "damagetriage_classify_buildings":
                     payload["footprints"] = {"path": "data/missing_footprints.geojson"}
-                if name == "satmae_classify_scene":
-                    payload["model_id"] = "satmae-fmow-rgb-v1"
                 response = await client.call_tool(name, payload)
                 assert response.is_error and response.structured_content["error"]["code"] == "ASSET_NOT_FOUND", name
                 assert "data/missing.png" in response.content[0].text
@@ -191,9 +194,7 @@ def test_unified_discovery_schemas_errors_and_legacy(tmp_path):
                 ("tools/RemoteSensingAlgorithms/PrithviEO", "prithvi_tool.server", "prithvi_segment_anomalies"),
                 ("tools/RemoteSensingAlgorithms/RoofMaterial", "roofmaterial_tool.server", "roofmaterial_classify_materials"),
                 ("tools/RemoteSensingAlgorithms/DamageTriage", "damagetriage_tool.server", "damagetriage_classify_buildings"),
-                ("tools/RemoteSensingAlgorithms/MSTAR-SCA-CoNet", "mstar_tool.server", "mstar_sca_conet_classify_targets"),
                 ("tools/RemoteSensingAlgorithms/HiFRD-SegFormer", "hifrd_tool.server", "hifrd_segformer_segment_roof_materials"),
-                ("tools/RemoteSensingAlgorithms/TornadoNet", "tornadonet_tool.server", "tornadonet_detect_building_damage"),
                 ("tools/RemoteSensingAlgorithms/SGGToolkit", "sgg_tool.server", "sgg_predict_scene_graph")):
                 directory = root / relative
                 child = StdioServerParameters(command=str(directory / ".venv/bin/python"), args=["-B","-m",module], cwd=str(directory), env=env)
@@ -227,9 +228,7 @@ print(json.dumps([op.name for op in operations]))
         ("tools/RemoteSensingAlgorithms/PrithviEO", "prithvi_tool", {"prithvi_segment_anomalies"}),
         ("tools/RemoteSensingAlgorithms/RoofMaterial", "roofmaterial_tool", {"roofmaterial_classify_materials"}),
         ("tools/RemoteSensingAlgorithms/DamageTriage", "damagetriage_tool", {"damagetriage_classify_buildings"}),
-        ("tools/RemoteSensingAlgorithms/MSTAR-SCA-CoNet", "mstar_tool", {"mstar_sca_conet_classify_targets"}),
         ("tools/RemoteSensingAlgorithms/HiFRD-SegFormer", "hifrd_tool", {"hifrd_segformer_segment_roof_materials"}),
-        ("tools/RemoteSensingAlgorithms/TornadoNet", "tornadonet_tool", {"tornadonet_detect_building_damage"}),
         ("tools/RemoteSensingAlgorithms/SGGToolkit", "sgg_tool", {"sgg_predict_scene_graph", "sgg_list_models"}),
     ):
         python = root / directory / ".venv/bin/python"

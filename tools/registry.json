@@ -42,26 +42,6 @@
       "directory": "tools/RemoteSensingAlgorithms/Pix2Poly",
       "module": "pix2poly_tool.server"
     },
-    "flair": {
-      "kind": "mcp",
-      "directory": "tools/RemoteSensingAlgorithms/FLAIR",
-      "module": "flair_tool.server"
-    },
-    "satmae": {
-      "kind": "mcp",
-      "directory": "tools/RemoteSensingAlgorithms/SatMAE",
-      "module": "satmae_tool.server"
-    },
-    "dpa": {
-      "kind": "mcp",
-      "directory": "tools/RemoteSensingAlgorithms/DPA",
-      "module": "dpa_tool.server"
-    },
-    "fmow": {
-      "kind": "mcp",
-      "directory": "tools/RemoteSensingAlgorithms/FMoW",
-      "module": "fmow_tool.server"
-    },
     "samroad": {
       "kind": "mcp",
       "directory": "tools/RemoteSensingAlgorithms/SAMRoad",
@@ -82,20 +62,10 @@
       "directory": "tools/RemoteSensingAlgorithms/DamageTriage",
       "module": "damagetriage_tool.server"
     },
-    "mstar_sca_conet": {
-      "kind": "mcp",
-      "directory": "tools/RemoteSensingAlgorithms/MSTAR-SCA-CoNet",
-      "module": "mstar_tool.server"
-    },
     "hifrd_segformer": {
       "kind": "mcp",
       "directory": "tools/RemoteSensingAlgorithms/HiFRD-SegFormer",
       "module": "hifrd_tool.server"
-    },
-    "tornadonet": {
-      "kind": "mcp",
-      "directory": "tools/RemoteSensingAlgorithms/TornadoNet",
-      "module": "tornadonet_tool.server"
     },
     "sgg": {
       "kind": "mcp",
@@ -400,149 +370,6 @@
       "role": "deterministic_auxiliary_operation"
     },
     {
-      "tool_id": "flair_list_models",
-      "method_id": "flair",
-      "runtime_id": "flair",
-      "category": "algorithm",
-      "task_ids": [],
-      "element_ids": [],
-      "role": "model_discovery"
-    },
-    {
-      "tool_id": "flair_predict_land_cover",
-      "method_id": "flair",
-      "runtime_id": "flair",
-      "category": "algorithm",
-      "task_ids": [
-        "T09"
-      ],
-      "element_ids": [],
-      "task_support": {
-        "T09": "partial"
-      },
-      "task_support_notes": {
-        "T09": "Native 512x512 four-band aerial patches only; larger scenes must be sliced upstream. Argmax output without per-pixel confidence; the 19-class vocabulary is opaque with positional names pending acceptance review."
-      },
-      "physical_types": [
-        "optical_multispectral"
-      ]
-    },
-    {
-      "tool_id": "dpa_list_models",
-      "method_id": "dpa",
-      "runtime_id": "dpa",
-      "category": "algorithm",
-      "task_ids": [],
-      "element_ids": [],
-      "role": "model_discovery"
-    },
-    {
-      "tool_id": "dpa_predict_land_cover",
-      "method_id": "dpa",
-      "runtime_id": "dpa",
-      "category": "algorithm",
-      "task_ids": [
-        "T09"
-      ],
-      "element_ids": [],
-      "task_support": {
-        "T09": "full"
-      },
-      "task_support_notes": {
-        "T09": "Arbitrary scene sizes handled by the native tiling pipeline; per-city 24-class opaque vocabulary with argmax output and no per-pixel confidence."
-      },
-      "physical_types": [
-        "optical_rgb",
-        "optical_multispectral"
-      ]
-    },
-    {
-      "tool_id": "satmae_list_models",
-      "method_id": "satmae",
-      "runtime_id": "satmae",
-      "category": "algorithm",
-      "task_ids": [],
-      "element_ids": [],
-      "role": "model_discovery"
-    },
-    {
-      "tool_id": "satmae_classify_scene",
-      "method_id": "satmae",
-      "runtime_id": "satmae",
-      "category": "algorithm",
-      "task_ids": [
-        "T10"
-      ],
-      "element_ids": [],
-      "task_support": {
-        "T10": "full"
-      },
-      "task_support_notes": {
-        "T10": "Single-scene or same-AOI temporal groups (one to three images with acquisition times); uncalibrated softmax over a frozen 62-class opaque vocabulary."
-      },
-      "physical_types": [
-        "optical_rgb"
-      ]
-    },
-    {
-      "tool_id": "fmow_list_models",
-      "method_id": "fmow",
-      "runtime_id": "fmow",
-      "category": "algorithm",
-      "task_ids": [],
-      "element_ids": [],
-      "role": "model_discovery"
-    },
-    {
-      "tool_id": "fmow_classify_land_use",
-      "method_id": "fmow",
-      "runtime_id": "fmow",
-      "category": "algorithm",
-      "task_ids": [
-        "T10"
-      ],
-      "element_ids": [
-        "transport_facility",
-        "bridge",
-        "road_junction",
-        "sports_field",
-        "flood_water",
-        "water_body",
-        "cropland",
-        "storage_tank"
-      ],
-      "task_support": {
-        "T10": "partial"
-      },
-      "task_support_notes": {
-        "T10": "Single-image evidence only; no temporal grouping. Uncalibrated softmax over a frozen 63-class semantic vocabulary that includes a false-detection class. Human-reviewed element mapping covers 19 labels whose class semantics equals the element concept; function-labelled facility, settlement and state classes deliberately stay unmapped."
-      },
-      "label_to_element": {
-        "fmow-functional-63-v1.road_bridge": "bridge",
-        "fmow-functional-63-v1.railway_bridge": "bridge",
-        "fmow-functional-63-v1.interchange": "road_junction",
-        "fmow-functional-63-v1.airport": "transport_facility",
-        "fmow-functional-63-v1.port": "transport_facility",
-        "fmow-functional-63-v1.ground_transportation_station": "transport_facility",
-        "fmow-functional-63-v1.helipad": "transport_facility",
-        "fmow-functional-63-v1.runway": "transport_facility",
-        "fmow-functional-63-v1.parking_lot_or_garage": "transport_facility",
-        "fmow-functional-63-v1.toll_booth": "transport_facility",
-        "fmow-functional-63-v1.tunnel_opening": "transport_facility",
-        "fmow-functional-63-v1.stadium": "sports_field",
-        "fmow-functional-63-v1.race_track": "sports_field",
-        "fmow-functional-63-v1.golf_course": "sports_field",
-        "fmow-functional-63-v1.flooded_road": "flood_water",
-        "fmow-functional-63-v1.lake_or_pond": "water_body",
-        "fmow-functional-63-v1.aquaculture": "water_body",
-        "fmow-functional-63-v1.crop_field": "cropland",
-        "fmow-functional-63-v1.storage_tank": "storage_tank"
-      },
-      "physical_types": [
-        "optical_rgb"
-      ]
-    },
-    {
       "tool_id": "samroad_extract_road_network",
       "method_id": "samroad",
       "runtime_id": "samroad",
@@ -632,28 +459,6 @@
       ]
     },
     {
-      "tool_id": "mstar_sca_conet_classify_targets",
-      "method_id": "mstar_sca_conet",
-      "runtime_id": "mstar_sca_conet",
-      "category": "algorithm",
-      "task_ids": [
-        "T01"
-      ],
-      "element_ids": [
-        "vehicle"
-      ],
-      "support_level": "full",
-      "task_support": {
-        "T01": "full"
-      },
-      "task_support_notes": {
-        "T01": "Classifies a supplied SAR target chip into the fixed ten-class MSTAR-SOC vocabulary and returns all class probabilities. It does not detect targets, confirm operational identity or provide calibrated confidence."
-      },
-      "physical_types": [
-        "sar_detected"
-      ]
-    },
-    {
       "tool_id": "hifrd_segformer_segment_roof_materials",
       "method_id": "hifrd_segformer",
       "runtime_id": "hifrd_segformer",
@@ -670,28 +475,6 @@
       },
       "task_support_notes": {
         "T05": "Returns a fixed four-class RGB roof-appearance material raster with probabilities and aggregate pixel statistics. It does not identify roof instances or building footprints; the upstream code, sample data and weights have no explicit license."
-      },
-      "physical_types": [
-        "optical_rgb"
-      ]
-    },
-    {
-      "tool_id": "tornadonet_detect_building_damage",
-      "method_id": "tornadonet",
-      "runtime_id": "tornadonet",
-      "category": "algorithm",
-      "task_ids": [
-        "T06"
-      ],
-      "element_ids": [
-        "building"
-      ],
-      "support_level": "partial",
-      "task_support": {
-        "T06": "partial"
-      },
-      "task_support_notes": {
-        "T06": "Detects buildings in a single-time street-view image and assigns DS0-DS4 visible damage classes with uncalibrated detection scores. It returns two-dimensional boxes rather than building footprints, provides top-class detection scores rather than a full probability vector, and is not a structural inspection."
       },
       "physical_types": [
         "optical_rgb"

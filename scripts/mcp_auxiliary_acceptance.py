@@ -1,4 +1,4 @@
-"""Maintenance-only acceptance of seven model queries and twelve basic tools.
+"""Maintenance-only acceptance of three model queries and twelve basic tools.
 
 Run using tools/BasicOperations/.venv/bin/python for the local image readers.
 All calls use the formal unified ERS service and public schemas.
@@ -14,12 +14,11 @@ import time
 
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.algorithm_device_acceptance import digest, finite, full_gateway_args, validate_complete_result, write_json
+from scripts.algorithm_device_acceptance import digest, finite, full_gateway_args, require_full_discovery, validate_complete_result, write_json
 
 
 MODEL_TOOLS = (
-    'p2net_list_models', 'pix2poly_list_models', 'satmae_list_models',
-    'fmow_list_models', 'dpa_list_models', 'flair_list_models', 'sgg_list_models',
+    'p2net_list_models', 'pix2poly_list_models', 'sgg_list_models',
 )
 BASIC_TOOLS = (
     'rasterio_inspect_raster_metadata', 'rasterio_read_raster_window',
@@ -144,8 +143,7 @@ async def run_auxiliary(repo, data_root, output_root, evidence):
     async with Client(params, read_timeout_seconds=360) as client:
         listing = {tool.name: tool for tool in (await client.list_tools()).tools}
         expected = {tool['tool_id'] for tool in json.loads((repo / 'tools/registry.json').read_text())['tools']}
-        if set(listing) != expected or len(listing) != 37:
-            raise ValueError('Full 37-tool production discovery mismatch')
+        require_full_discovery(listing, expected)
         for name, tool in listing.items():
             for side, schema in (('input', tool.input_schema), ('output', tool.output_schema)):
                 if schema != json.loads((repo / f'tools/contracts/schemas/{name}.{side}.schema.json').read_text()):

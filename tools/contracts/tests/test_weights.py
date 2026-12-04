@@ -15,7 +15,7 @@ from rs_tool_contracts.method_runtime import verify_weights
 from rs_tool_contracts.paths import method_weights_dir
 
 
-METHODS = ("PolyWorld", "ASD", "DRNet", "P2Net", "RoofMapNet", "SAM-Road", "Prithvi-EO", "RoofMaterial", "DamageTriage", "MSTAR-SCA-CoNet", "HiFRD-SegFormer", "TornadoNet", "FLAIR", "Pix2Poly", "SatMAE", "DPA", "FMoW", "SGGToolkit")
+METHODS = ("PolyWorld", "ASD", "DRNet", "P2Net", "RoofMapNet", "SAM-Road", "Prithvi-EO", "RoofMaterial", "DamageTriage", "HiFRD-SegFormer", "Pix2Poly", "SGGToolkit")
 
 
 def deploy(repo, method="PolyWorld"):

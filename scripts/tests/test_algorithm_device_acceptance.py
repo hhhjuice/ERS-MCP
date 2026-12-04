@@ -114,6 +114,17 @@ class AcceptanceEvidenceTests(unittest.TestCase):
             result = summarize(root, root / "report/README.md", root)
             self.assertEqual(result["rows"][0]["cpu"]["status"], "pending")
 
+    def test_report_counts_follow_the_manifest_instead_of_frozen_totals(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.unfinished_latest(root, "ready")
+            summarize(root, root / "report/README.md", root)
+            text = (root / "report/README.md").read_text()
+            for stale in ("37 工具", "18 方法", "27 配置", "20 个环境"):
+                self.assertNotIn(stale, text)
+            self.assertIn("1 方法全部资产", text)
+            self.assertIn("1 配置的来源", text)
+
     def test_resume_does_not_skip_a_new_unfinished_attempt(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -462,22 +473,22 @@ class PredictionInputIdentityTests(unittest.TestCase):
     fixture = CompleteResultTests.fixture
     save_prediction = CompleteResultTests.save_prediction
 
-    def classification(self, root, inputs, rows, *, temporal=False):
+    def classification(self, root, inputs, rows, *, warnings=None, tool='p2net_classify_ships'):
         import copy
-        full, response = self.fixture(root, tool='satmae_classify_scene', result={
+        full, response = self.fixture(root, tool=tool, result={
             'kind': 'classification', 'predictions': rows, 'total_count': len(rows),
             'returned_count': len(rows), 'preview_truncated': False})
         full['inputs'] = copy.deepcopy(inputs)
         response['inputs'] = copy.deepcopy(inputs)
-        if temporal:
-            full['warnings'] = response['warnings'] = ['Temporal samples group inputs sharing an object_id (max three images, caller order).']
+        if warnings:
+            full['warnings'] = response['warnings'] = warnings
         self.save_prediction(root, full, response)
         return response
 
-    def check(self, root, inputs, rows, *, temporal=False):
+    def check(self, root, inputs, rows, *, warnings=None, tool='p2net_classify_ships'):
         from scripts.algorithm_device_acceptance import validate_complete_result
-        response = self.classification(root, inputs, rows, temporal=temporal)
-        return validate_complete_result(response, root, expected_tool='satmae_classify_scene', expected_inputs=inputs)
+        response = self.classification(root, inputs, rows, warnings=warnings, tool=tool)
+        return validate_complete_result(response, root, expected_tool=tool, expected_inputs=inputs)
 
     def test_correct_observation_id_cannot_hide_wrong_path(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -501,13 +512,15 @@ class PredictionInputIdentityTests(unittest.TestCase):
             self.assertEqual(self.check(Path(directory), [{'path': 'data/a.png', 'object_id': None}],
                 [{'path': 'data/a.png', 'object_id': 'run:000000'}])['total_count'], 1)
 
-    def test_real_satmae_temporal_primary_path_covers_its_group(self):
+    def test_temporal_warning_no_longer_extends_coverage_to_repeated_ids(self):
         inputs = [{'path': 'data/a.png', 'object_id': 'series-a'},
                   {'path': 'data/b.png', 'object_id': 'series-a'},
                   {'path': 'data/c.png', 'object_id': 'series-c'}]
         rows = [inputs[0], inputs[2]]
+        temporal = ['Temporal samples group inputs sharing an object_id (max three images, caller order).']
         with tempfile.TemporaryDirectory() as directory:
-            self.assertEqual(self.check(Path(directory), inputs, rows, temporal=True)['total_count'], 2)
+            with self.assertRaisesRegex(ValueError, 'coverage'):
+                self.check(Path(directory), inputs, rows, warnings=temporal, tool='satmae_classify_scene')
 
     def test_non_temporal_repeated_id_does_not_hide_uncovered_input(self):
         inputs = [{'path': 'data/a.png', 'object_id': 'a'}, {'path': 'data/b.png', 'object_id': 'a'}]
@@ -515,17 +528,11 @@ class PredictionInputIdentityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'coverage'):
                 self.check(Path(directory), inputs, [inputs[0]])
 
-    def test_explicit_temporal_images_cover_their_actual_paths(self):
+    def test_row_images_without_a_path_no_longer_count_as_coverage(self):
         inputs = [{'path': 'data/a.png', 'object_id': 'series'}, {'path': 'data/b.png', 'object_id': 'series'}]
         rows = [{'object_id': 'series', 'images': inputs}]
         with tempfile.TemporaryDirectory() as directory:
-            self.assertEqual(self.check(Path(directory), inputs, rows)['total_count'], 1)
-
-    def test_temporal_images_cannot_hide_wrong_path(self):
-        inputs = [{'path': 'data/a.png', 'object_id': 'series'}, {'path': 'data/b.png', 'object_id': 'series'}]
-        rows = [{'object_id': 'series', 'images': [inputs[0], {'path': 'data/wrong.png', 'object_id': 'series'}]}]
-        with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaisesRegex(ValueError, 'identity|coverage'):
+            with self.assertRaisesRegex(ValueError, 'coverage'):
                 self.check(Path(directory), inputs, rows)
 
     def test_input_index_cannot_contradict_the_path(self):
@@ -534,6 +541,22 @@ class PredictionInputIdentityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaisesRegex(ValueError, 'identity|coverage'):
                 self.check(Path(directory), inputs, rows)
+
+
+class RegistryAcceptanceTests(unittest.TestCase):
+    """Acceptance scripts follow the registry instead of frozen tool totals."""
+
+    def test_full_discovery_guard_follows_the_registry(self):
+        from scripts.algorithm_device_acceptance import require_full_discovery
+        registered = {tool["tool_id"] for tool in json.loads(
+            (Path(__file__).resolve().parents[2] / "tools/registry.json").read_text())["tools"]}
+        require_full_discovery({name: object() for name in registered}, registered)
+        missing = {name: object() for name in registered if name != "p2net_list_models"}
+        stale = {**{name: object() for name in registered}, "flair_list_models": object()}
+        for broken in (missing, stale):
+            with self.subTest(size=len(broken)), \
+                    self.assertRaisesRegex(ValueError, f"Full {len(registered)}-tool discovery mismatch"):
+                require_full_discovery(broken, registered)
 
 
 if __name__ == "__main__":

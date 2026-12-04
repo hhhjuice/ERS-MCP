@@ -175,13 +175,10 @@ class BenchmarkCatalogValidationTests(unittest.TestCase):
         self.assertNotIn("sar_complex", t01_input["data_types"])
         self.assertIn("SAR 目标切片", t01_input["observation_unit"])
         self.assertTrue(any("幅度或功率" in item for item in t01_input["constraints"]))
-        tools = {tool["tool_id"]: tool for tool in self.registry["tools"]}
-        self.assertEqual(tools["mstar_sca_conet_classify_targets"]["task_support"]["T01"], "full")
 
     def test_release_preserves_t02_and_honest_partial_support(self):
         tasks = {task["task_id"]: task for task in self.tasks["tasks"]}
-        self.assertEqual(list(tasks), [f"T{number:02d}" for number in range(1, 13)])
-        self.assertEqual(tasks["T10"]["name"], "区域功能与土地利用分类")
+        self.assertEqual(list(tasks), ["T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T11", "T12"])
         self.assertEqual(tasks["T11"]["name"], "线状网络提取和连通结构")
         self.assertEqual(tasks["T12"]["name"], "对象空间关系/场景图")
         outputs = {row["name"] for row in tasks["T02"]["outputs"]}
@@ -194,28 +191,22 @@ class BenchmarkCatalogValidationTests(unittest.TestCase):
         polyworld = tools["polyworld_extract_building_polygons"]
         self.assertEqual(polyworld["task_support"]["T04"], "partial")
         self.assertIn("No complete instance separation", polyworld["task_support_notes"]["T04"])
-        flair = tools["flair_predict_land_cover"]
-        self.assertEqual(flair["task_support"]["T09"], "partial")
-        self.assertIn("must be sliced upstream", flair["task_support_notes"]["T09"])
-        fmow = tools["fmow_classify_land_use"]
-        self.assertEqual(fmow["task_support"]["T10"], "partial")
-        self.assertIn("Single-image evidence only", fmow["task_support_notes"]["T10"])
         sgg = tools["sgg_predict_scene_graph"]
         self.assertEqual(sgg["task_support"]["T12"], "partial")
         self.assertIn("opaque positional placeholders", sgg["task_support_notes"]["T12"])
-        self.assertEqual(tools["dpa_predict_land_cover"]["task_support"]["T09"], "full")
-        self.assertEqual(tools["satmae_classify_scene"]["task_support"]["T10"], "full")
         self.assertEqual(tools["samroad_extract_road_network"]["task_support"]["T11"], "full")
-        self.assertEqual(len(self.elements["elements"]), 15)
+        self.assertEqual(len(self.elements["elements"]), 12)
 
-    def test_fmow_element_mapping_admits_only_semantic_equivalents(self):
-        tools = {tool["tool_id"]: tool for tool in self.registry["tools"]}
-        fmow = tools["fmow_classify_land_use"]
-        mapping = fmow["label_to_element"]
-        self.assertEqual(len(mapping), 19)
-        self.assertEqual(set(fmow["element_ids"]), set(mapping.values()))
-        for element_id in set(mapping.values()):
-            self.assertIn(element_id, {e["element_id"] for e in self.elements["elements"]})
+    def test_release_drops_uncovered_tasks_and_elements(self):
+        self.assertEqual(self.tasks["catalog_version"], "7.0.0")
+        self.assertEqual(self.elements["catalog_version"], "7.0.0")
+        self.assertEqual([task["task_id"] for task in self.tasks["tasks"]],
+                         ["T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T11", "T12"])
+        self.assertFalse({"cropland", "storage_tank", "water_body"}
+                         & {e["element_id"] for e in self.elements["elements"]})
+        methods = {tool["method_id"] for tool in self.registry["tools"]}
+        self.assertFalse(methods & {"flair", "satmae", "dpa", "fmow", "mstar_sca_conet", "tornadonet"})
+        self.assertEqual(len(self.registry["tools"]), 27)
 
     def test_unsupported_model_outputs_are_not_mandatory(self):
         tasks = {task["task_id"]: task for task in self.tasks["tasks"]}

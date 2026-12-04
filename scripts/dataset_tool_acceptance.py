@@ -30,6 +30,7 @@ try:
         latest_attempt_directory,
         next_attempt,
         process_snapshot,
+        require_full_discovery,
         write_json,
     )
 except ImportError:
@@ -39,16 +40,13 @@ except ImportError:
         latest_attempt_directory,
         next_attempt,
         process_snapshot,
+        require_full_discovery,
         write_json,
     )
 
 
-MODELS = {
-    'flair': 'flair-lc-aerial-v1', 'satmae': 'satmae-fmow-rgb-v1',
-    'fmow': 'fmow-densenet161-nometa-v1', 'dpa': 'dpa-unet-wuhan-v1',
-    'samroad': 'samroad-road-v1', 'sgg': 'sgg-rpcm-hbb-sgdet-v1',
-}
-CPU_METHODS = {'asd', 'p2net', 'roofmaterial', 'mstar_sca_conet', 'damagetriage'}
+MODELS = {'samroad': 'samroad-road-v1', 'sgg': 'sgg-rpcm-hbb-sgdet-v1'}
+CPU_METHODS = {'asd', 'p2net', 'roofmaterial', 'damagetriage'}
 CLEANUP_GRACE_SECONDS = 20
 ROOF_ROI_SCOPE = 'Classification covers only the selected fully observed native ROI; resampling adds no spatial detail.'
 
@@ -63,7 +61,7 @@ def confined(root, relative):
     return resolved
 
 
-def build_manifest(dataset_root, inventory_path, registry_path, *, expected_count=90, gpu_uuid, gpu_index=3):
+def build_manifest(dataset_root, inventory_path, registry_path, *, expected_count=60, gpu_uuid, gpu_index=3):
     """Validate the whole inventory before returning any executable case."""
     dataset_root, inventory_path, registry_path = map(Path, (dataset_root, inventory_path, registry_path))
     data = dataset_root / 'data'
@@ -105,13 +103,6 @@ def build_manifest(dataset_root, inventory_path, registry_path, *, expected_coun
         arguments = {'inputs': [item]}
         if method in MODELS:
             arguments['model_id'] = MODELS[method]
-        if method == 'satmae':
-            from PIL import Image
-            with Image.open(confined(data, package['primary_asset'])) as image:
-                timestamp = image.info.get('acquisition_time')
-            if timestamp:
-                parsed = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
-                item['timestamp'] = parsed.strftime('%Y-%m-%dT%H')
         if method == 'pix2poly':
             source = row['source_reference'].lower()
             names = [name for name in ('whu', 'inria', 'spacenet') if name in source]
@@ -128,8 +119,8 @@ def build_manifest(dataset_root, inventory_path, registry_path, *, expected_coun
         cases.append(dict(sample_id=row['sample_id'], package_id=row['package_id'],
                           primary_asset=row['primary_asset'], method_id=method, tool_id=row['tool_id'],
                           runtime_id=registration.get('runtime_id', method), arguments=arguments,
-                          device='auto' if method == 'satmae' else 'cpu' if method in CPU_METHODS else 'gpu',
-                          timeout_seconds=1800 if method in {'dpa', 'samroad'} else 900,
+                          device='cpu' if method in CPU_METHODS else 'gpu',
+                          timeout_seconds=1800 if method == 'samroad' else 900,
                           assets=assets, source_reference=row['source_reference'], source_split=row['split'],
                           prerequisites=['polyworld_extract_building_polygons', 'shapely_validate_repair_geometries']
                           if method == 'damagetriage' else []))
@@ -558,8 +549,7 @@ async def execute_session(repo, run, data, session_file):
     async with Client(params, read_timeout_seconds=timeout + 60) as client:
         listing = {t.name: t for t in (await client.list_tools()).tools}
         registered = {t['tool_id'] for t in json.loads((repo / 'tools/registry.json').read_text())['tools']}
-        if set(listing) != registered or len(listing) != 37:
-            raise ValueError('Full 37-tool discovery mismatch')
+        require_full_discovery(listing, registered)
         for name, tool in listing.items():
             for side, schema in [('input', tool.input_schema), ('output', tool.output_schema)]:
                 if schema != json.loads((repo / f'tools/contracts/schemas/{name}.{side}.schema.json').read_text()):
@@ -797,7 +787,7 @@ def summarize(run):
         rows.append({**result, **{k:case[k] for k in ('sample_id','package_id','tool_id','method_id','primary_asset')}})
     counts=dict(Counter(row['status'] for row in rows))
     summary={'schema_version':manifest['schema_version'],'package_count':len(rows),'status_counts':counts,
-             'all_packages_passed':len(rows)==90 and counts=={'success':90},
+             'all_packages_passed':len(rows)==manifest['package_count'] and counts=={'success':manifest['package_count']},
              'successful_target_tools':sorted({r['tool_id'] for r in rows if r['status']=='success'}),'rows':rows}
     write_json(run/'summary.json',summary)
     with (run/'results.csv').open('w',encoding='utf-8-sig',newline='') as stream:

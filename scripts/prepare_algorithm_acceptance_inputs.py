@@ -7,11 +7,35 @@ import shutil
 import tarfile
 import zipfile
 
-from algorithm_device_acceptance import REPO, digest, write_json
+try:
+    from .algorithm_device_acceptance import REPO, digest, write_json
+except ImportError:
+    from algorithm_device_acceptance import REPO, digest, write_json
 
 
 def first(directory, pattern):
     return next(iter(sorted(directory.glob(pattern))))
+
+
+# Every acceptance configuration by key: prepare() refuses to publish any other set.
+CONFIGURATION_TOOLS = {
+    "p2net": "p2net_classify_ships",
+    "drnet": "drnet_detect_oriented_objects",
+    "polyworld": "polyworld_extract_building_polygons",
+    "roofmapnet": "roofmapnet_extract_roof_structure",
+    "asd": "asd_detect_anomalies",
+    "samroad-cityscale": "samroad_extract_road_network",
+    "samroad-spacenet": "samroad_extract_road_network",
+    "prithvi-flood": "prithvi_segment_anomalies",
+    "prithvi-burn": "prithvi_segment_anomalies",
+    "roofmaterial": "roofmaterial_classify_materials",
+    "damagetriage": "damagetriage_classify_buildings",
+    "hifrd": "hifrd_segformer_segment_roof_materials",
+    "sgg": "sgg_predict_scene_graph",
+    "pix2poly-inria": "pix2poly_extract_building_polygons",
+    "pix2poly-spacenet": "pix2poly_extract_building_polygons",
+    "pix2poly-whu": "pix2poly_extract_building_polygons",
+}
 
 
 def crop_native(source, target, size):
@@ -111,41 +135,6 @@ def prepare(source, run, gpu_uuid):
     register("asd", "asd_detect_anomalies", selected, "test")
     assets.append({"key": "asd-header", "path": "data/asd.hdr", "sha256": digest(data / "asd.hdr"),
                    "size_bytes": (data / "asd.hdr").stat().st_size, "source": str(selected.with_suffix(".hdr"))})
-    # Test CSV records the split independently of the storage directory.
-    table = source / "FLAIR-Datasets/csv/FLAIR-HUB_TOY-DATASET_TEST.csv"
-    with table.open() as stream:
-        row = next(csv.DictReader(stream))
-    selected = source / "FLAIR-Datasets/FLAIR-HUB_TOY" / row["AERIAL_RGBI"].removeprefix("../")
-    register("flair", "flair_predict_land_cover", selected, "test", model="flair-lc-aerial-v1", note="split CSV: " + str(table))
-    # The RGB metadata file, not its multispectral sibling, supplies the timestamp.
-    selected = first(source / "fMoW-Datasets/fmow-rgb/val", "*/*/*_rgb.jpg")
-    metadata_path = selected.with_suffix(".json")
-    metadata = json.loads(metadata_path.read_text())
-    # fMoW classifiers consume the given AOI, not an uncropped commercial scene.
-    from PIL import Image
-    scene = selected
-    box = metadata["bounding_boxes"][0]["box"]
-    x, y, width, height = map(int, box)
-    selected = staging / "fmow-aoi.png"
-    with Image.open(scene) as image:
-        if x < 0 or y < 0 or x + width > image.width or y + height > image.height:
-            raise ValueError("fMoW source AOI extends beyond the native scene")
-        image.crop((x, y, x + width, y + height)).save(selected)
-    aoi_note = json.dumps({"source": str(scene), "source_sha256": digest(scene),
-                          "metadata": str(metadata_path), "metadata_sha256": digest(metadata_path),
-                          "native_window_xywh": box, "acquisition_timestamp": metadata["timestamp"],
-                          "gsd_source": metadata.get("gsd"), "resampling": None,
-                          "encoding": "lossless PNG of decoded source JPEG AOI"})
-    for key, model in (("satmae-rgb", "satmae-fmow-rgb-v1"), ("satmae-temporal", "satmae-fmow-temporal-v1")):
-        config = register(key, "satmae_classify_scene", selected, "validation", model=model,
-                          note=aoi_note)
-        config["arguments"]["inputs"][0].update(timestamp=metadata["timestamp"][:13], object_id="observation-1")
-    register("fmow", "fmow_classify_land_use", selected, "validation", model="fmow-densenet161-nometa-v1", note=aoi_note)
-    selected = first(source / "downloads/5bp-test/Image__8bit_NirRGB", "GF1_PMS1_E114.0_N30.5_*.tif")
-    for city in ("wuhan", "chengdu", "shanghai", "beijing", "guangzhou"):
-        register("dpa-" + city, "dpa_predict_land_cover", selected, "target test image download; city match not asserted",
-                 model=f"dpa-unet-{city}-v1", window=(512, 512),
-                 note="Same real four-band native window tests five profiles; this is deployment availability, not target-city accuracy. Native PIL CMYK decoding remains inside the tool.")
     table = source / "SAMRoad-Datasets/data/data_split.json"
     region = json.loads(table.read_text())["test"][0]
     selected = source / f"SAMRoad-Datasets/data/20cities/region_{region}_sat.png"
@@ -201,10 +190,8 @@ def prepare(source, run, gpu_uuid):
              note=json.dumps([{"source": str(p), "sha256": digest(p)} for p in channels]))
     pending("damagetriage", "damagetriage_classify_buildings", None,
             "Official PNG observations lack georeferencing and footprints. The auxiliary TIFF/footprints carry a CRS but have no traceable registration provenance; they cannot establish a valid geospatial pair.")
-    register("mstar", "mstar_sca_conet_classify_targets", first(source / "MSTAR-SCA-CoNet-Datasets/MSTAR-SOC/test", "*/*.jpeg"), "test")
     selected = next(p for p in sorted((source / "HiFRD-SegFormer-Datasets/Samples/Samples").glob("*.tif")) if not p.name.startswith("AUXNEG"))
     register("hifrd", "hifrd_segformer_segment_roof_materials", selected, "released training sample; independent test split unavailable")
-    register("tornadonet", "tornadonet_detect_building_damage", first(source / "TornadoNet-Datasets/TornadoNet/test/images", "*.jpg"), "test")
     # These files are produced by selected-member archive extraction.
     selected = staging / "STAR/STAR-object/test/testimg正确/0004.png"
     if selected.exists():
@@ -229,8 +216,9 @@ def prepare(source, run, gpu_uuid):
                 shutil.copyfileobj(inp, out)
             write_json(staging / "whu-member.json", {"archive": str(archive_path), "member": member})
     register("pix2poly-whu", "pix2poly_extract_building_polygons", selected, "test", model="pix2poly-whu-v1", window=(224, 224), note=(staging / "whu-member.json").read_text())
-    if len(configs) != 27:
-        raise ValueError(f"Expected 27 model configurations, got {len(configs)}")
+    built = {config["key"]: config["tool_id"] for config in configs}
+    if built != CONFIGURATION_TOOLS:
+        raise ValueError(f"Expected configurations {CONFIGURATION_TOOLS}, got {built}")
     write_json(run / "inputs.json", {"source_root": str(source), "gpu_index": 3,
         "gpu_uuid": gpu_uuid, "configs": configs, "assets": assets})
     print(json.dumps({"configs": len(configs), "ready": sum(c["input_status"] == "ready" for c in configs)}, indent=2))

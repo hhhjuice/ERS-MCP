@@ -1,7 +1,7 @@
 {
   "$schema": "schemas/global-element-list.schema.json",
   "schema_version": "3.1.0",
-  "catalog_version": "6.0.0",
+  "catalog_version": "7.0.0",
   "elements": [
     {
       "element_id": "ship",
@@ -56,18 +56,6 @@
       "identity_policy": "部件与整体分别记录，不能将每个屋面分区重复计为建筑。",
       "observability_limits": [
         "遮挡部分和材料真实成分可能无法仅凭外观判定。"
-      ]
-    },
-    {
-      "element_id": "storage_tank",
-      "name": "储罐",
-      "semantic_kind": "object",
-      "definition": "具有封闭罐体和圆形可辨顶面的独立储存实体。包括罐体及直接连接的附属管线和护栏。不包括普通仓储建筑、露天堆场和无封闭罐体的地面储池。",
-      "boundary_policy": "以罐体外缘为界，成组罐群按可分离罐体逐个划界。",
-      "identity_policy": "每个可分离罐体计为独立实体；紧邻且二维影像中不可分离时计为一个并说明。",
-      "observability_limits": [
-        "顶视下水池、圆形屋顶和阴影易与罐体混淆，无罐壁或高度证据时不得确认。",
-        "低分辨率下小罐体可能仅能确认成组存在，个体计数保留不确定。"
       ]
     },
     {
@@ -126,30 +114,6 @@
       "identity_policy": "相邻不同场地分别记录，设施整体不重复计为单场地。",
       "observability_limits": [
         "标线不可辨时可能只能确认较粗区域概念。"
-      ]
-    },
-    {
-      "element_id": "water_body",
-      "name": "水体",
-      "semantic_kind": "region",
-      "definition": "地表可见的常年性或缓变积水覆盖区域。包括湖泊、池塘、河流型水面和人工养殖水面。不包括洪水事件相关的临时淹没、仅有湿润或植被痕迹的区域和季节性干涸的河道轮廓。",
-      "boundary_policy": "以可见水岸线为界；被阴影、云或植被遮挡的岸段不外推。",
-      "identity_policy": "连通水面计为一个水体实例；桥、坝和养殖隔埂不拆分同一水面，水上固定设施不另计为水体。",
-      "observability_limits": [
-        "光学观测下深阴影、深色路面和黑色屋面与水体易混淆，须有形状与上下文证据。",
-        "冰封或浑浊水面仍属水体，但状态须如实说明。"
-      ]
-    },
-    {
-      "element_id": "cropland",
-      "name": "耕地",
-      "semantic_kind": "region",
-      "definition": "用于作物种植且具有可辨耕作纹理或田块结构的地表覆盖区域。包括可见的田块、条带和垄作纹理。不包括园地、林地、草地、温室设施和收获后与裸地无法区分的地块。",
-      "boundary_policy": "以可辨田块边界或纹理变化带为界，边界模糊处保留不确定宽度。",
-      "identity_policy": "连片耕作区计为一个实例，不因作物长势或轮作差异拆分。",
-      "observability_limits": [
-        "休耕、冰雪覆盖或生长早期与裸地难以区分时不得确认。",
-        "作物种类、种植制度和土壤属性不属于本要素。"
       ]
     },
     {

@@ -15,11 +15,6 @@ import time
 import unittest
 from unittest.mock import patch
 
-try:
-    from PIL import Image, PngImagePlugin
-except ImportError:
-    Image = PngImagePlugin = None
-
 from scripts.dataset_tool_acceptance import build_manifest, latest_result, next_attempt
 from scripts import dataset_tool_acceptance as acceptance
 from scripts.algorithm_device_acceptance import validate_complete_result
@@ -66,21 +61,19 @@ def save_call_evidence(attempt, session, stage, tool_id, arguments, *, run_id, r
 
 
 class DatasetAcceptanceTests(unittest.TestCase):
-    def fixture(self, root, *, method='satmae', timestamp='2020-02-03T04:05:06Z'):
-        if Image is None:
-            self.skipTest('Pillow unavailable in this test runtime')
+    TOOLS = {'p2net': 'p2net_classify_ships', 'samroad': 'samroad_extract_road_network'}
+
+    def fixture(self, root, *, method='p2net'):
         data = root / 'data'
         data.mkdir()
-        info = PngImagePlugin.PngInfo()
-        if timestamp:
-            info.add_text('acquisition_time', timestamp)
-        Image.new('RGB', (8, 8), (20, 30, 40)).save(data / '036.png', pnginfo=info)
+        # Only a stable size and hash are needed; build_manifest does not decode this asset.
+        (data / '036.png').write_bytes(b'\x89PNG\r\n\x1a\n' + b'fixture' * 8)
         packages = {'schema_version': 'rs-packages/1.0', 'packages': [
             {'package_id': 'pkg-a', 'primary_asset': '036.png', 'companion_assets': []}]}
         (data / 'packages.json').write_text(json.dumps(packages))
         path = data / '036.png'
         row = dict(sample_id='036', package_id='pkg-a', primary_asset='data/036.png',
-                   method_id=method, tool_id='satmae_classify_scene', source_reference='source/scene.png',
+                   method_id=method, tool_id=self.TOOLS[method], source_reference='source/scene.png',
                    split='test', sha256=hashlib.sha256(path.read_bytes()).hexdigest(), size_bytes=str(path.stat().st_size))
         inventory = root / 'inventory.csv'
         with inventory.open('w', encoding='utf-8-sig', newline='') as stream:
@@ -93,15 +86,15 @@ class DatasetAcceptanceTests(unittest.TestCase):
     def build(self, root, inventory, registry, count=1):
         return build_manifest(root, inventory, registry, expected_count=count, gpu_uuid='GPU-test', gpu_index=3)
 
-    def test_freezes_package_identity_hash_and_real_timestamp_for_satmae(self):
+    def test_freezes_package_identity_hash_and_model_for_samroad(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); inventory, registry, row = self.fixture(root)
+            root = Path(directory); inventory, registry, row = self.fixture(root, method='samroad')
             result = self.build(root, inventory, registry)
             case = result['cases'][0]
             self.assertEqual(case['package_id'], 'pkg-a')
-            self.assertEqual(case['arguments']['inputs'][0]['timestamp'], '2020-02-03T04')
-            self.assertEqual(case['device'], 'auto')
-            self.assertEqual(case['arguments']['model_id'], 'satmae-fmow-rgb-v1')
+            self.assertEqual(case['arguments']['model_id'], 'samroad-road-v1')
+            self.assertEqual(case['device'], 'gpu')
+            self.assertNotIn('timestamp', case['arguments']['inputs'][0])
             self.assertEqual(case['assets'][0]['sha256'], row['sha256'])
 
     def test_declared_package_count_must_match_inventory_and_packages(self):
@@ -125,19 +118,24 @@ class DatasetAcceptanceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'duplicate|count'):
                 self.build(root,inventory,registry,count=2)
 
-    def test_missing_time_is_not_synthesized(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory); inventory,registry,_=self.fixture(root,timestamp=None)
-            case=self.build(root,inventory,registry)['cases'][0]
-            self.assertNotIn('timestamp',case['arguments']['inputs'][0])
-            self.assertEqual(case['arguments']['model_id'],'satmae-fmow-rgb-v1')
-
     def test_wrong_tool_mapping_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory); inventory,registry,_=self.fixture(root)
-            registry.write_text(json.dumps({'tools':[{'tool_id':'satmae_classify_scene','method_id':'different'}]}))
+            registry.write_text(json.dumps({'tools':[{'tool_id':'p2net_classify_ships','method_id':'different'}]}))
             with self.assertRaisesRegex(ValueError, 'mapping'):
                 self.build(root,inventory,registry)
+
+    def test_removed_tool_row_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); inventory, registry, _ = self.fixture(root)
+            registry.write_text(json.dumps({'tools': []}))
+            with self.assertRaisesRegex(ValueError, 'mapping'):
+                self.build(root, inventory, registry)
+
+    def test_summary_pass_flag_follows_declared_package_count(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); self.completed_run(root, count=2)
+            self.assertTrue(acceptance.summarize(root)['all_packages_passed'])
 
     def test_companion_cannot_escape_data_root(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -156,12 +154,10 @@ class DatasetAcceptanceTests(unittest.TestCase):
             self.assertEqual(next_attempt(root).name,'attempt-03')
 
     def completed_run(self, root, count=90):
-        cases = [dict(sample_id=f'{i:03d}', package_id=f'pkg-{i}', method_id='satmae',
-                      tool_id='satmae_classify_scene', primary_asset=f'data/{i:03d}.png',
-                      arguments={'inputs': [{'path': f'data/{i:03d}.png', 'object_id': f'observation-{i:03d}',
-                                             'timestamp': '2005-11-17T05'}],
-                                 'model_id': 'satmae-fmow-rgb-v1'},
-                      assets=[], device='auto', timeout_seconds=1)
+        cases = [dict(sample_id=f'{i:03d}', package_id=f'pkg-{i}', method_id='p2net',
+                      tool_id='p2net_classify_ships', primary_asset=f'data/{i:03d}.png',
+                      arguments={'inputs': [{'path': f'data/{i:03d}.png', 'object_id': f'observation-{i:03d}'}]},
+                      assets=[], device='cpu', timeout_seconds=1)
                  for i in range(1, count + 1)]
         manifest = dict(schema_version='rs-native-tool-acceptance/1.0', package_count=count,
                         gpu_uuid='GPU-test', gpu_index=3, cases=cases)
@@ -169,16 +165,16 @@ class DatasetAcceptanceTests(unittest.TestCase):
         checksum = hashlib.sha256((root / 'inputs.json').read_bytes()).hexdigest()
         attempts = {case['sample_id']: f"cases/{case['sample_id']}/attempt-01" for case in cases}
         acceptance.write_json(root / 'sessions/test/session.json',
-                              dict(method='satmae', device='auto', attempts=attempts))
+                              dict(method='p2net', device='cpu', attempts=attempts))
         for case in cases:
             attempt = root / attempts[case['sample_id']]
             acceptance.write_json(attempt / 'case.json', case)
             body, detail = save_call_evidence(attempt, root / 'sessions/test', '03-target', case['tool_id'],
-                case['arguments'], run_id=f"run-{case['sample_id']}", requested='auto')
+                case['arguments'], run_id=f"run-{case['sample_id']}", requested='cpu')
             acceptance.write_json(attempt / 'result.json',
                 {**{key: case[key] for key in ('sample_id', 'package_id', 'method_id', 'tool_id')},
                  'status': 'success', 'inputs_sha256': checksum, 'session': 'sessions/test',
-                 'device_requested': 'auto', 'run_id': body['run_id'], 'output_root': 'sessions/test/outputs',
+                 'device_requested': 'cpu', 'run_id': body['run_id'], 'output_root': 'sessions/test/outputs',
                  'runtime': detail['runtime'], 'full_result': detail['verification'], 'calls': [detail]})
         return manifest
 
@@ -209,8 +205,6 @@ class DatasetAcceptanceTests(unittest.TestCase):
     def damage_run(self, root):
         manifest = self.completed_run(root, count=1); case = manifest['cases'][0]
         case.update(method_id='damagetriage', tool_id='damagetriage_classify_buildings', device='cpu')
-        case['arguments'].pop('model_id')
-        case['arguments']['inputs'][0].pop('timestamp')
         acceptance.write_json(root / 'inputs.json', manifest)
         attempt, session = root / 'cases/001/attempt-01', root / 'sessions/test'
         acceptance.write_json(attempt / 'case.json', case)
@@ -401,7 +395,7 @@ class DatasetAcceptanceTests(unittest.TestCase):
                     self.assertIsNone(unrelated.poll(), 'unrelated session must remain running')
                     row = json.loads((root / 'cases/001/attempt-02/result.json').read_text())
                     self.assertEqual(row['status'], 'interrupted')
-                    completion = next((root / 'sessions').glob('satmae-*/completion.json'))
+                    completion = next((root / 'sessions').glob('p2net-*/completion.json'))
                     self.assertEqual(json.loads(completion.read_text())['cleanup']['survivors'], [])
                 finally:
                     for process in (child, unrelated):
@@ -474,7 +468,7 @@ acceptance.main()
                 self.assertTrue((root / 'cases/001/attempt-02/result.json').exists(),
                                 f'SIGTERM must finalize the case: {result.stderr.decode()}')
                 self.assertFalse(self.process_alive(child_pid))
-                completion = next((root / 'sessions').glob('satmae-*/completion.json'))
+                completion = next((root / 'sessions').glob('p2net-*/completion.json'))
                 self.assertEqual(json.loads(completion.read_text())['cleanup']['survivors'], [])
             finally:
                 if child_pid is None and (root / 'child.pid').exists(): child_pid = int((root / 'child.pid').read_text())

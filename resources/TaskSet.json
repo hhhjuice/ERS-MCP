@@ -1,7 +1,7 @@
 {
   "$schema": "schemas/task-set.schema.json",
   "schema_version": "3.1.0",
-  "catalog_version": "6.0.0",
+  "catalog_version": "7.0.0",
   "tasks": [
     {
       "task_id": "T01",
@@ -362,88 +362,6 @@
           "name": "valid_region",
           "value_type": "raster",
           "description": "参与判定的有效像素范围；无效和未观测区域不得计入正常背景。"
-        }
-      ]
-    },
-    {
-      "task_id": "T09",
-      "name": "像素级地表覆盖分类",
-      "definition": "在冻结的地表覆盖类别系统内，为提交影像的可观测像素分配覆盖类别；逐像素判定不承担实例分离，覆盖语义与实际地表用途分开表达。",
-      "input_requirements": {
-        "data_types": [
-          "optical_rgb",
-          "optical_multispectral"
-        ],
-        "observation_unit": "提交分类的影像区域或其切片，可回映原图网格",
-        "constraints": [
-          "类别只使用冻结类别系统的标识；语义未核实或不公开时以不透明标识输出，不得解释为具体覆盖含义。",
-          "逐像素判定结果保留原网格与有效范围；重采样不产生新增可判细节。",
-          "判定不带逐像素置信度时应明确说明；无效或缺测区单独表达，不得默认为任一类别。"
-        ]
-      },
-      "applicability": {
-        "preconditions": [
-          "输入影像满足所用类别系统声明的波段与尺度条件；不满足时按声明的限制如实报告。",
-          "类别系统的标识与规模可从结果中核验。"
-        ],
-        "insufficient_evidence_conditions": [
-          "影像尺度、波段或区域条件与冻结类别系统的适用范围不符。",
-          "有效观测不足以支撑像素级判定。"
-        ]
-      },
-      "outputs": [
-        {
-          "name": "land_cover_map",
-          "value_type": "raster",
-          "description": "逐像素类别标识及原图网格；未经核实的类别语义保持不透明。"
-        },
-        {
-          "name": "class_vocabulary",
-          "value_type": "string",
-          "description": "实际使用的冻结类别系统标识、规模与语义状态说明。"
-        },
-        {
-          "name": "valid_region",
-          "value_type": "raster",
-          "description": "参与判定的有效像素范围；无效区不参与类别统计。"
-        }
-      ]
-    },
-    {
-      "task_id": "T10",
-      "name": "区域功能与土地利用分类",
-      "definition": "在冻结的功能或土地利用类别系统内，判别提交区域影像支持的类别候选；不承担区域发现，功能预测不证明真实用途。",
-      "input_requirements": {
-        "data_types": [
-          "optical_rgb"
-        ],
-        "observation_unit": "已定位的区域或场景影像；同一区域的多次观测可作为一组提交",
-        "constraints": [
-          "只报告冻结类别系统内的候选及分数；分数未经校准不得解释为概率。",
-          "单次观测与多时相观测分别报告其证据条件；不将外观相似等同真实用途。",
-          "类别含非目标或无效样本类时应按其定义使用，不得并入有效功能类。"
-        ]
-      },
-      "applicability": {
-        "preconditions": [
-          "区域范围已由调用方给定；类别系统标识可从结果核验。",
-          "时序观测须提供可核验的采集时间。"
-        ],
-        "insufficient_evidence_conditions": [
-          "影像内容超出冻结类别系统的适用域。",
-          "观测条件不足以支撑功能判别。"
-        ]
-      },
-      "outputs": [
-        {
-          "name": "class_candidates",
-          "value_type": "score_vector",
-          "description": "按冻结类别系统排序的候选及分数；未校准分数只表示相对强弱。"
-        },
-        {
-          "name": "class_vocabulary",
-          "value_type": "string",
-          "description": "实际使用的冻结类别系统标识、规模与语义状态说明。"
         }
       ]
     },

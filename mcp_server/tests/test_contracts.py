@@ -155,9 +155,8 @@ def test_cardinality_numeric_schema_and_registry():
         "p2net", "p2net", "drnet", "polyworld", "pix2poly", "pix2poly",
         "roofmapnet", "asd",
     ] + ["basic_shared"] * 12 + [
-        "flair", "flair", "dpa", "dpa", "satmae", "satmae", "fmow", "fmow",
         "samroad", "prithvi", "roofmaterial", "damagetriage",
-        "mstar_sca_conet", "hifrd_segformer", "tornadonet", "sgg", "sgg",
+        "hifrd_segformer", "sgg", "sgg",
     ]
     assert [t.runtime_id for t in registry.tools] == expected
     assert registry.runtimes["p2net"].directory != registry.runtimes["drnet"].directory
@@ -168,6 +167,13 @@ def test_cardinality_numeric_schema_and_registry():
     assert registry.runtimes["basic_shared"].module == "rs_basic_operations.server"
     assert registry.runtimes["basic_shared"].kind == "mcp"
     assert all(not tool.task_ids and not tool.element_ids for tool in registry.tools if tool.category == "basic")
+
+
+def test_removed_runtime_ids_are_rejected_by_gateway_selection():
+    from ers_mcp.gateway import BenchmarkGateway
+    for runtime_id in ("flair", "satmae", "dpa", "fmow", "mstar_sca_conet", "tornadonet"):
+        with pytest.raises(ValueError, match=f"Unknown runtime ID {runtime_id!r}"):
+            BenchmarkGateway(runtime_ids=[runtime_id])
 
 
 @pytest.mark.parametrize("old_output", [

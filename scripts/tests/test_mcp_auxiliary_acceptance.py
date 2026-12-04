@@ -19,13 +19,13 @@ class AuxiliaryAcceptanceTests(unittest.TestCase):
             'scipy_process_threshold_mask': {'result': {'after': {'path': 'outputs/actual/mask.tif'}}},
         }
 
-    def test_nineteen_distinct_calls_use_current_public_input_schemas(self):
+    def test_fifteen_distinct_calls_use_current_public_input_schemas(self):
         module = self.module()
         from jsonschema import validate
         repo = Path(__file__).resolve().parents[2]
         names = [*module.MODEL_TOOLS, *module.BASIC_TOOLS]
-        self.assertEqual(len(names), 19)
-        self.assertEqual(len(set(names)), 19)
+        self.assertEqual(len(names), 15)
+        self.assertEqual(len(set(names)), 15)
         for name in names:
             with self.subTest(name=name):
                 arguments = module.auxiliary_arguments(name, self.results())

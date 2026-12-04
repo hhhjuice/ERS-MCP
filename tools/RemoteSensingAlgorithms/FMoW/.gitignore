@@ -1,6 +1,0 @@
-.venv/
-.python/
-__pycache__/
-*.pyc
-outputs/
-weights/*.model
