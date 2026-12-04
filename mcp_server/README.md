@@ -1,6 +1,6 @@
 # ERS MCP 服务
 
-Everything Remote Sensing 的 MCP 服务标识为 `everything-remote-sensing`，支持 stdio 和 Streamable HTTP，使用公共响应契约 **4.0**。完整部署包含 12 个基础操作、18 个算法执行接口和 7 个模型查询接口。网关按部署配置启动受管后端，并在全部选中的后端就绪后提供服务。
+Everything Remote Sensing 的 MCP 服务标识为 `everything-remote-sensing`，支持 stdio 和 Streamable HTTP，使用公共响应契约 **4.0**。完整部署包含 12 个基础操作、12 个算法执行接口和 3 个模型查询接口。网关按部署配置启动受管后端，并在全部选中的后端就绪后提供服务。
 
 服务同时发布 `rs_data_analysis_guide` 提示词、公共目录和结果 Schema。stdio 客户端启动本地服务。使用 Streamable HTTP 时，先在服务器启动网关，再让客户端连接其 URL。
 
@@ -28,7 +28,7 @@ set -o pipefail
 bash mcp_server/run.sh --list-runtimes | tail -n +2 | cut -f2 | xargs -r -d '\n' -n1 uv sync --frozen --project
 ```
 
-从旧布局升级时，在 `tools/RemoteSensingAlgorithms/<方法名>/` 准备各方法所需的原生组件，并按新路径同步环境。已有 `gateway.runtimes` 配置可继续使用原运行时 ID。
+从旧布局升级时，在 `tools/RemoteSensingAlgorithms/<方法名>/` 准备各方法所需的原生组件，并按新路径同步环境。已有 `gateway.runtimes` 配置可继续使用原运行时 ID。FLAIR、SatMAE、DPA、FMoW、MSTAR-SCA-CoNet 和 TornadoNet 已于 2026-12-04 移除，运行时 ID `flair`、`satmae`、`dpa`、`fmow`、`mstar_sca_conet`、`tornadonet` 不再有效；仍列出它们的配置会在启动时被网关以 `Unknown runtime ID` 拒绝。
 
 使用 `--registry` 指定自定义注册表时，把顶层 `schema_version` 从 `3.0` 改为 `4.0`，仅包含基础工具的清单也需要更新版本号。基础工具继续使用 `basic`。将算法条目的 `perception` 和 `analysis` 分类改为 `algorithm`，并把相应运行时的 `directory` 改为新方法路径。
 
@@ -90,7 +90,7 @@ uv run --frozen rsh list-mcp
 uv run --frozen rsh --workdir ./workdir
 ```
 
-`list-mcp` 应显示 `everything-remote-sensing` 服务，默认 37 个工具，示例基础部署 12 个。仓库位置或环境覆盖项改变后重新生成配置。仅修改 `roots.local.toml` 时重启客户端。将生成的配置保留在本机。
+`list-mcp` 应显示 `everything-remote-sensing` 服务，默认 27 个工具，示例基础部署 12 个。仓库位置或环境覆盖项改变后重新生成配置。仅修改 `roots.local.toml` 时重启客户端。将生成的配置保留在本机。
 
 ## 手动启动
 

@@ -1,6 +1,6 @@
 # Everything Remote Sensing 工具功能总览
 
-`tools/` 按基础操作和遥感算法工具管理后端。统一 MCP 服务 `everything-remote-sensing` 登记 **37 个接口**，其中 12 项为基础操作，18 项为算法执行，7 项为模型查询。本文逐项介绍这些接口的功能、输入、输出和适用边界。
+`tools/` 按基础操作和遥感算法工具管理后端。统一 MCP 服务 `everything-remote-sensing` 登记 **27 个接口**，其中 12 项为基础操作，12 项为算法执行，3 项为模型查询。本文逐项介绍这些接口的功能、输入、输出和适用边界。
 
 清单对应[工具注册表](registry.json)、各方法公开接口及[输入输出 Schema](contracts/schemas/)。这里说明接口能力；模型精度、跨域适用性和实际部署可用性须结合相应验收证据判断。任务与要素的支持映射由维护侧注册表管理。
 
@@ -9,8 +9,8 @@
 | 目录 | 用途 | 执行接口 | 模型查询接口 | 合计 |
 | --- | --- | ---: | ---: | ---: |
 | [BasicOperations](BasicOperations/README.md) | 栅格、几何、统计与掩膜等确定性处理 | 12 | 0 | 12 |
-| [RemoteSensingAlgorithms](RemoteSensingAlgorithms/) | 遥感算法工具，涵盖分类、检测、分割、几何提取及场景图分析 | 18 | 7 | 25 |
-| **合计** | | **30** | **7** | **37** |
+| [RemoteSensingAlgorithms](RemoteSensingAlgorithms/) | 遥感算法工具，涵盖分类、检测、分割、几何提取及场景图分析 | 12 | 3 | 15 |
+| **合计** | | **24** | **3** | **27** |
 
 [contracts/](contracts/README.md) 提供共享类型、逻辑资产解析、成果发布与协议适配，不是额外的分析工具。各方法的内部网络模块、部署脚本和维护侧评测脚本也不计入上述接口。
 
@@ -85,7 +85,7 @@
 
 ## 遥感算法工具
 
-以下 18 个方法各有独立运行时，其执行接口和模型查询接口在注册表中均归为 `algorithm`。
+以下 12 个方法各有独立运行时，其执行接口和模型查询接口在注册表中均归为 `algorithm`。
 
 ### PolyWorld 建筑候选轮廓
 
@@ -102,22 +102,6 @@
 - **输入**：一张或多张可经 PIL 解码的 RGB 影像；非 RGB 存储按原生流程转换。可用 `model_id` 选择三个冻结配置，内部缩放至 224×224；大场景须由调用方合理切片。
 - **输出**：回映到原图的闭合建筑候选多边形、几何质量标记、逐图记录及原生格式 COCO 工件。
 - **边界**：顶点预算为 192 或 144；原生面积过滤发生在 224×224 域。COCO 中固定 `score=1` 不是置信度；不提供可靠孔洞、结构线或完整实例分割保证。
-
-### FLAIR 航拍地表覆盖
-
-执行接口：`flair_predict_land_cover`。详细说明见 [FLAIR](RemoteSensingAlgorithms/FLAIR/README.md)。
-
-- **输入**：一张或多张 **512×512、至少四波段**的航拍栅格。原生流程读取 **1 基 `[4,1,2]`，即 NIR、R、G**；更大场景须先切片，不能把任意四通道当成满足条件。
-- **输出**：原输入网格的 19 类索引栅格（0–18）、显示预览、逐类像素数量与比例，以及处理记录；存在地理参考时透传 CRS 与仿射信息。
-- **边界**：当前只封装航拍单时相配置，未封装多模态融合。输出为 argmax，无逐像素置信度；公开接口保留位置编号。对照页按相同 LC-A 权重的官方配置标注 19 个中文类名，0–14 有公开逐类指标。[类别与官方配色](RemoteSensingAlgorithms/FLAIR/lc_aerial_classes.json)
-
-### SatMAE 场景功能分类
-
-执行接口：`satmae_classify_scene`。详细说明见 [SatMAE](RemoteSensingAlgorithms/SatMAE/README.md)。
-
-- **输入**：RGB 场景影像，可通过 `model_id` 选择单图或时序配置。默认时序配置以相同 `object_id` 的 1–3 张同 AOI 影像组成一组，保留提交顺序；每张须有真实 `timestamp`，格式为 `YYYY-MM-DDTHH`。未给对象 ID 时每张独立成组。单图配置逐张分类。
-- **输出**：每个样本在固定 62 类中的 top-k 类别与未校准 softmax 分数；`top_k` 为 1–62，默认 5。
-- **边界**：时序预处理将单张复制为三帧，两张以第二张补足第三帧。缩放后，只有整组宽度均大于 224 或高度均大于 224 时才保留各时相；否则（例如正方形或横竖混合组）仅取首张影像及首个时间复制三次，后续时相不参与推理。复制不构成新的时间观测；结果不输出变化位置或变化检测结论。RGB 配置的编号可按实际训练清单解释为 62 种区域功能。[RGB 中英类别表](RemoteSensingAlgorithms/SatMAE/fmow_rgb_classes.json)
 
 ### P²Net 船舶细粒度分类
 
@@ -151,22 +135,6 @@
 - **输出**：相对固定正常背景的连续异常距离、当前请求归一化分数图、原图网格回映、有效观测记录及显示预览；完整数值数组保存在工件中。
 - **边界**：固定背景的已验证条件包括约 641.409、552.947、471.120 nm 的选定波长及相容辐射、尺度和背景。读取器不应用 scale/offset 或按掩膜过滤预测；不可观测输入产生的数值不能作为观测证据。分数不是概率，不提供二值异常区域或具体异常类型。
 
-### DPA 城市地表覆盖
-
-执行接口：`dpa_predict_land_cover`。详细说明见 [DPA](RemoteSensingAlgorithms/DPA/README.md)。
-
-- **输入**：一张或多张原生 PIL 读取器可解码的影像，通过 `model_id` 选择五个冻结配置；内部转为 CMYK 四通道，采用原生滑窗流程。部分配置先缩小至 3/4，再将类别映射回输入网格。
-- **输出**：24 类索引栅格（0–23）、显示预览、逐类像素统计与处理记录；有地理参考时透传。
-- **边界**：CMYK 转换不构成新增的近红外观测；原生读取流程没有 NoData 排除策略。模型背景类在原生流程中被排除，输出无逐像素置信度；武汉配置输出值 0–23 对应网络通道 1–24。解释跨区域结果时须结合城市配置。[中英类别与色表](RemoteSensingAlgorithms/DPA/gid24_classes.json)
-
-### FMoW 场景功能分类
-
-执行接口：`fmow_classify_land_use`。详细说明见 [FMoW](RemoteSensingAlgorithms/FMoW/README.md)。
-
-- **输入**：一张或多张 RGB AOI 裁片，内部缩放至 224×224；当前只封装单一无元数据 DenseNet-161 配置。
-- **输出**：固定 63 类语义词表中的 top-k 类别和未校准 softmax 分数，包含 62 个功能类别与 `false_detection`；`top_k` 为 1–63，默认 5。
-- **边界**：逐图使用单时相证据，不做时序分组、元数据融合、目标定位或开放集拒识。整幅裁片的功能标签不等于其中每个对象的身份。
-
 ### SAM-Road 道路网络
 
 执行接口：`samroad_extract_road_network`。详细说明见 [SAM-Road](RemoteSensingAlgorithms/SAMRoad/README.md)。
@@ -199,14 +167,6 @@
 - **输出**：每个可处理建筑的五类未校准概率、预测类型和受损概率。类型为未损伤、局部屋顶损伤、屋顶完全损伤、局部结构损伤、整体结构坍塌；同时输出全量记录、CSV 和像素图层或 GeoPackage，跳过项附原因。
 - **边界**：至少一个轮廓须可评分；不负责建筑检测，不使用灾前影像。损伤类型不是连续严重度，不能作为建筑安全或宜居性鉴定。
 
-### MSTAR SCA-CoNet SAR 目标切片分类
-
-执行接口：`mstar_sca_conet_classify_targets`。详细说明见 [MSTAR-SCA-CoNet](RemoteSensingAlgorithms/MSTAR-SCA-CoNet/README.md)。
-
-- **输入**：一张或多张已定位的 SAR 目标切片，内部转灰度并缩放至 128×128。
-- **输出**：固定十类目标词表的全部未校准 softmax 概率、预测类别和处理记录。
-- **边界**：适用于相容条件下的检测后 SAR 目标切片分类；不承担整景检测、目标定位、真实部署身份确认或复数 SAR 相位分析。普通图像可解码不代表具有适用的 SAR 观测语义。
-
 ### HiFRD-SegFormer 屋顶外观材料分割
 
 执行接口：`hifrd_segformer_segment_roof_materials`。详细说明见 [HiFRD-SegFormer](RemoteSensingAlgorithms/HiFRD-SegFormer/README.md)。
@@ -214,14 +174,6 @@
 - **输入**：每次一张 RGB 航拍影像，支持 GeoTIFF、PNG、JPEG，以及有/无地理参考场景。
 - **输出**：五折集成的四类概率栅格、类别栅格、逐类像素统计和主导屋顶类别。四类为背景、安装光伏的屋顶、金属坡屋顶、非金属平屋顶。
 - **边界**：输出是像素语义类别，不标识独立屋顶实例或建筑轮廓，也不验证实际建材成分。上游代码、数据及权重的许可尚待确认，分发条件见方法说明。
-
-### TornadoNet 街景建筑损伤检测
-
-执行接口：`tornadonet_detect_building_damage`。详细说明见 [TornadoNet](RemoteSensingAlgorithms/TornadoNet/README.md)。
-
-- **输入**：一张或多张单时相 RGB **街景**影像，`score_threshold` 默认 0.25。
-- **输出**：二维建筑检测框、DS0–DS4 可见损伤类别、`damage_level`、未校准检测分数，以及 CSV、预览和处理记录。
-- **边界**：街景视角适用性不能直接推广到俯视遥感影像。不使用灾前影像，不恢复建筑 footprint；检测得分不是完整类别概率向量，不能代替结构鉴定。
 
 ### SGG-ToolKit 场景图
 
@@ -233,23 +185,19 @@
 
 ## 模型查询接口
 
-以下 7 个接口均接收 `{}`，用于只读查询冻结配置；不运行影像算法，不提供训练或在线下载。
+以下 3 个接口均接收 `{}`，用于只读查询冻结配置；不运行影像算法，不提供训练或在线下载。
 
 | 接口 | 查询内容 | 使用时的解释 |
 | --- | --- | --- |
 | `p2net_list_models` | 唯一部署船舶模型、完整有序的 42 类具名船型词表、闭集与分数语义。 | 响应为 `result.model`，不是可任意切换模型的列表；分类接口仍使用固定模型。 |
 | `pix2poly_list_models` | 三个建筑多边形模型配置、默认配置、类别体系与文件存在状态。 | 查询结果用于了解可选 `model_id`；不同配置的顶点预算和适用条件仍须核实。 |
-| `flair_list_models` | 单一航拍地表覆盖配置、19 类体系及文件存在状态。 | 查询限航拍配置，类别编号可查 [LC-A 类别表](RemoteSensingAlgorithms/FLAIR/lc_aerial_classes.json)。 |
-| `satmae_list_models` | 单图 RGB 与时序两个场景分类配置、62 类体系及文件存在状态。 | 选择时序配置后仍须提供采集时间及相容的同 AOI 观测。 |
-| `dpa_list_models` | 五个冻结地表覆盖配置、默认配置、24 类体系及文件存在状态。 | 武汉配置的 24 类名称见 [GID-24 类别表](RemoteSensingAlgorithms/DPA/gid24_classes.json)。城市配置标识用于选择模型。 |
-| `fmow_list_models` | 单一无元数据功能分类配置、含 `false_detection` 的 63 类体系及文件存在状态。 | 不提供元数据融合或时序模型。 |
 | `sgg_list_models` | 单一 RPCM HBB SGDet 配置、48 对象类/58 关系类体系及文件存在状态。 | CUDA 引擎输出的位置编号可查 [STAR HBB 字典](RemoteSensingAlgorithms/SGGToolkit/star_hbb_classes.json)。 |
 
-后六项查询返回 `result.models` 及默认模型标识等摘要；其中 `available` 仅表示部署文件存在，不证明哈希校验、模型加载、设备推理或科学适用性已经通过。
+后两项查询返回 `result.models` 及默认模型标识等摘要；其中 `available` 仅表示部署文件存在，不证明哈希校验、模型加载、设备推理或科学适用性已经通过。
 
 ## 部署与详细契约
 
-统一网关位于 [mcp_server/](../mcp_server/README.md)。基础工具共用一个环境，18 个算法方法各有独立环境，共计 19 个后端运行时。网关启动时连接登记后端，须按服务说明准备运行环境、原生组件和集中模型资产；大型权重不随 Git 分发，推理不自动下载。
+统一网关位于 [mcp_server/](../mcp_server/README.md)。基础工具共用一个环境，12 个算法方法各有独立环境，共计 13 个后端运行时。网关启动时连接登记后端，须按服务说明准备运行环境、原生组件和集中模型资产；大型权重不随 Git 分发，推理不自动下载。
 
 公共接口以 [Schema 快照](contracts/schemas/) 和各方法请求类型为准：`<tool_id>.input.schema.json` 定义参数，`<tool_id>.output.schema.json` 定义响应。部署变量、资产根及私有审计说明见 [共享契约](contracts/README.md) 和 [统一服务说明](../mcp_server/README.md)；各方法的来源、许可证、设备条件与验收记录见上文对应 README。
 

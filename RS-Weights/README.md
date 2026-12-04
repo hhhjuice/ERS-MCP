@@ -13,17 +13,11 @@
 | `Prithvi-EO/` | 2 份洪水/火烧迹地分割权重 | [manifest.json](Prithvi-EO/manifest.json) |
 | `RoofMaterial/` | 12 份屋顶材料 CNN 集成权重 | [manifest.json](RoofMaterial/manifest.json) |
 | `DamageTriage/` | 1 份建筑损伤类型权重 | [manifest.json](DamageTriage/manifest.json) |
-| `MSTAR-SCA-CoNet/` | 1 份 SAR 目标分类权重 | [manifest.json](MSTAR-SCA-CoNet/manifest.json) |
 | `HiFRD-SegFormer/` | 5 份五折屋顶材料分割权重 | [manifest.json](HiFRD-SegFormer/manifest.json) |
-| `TornadoNet/` | 1 份建筑损伤检测权重 | [manifest.json](TornadoNet/manifest.json) |
-| `FLAIR/` | 1 份航拍地表覆盖权重 | [manifest.json](FLAIR/manifest.json) |
 | `Pix2Poly/` | 3 份建筑多边形权重 | [manifest.json](Pix2Poly/manifest.json) |
-| `SatMAE/` | 2 份场景分类权重 | [manifest.json](SatMAE/manifest.json) |
-| `DPA/` | 5 份城市地表覆盖 U-Net 权重 | [manifest.json](DPA/manifest.json) |
-| `FMoW/` | 1 份土地利用分类权重 | [manifest.json](FMoW/manifest.json) |
-| `SGGToolkit/` | 1 份 RPCM SGDet 场景图检查点、1 份 Swin-L 检测器权重、1 份 GloVe 词嵌入包与 1 份冻结统计缓存 | [manifest.json](SGGToolkit/manifest.json) |
+| `SGGToolkit/` | 1 份 RPCM SGDet 场景图检查点、1 份 Swin-L 检测器权重、2 份 HBB/OBB 剪枝自编码器权重、1 份 GloVe 词嵌入包与 1 份冻结统计缓存 | [manifest.json](SGGToolkit/manifest.json) |
 
-清单登记合计 55 项资产、30924578708 字节。本轮集中化 FLAIR、Pix2Poly、SatMAE、DPA 与 FMoW 共 12 项资产，补齐 ASD、DRNet、P2Net、PolyWorld、RoofMapNet 此前仅登记清单未迁入载荷的 13 项组件，并新登记 SGG-ToolKit 引擎的 4 项资产（含 GloVe 词嵌入与冻结统计缓存，GloVe 解压目录随同部署但不计入清单）；上述各方法工具包内的旧 `weights/` 副本已在复核一致后撤除。基础操作不使用模型权重。候选方法工作区及历史归档不属于本目录的部署清单。
+清单登记合计 46 项资产、22285221852 字节，按各目录 manifest.json 统计；FLAIR、SatMAE、DPA、FMoW、MSTAR-SCA-CoNet、TornadoNet 已于 2026-12-04 移除。本轮集中化 FLAIR、Pix2Poly、SatMAE、DPA 与 FMoW 共 12 项资产，补齐 ASD、DRNet、P2Net、PolyWorld、RoofMapNet 此前仅登记清单未迁入载荷的 13 项组件，并新登记 SGG-ToolKit 引擎的 4 项资产（含 GloVe 词嵌入与冻结统计缓存，GloVe 解压目录随同部署但不计入清单）；上述各方法工具包内的旧 `weights/` 副本已在复核一致后撤除。基础操作不使用模型权重。候选方法工作区及历史归档不属于本目录的部署清单。
 
 ## 部署与校验
 

@@ -1,6 +1,6 @@
 # ERS-MCP
 
-Everything Remote Sensing 是一个统一的遥感 MCP 服务，服务标识为 `everything-remote-sensing`。它通过 stdio 或 Streamable HTTP 发布 **37 个工具**，包括 12 项基础操作、18 项算法执行接口和 7 项模型查询接口。服务管理 18 个算法方法的 19 个后端运行时，公共响应契约版本为 4.0。
+Everything Remote Sensing 是一个统一的遥感 MCP 服务，服务标识为 `everything-remote-sensing`。它通过 stdio 或 Streamable HTTP 发布 **27 个工具**，包括 12 项基础操作、12 项算法执行接口和 3 项模型查询接口。服务管理 12 个算法方法的 13 个后端运行时，公共响应契约版本为 4.0。
 
 本仓库迁移自 `hhhjuice/RS-BenchMark@64d9f62dd4096b4bf57dc130a24ded34940c32ef`。迁移保留原有相对路径、公开接口、资源、Schema、锁文件和测试，不包含前向运行与离线评分系统。
 
@@ -23,7 +23,7 @@ mkdir -p RS-Data/data RS-Data/outputs
 bash mcp_server/run.sh --list-runtimes
 ```
 
-默认部署会启动清单中的全部 19 个后端，发布 37 个工具。各后端使用独立的冻结环境，完整部署步骤和原生组件要求见[网关安装说明](mcp_server/README.md#安装)。
+默认部署会启动清单中的全部 13 个后端，发布 27 个工具。各后端使用独立的冻结环境，完整部署步骤和原生组件要求见[网关安装说明](mcp_server/README.md#安装)。
 
 如只需基础操作，安装基础后端，并在本机配置文件 `mcp_server/roots.local.toml` 中加入以下设置。这个部署发布 12 个工具，使用 CPU。
 
@@ -78,6 +78,6 @@ mcp_server/.venv/bin/python scripts/validate_tool_weights.py
 ## 部署边界
 
 - 模型二进制不随源码仓库分发，须按 `RS-Weights/` 中各方法清单单独部署；缺失权重不代表源码缺失。
-- 契约测试、基础工具迁移验收、完整 37 工具启动、真实权重推理和模型精度是不同验证层级，不得相互替代。
+- 契约测试、基础工具迁移验收、完整 27 工具启动、真实权重推理和模型精度是不同验证层级，不得相互替代。
 - 原生 wheel、扩展、Python 版本和设备要求以各方法 README、锁文件及 `build-info/` 为准。
 - `docs/` 中的历史设计和验收记录只提供来源上下文，不构成本仓库当前版本的验证结论。
