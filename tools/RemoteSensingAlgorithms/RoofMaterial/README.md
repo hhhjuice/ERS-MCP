@@ -5,8 +5,6 @@
 | 项 | 值 |
 | --- | --- |
 | 工具 | `roofmaterial_classify_materials` |
-| 任务 | T05 可见外观/材料属性识别 |
-| 要素 | `roof` |
 | 模型 | 12 个 Keras CNN 集成，`roofmaterial-namur-ensemble-v1` |
 | 状态 | 真实权重 CPU/GPU 推理、CLI/Python/MCP 契约验收 |
 
@@ -24,9 +22,10 @@ mcp_server/.venv/bin/python scripts/algorithm_device_acceptance.py native-libs \
 
 ## 输入输出
 
+- 输入路径支持本地 POSIX 绝对路径及可选 `data_root` 相对路径（包括 `data/...`、`outputs/...` 或无前缀相对路径，拒绝 `repo/...`）。
 - 输入必须是 64×64 三通道 uint8 RGB；工具逆向使用上游保存的 BGR 训练顺序。
 - 预处理遵循上游：逐通道 CLAHE、亮度统计、除以 255、HOG 各向异性旋转。
-- 输出 12 类未校准 softmax 概率、argmax 材料类别、集成成员数及处理记录。
+- 输出 12 类未校准 softmax 概率、argmax 材料类别、集成成员数及处理记录（均写入 `output_root` 下的 `outputs/roofmaterial/<run_id>/`）；公开响应直接包含 `model` 与 `runtime` 字段。
 - 12 类：太阳能板、棕瓦、橙瓦、黑瓦、深色防水膜、白色防水膜、含石棉石板、无石棉石板、波纹石棉水泥板、砾石、植被屋顶、金属。
 - 不检测屋顶，不证明材料化学成分，不评价损坏状态；亮度超出训练范围时输出弱证据警告。
 

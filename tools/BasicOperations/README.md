@@ -1,6 +1,6 @@
 # 基础操作工具
 
-公共契约为 `4.0`。窗口读取与网格重采样工具版本为 `4.0.1`，其余工具为 `4.0.0`。请求只保留分析操作参数，未知字段被拒绝，响应固定 JSON。设备、批量、预览数量和内存由部署环境配置，见 [共享契约](../contracts/README.md)。模型、权重和运行设备证据只写维护侧 `RS_TOOL_AUDIT_ROOT`，不进入公开响应或完整成果。
+公共契约为 `4.0`。窗口读取与网格重采样工具版本为 `4.0.1`，其余工具为 `4.0.0`。请求只保留分析操作参数，未知字段被拒绝，响应固定 JSON。设备、批量、预览数量和内存由部署环境配置，见 [共享契约](../contracts/README.md)。公共响应 `Envelope` 公开返回 `runtime`（固定 `cpu` 与耗时）及 `model: null`，依赖版本记录在 `processing.json` 中。
 
 
 `everything-remote-sensing` 统一服务发布 12 项确定性操作，共用一个 Python 3.11 uv 环境和受统一网关管理的后端。包版本 `3.1.1`，公共响应契约 `4.0`。基础工具固定使用 CPU，设备参数不对外暴露。正式运行离线执行，不下载权重或数据。
@@ -14,7 +14,7 @@ uv sync --project mcp_server --frozen
 uv sync --project tools/BasicOperations --frozen
 ```
 
-客户端自动启动 `everything-remote-sensing`。仅启用基础后端时可以发现 12 个工具。公开请求使用 `data/...`、`outputs/...`，拒绝绝对资产路径、路径跳转、越界符号链接和未知参数。
+客户端自动启动 `everything-remote-sensing`。仅启用基础后端时可以发现 12 个工具。输入支持本地 POSIX 绝对路径及 `data_root` 相对路径（包括 `data/...`、`outputs/...` 或省略前缀的 `data_root` 相对路径），拒绝 `.`/`..` 路径跳转、`repo/...` 内部引用、配置根目录下的越界符号链接和未知参数。
 
 ```bash
 tools/BasicOperations/.venv/bin/python -m rs_basic_operations \
@@ -66,7 +66,7 @@ assert response.status == "success"
 
 | 编号 | 工具 | 输入与输出 |
 | --- | --- | --- |
-| B01 | `rasterio_inspect_raster_metadata` | 单个逻辑资产；只读文件头，返回尺寸、存储波段、dtype、颜色解释、系数、nodata、掩膜声明、地理参考状态及可解析的 ENVI 波长。 |
+| B01 | `rasterio_inspect_raster_metadata` | 单个本地栅格资产；只读文件头，返回尺寸、存储波段、dtype、颜色解释、系数、nodata、掩膜声明、地理参考状态及可解析的 ENVI 波长。 |
 | B03 | `rasterio_read_raster_window` | 波段、窗口、目标尺寸；窗口栅格、浏览图、有效域及双向原图映射。 |
 | B04 | `pillow_render_raster_view` | 1/3 个显示波段、固定/分位数拉伸、几何/热图；PNG、配方及预览映射。 |
 | B05 | `rasterio_clip_raster_aoi` | 窗口或 AOI，矩形/方形/多边形模式；裁片、独立 AOI/观测掩膜、ID 及变换。 |
@@ -85,7 +85,7 @@ assert response.status == "success"
 
 - 支持本地 GTiff、PNG、JPEG、ENVI 数值栅格及可靠仿射参考；不支持 VRT、跨 CRS 转换、旋转裁片、三维量测或跨窗实例去重。B01 能报告 RPC/GCP 声明，处理工具仍拒绝这类非仿射参考。无 CRS 不补造地图坐标。像素/投影图层采用版本化 JSON，不称为经纬度 GeoJSON。
 - B01 请求仅为 `{"inputs":[{"path":"data/scene.tif"}]}`。元数据按 `reported`、`missing`、`invalid`、`unsupported` 表达；scale/offset 是驱动报告值或默认 1/0，不能证明真实标定。nodata 的 NaN/无穷用显式字符串哨兵表达，所有数值 JSON 均有限。掩膜 flags 仅为声明，不代表已检查像素有效率；复杂 dtype 可探查，不表示现有像素处理支持复数。
-- B01 只导出标准化单位和可识别的 EPSG 编号；自定义 CRS 标为不支持导出，仍保留仿射/GCP/RPC 存在状态。波长仅解析 ENVI 的逐波段数值及单位，数量必须匹配；其他格式标为不支持解析。任意 tags、波段名称、来源文字和绝对路径不公开，不推断传感器、采集时间、物理模态或校准真实性。不生成预览、统计或有效域；需要时调用现有读窗及统计工具。
+- B01 只导出标准化单位和可识别的 EPSG 编号；自定义 CRS 标为不支持导出，仍保留仿射/GCP/RPC 存在状态。波长仅解析 ENVI 的逐波段数值及单位，数量必须匹配；其他格式标为不支持解析。任意 tags、波段名称和来源文字不公开，不推断传感器、采集时间、物理模态或校准真实性。不生成预览、统计或有效域；需要时调用现有读窗及统计工具。
 - 像素采用连续 `(x,y)` 左上角边界原点；B08 可显式接收索引中心，输出恒为边界坐标。六参数 `[a,b,c,d,e,f]` 表示 `x'=a*x+b*y+c, y'=d*x+e*y+f`，按矩阵列表顺序作用。
 - 地图图层须核对参考资产真实 CRS；shape 相同不证明同网格。量测使用实际投影单位或 px/px²，不直接将经纬度用于米制量测。几何关系不证明语义归属。
 - 不隐式应用 scale/offset。类别/实例/掩膜只用 nearest，连续值默认 bilinear，独立计算有效权重。`output_dtype=preserve` 默认保留源 dtype，整数插值明确舍入和范围裁剪；定量输出可选择 float32/float64。
@@ -99,13 +99,13 @@ assert response.status == "success"
 
 每次调用新建 `outputs/<tool_id>/<run_id>/`，保存完整 `predictions.json`、`summary.json`、`processing.json`、工件哈希和最后写入的成功 `status.json`。预览不截断完整成果。中断目录不能消费或自动重放；强杀可能留下 `running` 状态。
 
-B01 的处理记录明确 `read_scope=header_only`，未读取像素数组或像素掩膜。它为 Agent 自主探查提供能力，不要求固定调用顺序。[五维能力评估方案](../../docs/benchmark构建方法/rs-benchmark-five-dimension-evaluation-plan-2026-10-26.md)中的 D0 单独评价覆盖算法输入兼容性所需的核心基础属性判断准确率，D1 继续评价要素提取；当前 D0 已按 22 项结构化属性与冻结标注直接比较。D0 不以工具种类、调用次数、成功状态或是否有探查记录作为得分门槛，工具原始响应也不自动视为 Agent 的判断。文件头声明与像素统计须区分，最终判断仍须与独立审核参考比较。
+B01 的处理记录明确 `read_scope=header_only`，未读取像素数组或像素掩膜，文件头声明与像素统计须区分。
 
 B03/B04 返回 PNG 资产引用，最长边默认 1024；不重复内嵌图片。智能体使用 read_image 查看预览。CLI/Python/MCP 的结构化结果一致。
 
-几何源可为 `kind=inline` 图层、`kind=layer` 资产或 `kind=result` 的完整成功 `predictions.json`。适配器读取检测框、建筑候选和屋顶线，由调用方以 `ids/image_path` 选择，不依赖预览或维护映射。
+几何源可为 `kind=inline` 图层、`kind=layer` 资产或 `kind=result` 的完整成功 `predictions.json`。适配器读取检测框、建筑候选和屋顶线，由调用方以 `ids/image_path` 选择。
 
-维护侧五方法衔接须从真实颜色解释显式选择 RGB，不能把 RGBA 四波段或任意伪彩当原生 RGB。P²Net 内置 224 适配；RoofMapNet 使用全有效方形上下文裁片再适配 512；ASD 使用原始距离 TIFF 与 `scores_asset` 的 `valid_native`。不修改模型推理行为或合并不同词表。
+与下游算法工具衔接时须从真实颜色解释显式选择 RGB，不能把 RGBA 四波段或任意伪彩当原生 RGB。P²Net 内置 224 适配；RoofMapNet 使用全有效方形上下文裁片再适配 512；ASD 使用原始距离 TIFF 与 `scores_asset` 的 `valid_native`。不修改模型推理行为或合并不同词表。
 
 ## 验收
 
@@ -113,10 +113,9 @@ B03/B04 返回 PNG 资产引用，最长边默认 1024；不重复内嵌图片�
 tools/BasicOperations/.venv/bin/python -m pytest tools/BasicOperations/tests -q
 mcp_server/.venv/bin/python mcp_server/scripts/export_schemas.py
 mcp_server/.venv/bin/python -m pytest tools/contracts/tests mcp_server/tests -q
-uv run scripts/validate_benchmark_catalogs.py
 uv run --with jsonschema==4.23.0 python -m unittest discover -s scripts/tests -v
 ```
 
-`tests/acceptance/validate_pipelines.py` 使用真实分类 stdio 服务验证同场景三分支。`validate_relocation.py` 在中文/空格目录离线重建共享环境，验证无关 cwd 启动、代表性操作及十条只读问答。样本、设备、缓存和工作目录通过维护参数提供，两脚本的 `--help` 列出具体参数，不随公开包安装。
+`tests/acceptance/validate_pipelines.py` 使用真实分类 stdio 服务验证同场景三分支。`validate_relocation.py` 在中文/空格目录离线重建共享环境，验证无关 cwd 启动与代表性操作。样本、设备、缓存和工作目录通过部署参数提供，两脚本的 `--help` 列出具体参数，不随公开包安装。
 
 当前基础工具的契约回归位于本方法的 `tests/test_*.py`。网关中的 `test_basic_deployment_from_another_workdir` 覆盖轻量部署的真实 stdio 调用与几何量测。[网关验收说明](../../mcp_server/README.md#维护与验收)

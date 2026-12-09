@@ -1,6 +1,6 @@
 # ASD 光谱影像异常分数推理
 
-公共契约为 `4.0`，工具版本为 `4.0.0`。请求只保留分析操作参数，未知字段被拒绝，响应固定 JSON。设备、批量、预览数量和内存由部署环境配置，见 [共享契约](../../contracts/README.md)。模型、权重和运行设备证据只写维护侧 `RS_TOOL_AUDIT_ROOT`，不进入公开响应或完整成果。
+公共契约为 `4.0`，工具版本为 `4.0.0`。请求只保留分析操作参数，未知字段被拒绝，响应固定 JSON。设备、批量、预览数量和内存由部署环境配置，见 [共享契约](../../contracts/README.md)。模型与运行设备信息通过公开响应的 `model` 与 `runtime` 字段返回。
 
 
 `asd_detect_anomalies` 通过统一服务 `everything-remote-sensing` 发布，工具版本 **4.0.0**，公共响应契约 **4.0**。固定模型为 `asd-spectral-anomaly-v1`，四份网络权重与正常背景统计量在部署阶段准备；调用方只提供待推理影像。
@@ -45,7 +45,7 @@ response = detect_anomalies(
 )
 ```
 
-CLI 支持 `predict --input-json request.json`；控制文件可使用本机路径，文件内影像仍须使用 `data/...` 或 `outputs/...` 逻辑资产引用。拒绝绝对影像路径、根外跳转、越界符号链接和未知参数。固定模型不能通过请求更换。
+CLI 支持 `predict --input-json request.json`；控制文件及 `inputs[].path` 均支持本机绝对路径或可选 `data_root` 相对路径（包括 `data/...` 与 `outputs/...`），拒绝路径穿越（`..`）、`repo/...` 内部引用、相对路径的根外符号链接及未知参数。固定模型不能通过请求更换。
 
 部署变量 `RS_TOOL_DEVICE` 支持 `auto|cpu|cuda:N`；auto在CUDA可用时选cuda:0，否则选CPU，显式设备失败不自动切换。CPU默认4线程，可用部署环境变量 `RS_TOOL_CPU_THREADS` 设置。GPU使用float32并关闭TF32。后端在持续连接内按设备缓存模型，调用串行执行。
 
@@ -85,4 +85,4 @@ CLI 支持 `predict --input-json request.json`；控制文件可使用本机路�
 
 [验收报告与复跑命令](../../../docs/候选方法复现结果记录/ASD/mcp-v1/README.md)记录当前源码、环境和资产摘要。推理与接口可用性不等于跨域精度或完整任务验收。上游出处与许可见[NOTICE](NOTICE)、[LICENSE](LICENSE)；维护脚本位于 `tests/`，不随公开接口wheel发布。
 
-当前4.0验证入口是本方法 `test_*.py` 的契约回归和本轮 Harness 前向运行。历史 `tests/acceptance`、独立部署/迁移验收脚本及其报告保留原契约和原设备条件，尚未全部迁移至4.0，不作为本轮已复跑通过的证明；本轮不进行标注对比或精度评分。
+当前4.0验证入口是本方法 `tests/test_*.py` 的契约回归与统一网关公开测试。历史 `tests/acceptance`、独立部署/迁移验收脚本及其报告保留原契约和原设备条件，尚未全部迁移至4.0，不作为本轮已复跑通过的证明；本轮不进行标注对比或精度评分。

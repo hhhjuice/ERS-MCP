@@ -2,7 +2,7 @@
 
 `tools/` 按基础操作和遥感算法工具管理后端。统一 MCP 服务 `everything-remote-sensing` 登记 **27 个接口**，其中 12 项为基础操作，12 项为算法执行，3 项为模型查询。本文逐项介绍这些接口的功能、输入、输出和适用边界。
 
-清单对应[工具注册表](registry.json)、各方法公开接口及[输入输出 Schema](contracts/schemas/)。这里说明接口能力；模型精度、跨域适用性和实际部署可用性须结合相应验收证据判断。任务与要素的支持映射由维护侧注册表管理。
+清单对应[工具注册表](registry.json)、各方法公开接口及[输入输出 Schema](contracts/schemas/)。这里说明接口能力；模型精度、跨域适用性和实际部署可用性须结合相应验收证据判断。
 
 ## 目录与接口数量
 
@@ -12,7 +12,7 @@
 | [RemoteSensingAlgorithms](RemoteSensingAlgorithms/) | 遥感算法工具，涵盖分类、检测、分割、几何提取及场景图分析 | 12 | 3 | 15 |
 | **合计** | | **24** | **3** | **27** |
 
-[contracts/](contracts/README.md) 提供共享类型、逻辑资产解析、成果发布与协议适配，不是额外的分析工具。各方法的内部网络模块、部署脚本和维护侧评测脚本也不计入上述接口。
+[contracts/](contracts/README.md) 提供共享类型、输入与资产路径解析、成果发布与协议适配，不是额外的分析工具。各方法的内部网络模块、部署脚本和维护侧评测脚本也不计入上述接口。
 
 导航：[共用约定](#共用调用与结果约定) · [基础操作](#基础操作) · [遥感算法工具](#遥感算法工具) · [模型查询](#模型查询接口) · [部署与详细契约](#部署与详细契约)
 
@@ -36,13 +36,13 @@
 }
 ```
 
-公开资产引用使用 `data/...` 或 `outputs/...`；`repo/...` 用于内部部署资产解析。请求拒绝绝对路径、根外跳转、越界符号链接和未知参数。设备、批量、预览数量、内存预算与实际输出根由部署配置控制，不作为公开请求字段；个别工具具有独立的显示尺寸等操作参数。
+本地 stdio / CLI / Python 模式下，工具输入支持本地 POSIX 绝对路径（禁止仓库 `repo` 内部路径），以及可选 `data_root` 相对路径（包括 `data/...`、`outputs/...` 或无前缀的 `data_root` 相对路径，如 `/path/to/scene.tif`、`data/incoming/ship.png` 或 `incoming/ship.png`）；Streamable HTTP 模式下由网关强制 `ERS_INPUT_POLICY=confined`，输入仅限于 `data_root` 与 `output_root` 内。请求拒绝 `repo/...` 与仓库内部绝对路径、`~` 前缀、URL/VFS 协议、`..` 路径穿越、根外符号链接和未知参数。设备、批量、预览数量、内存预算与实际输出根由部署配置控制，不作为公开请求字段；个别工具具有独立的显示尺寸等操作参数。
 
 调用不要求提供数据集名称。可解码、尺寸相同或物理类型相同，都不能代替波段含义、辐射数值域、尺度、视角和可观测性的核实。
 
 ### 结果与坐标
 
-工具使用公共响应契约 `schema_version="4.0"`，工具自身版本按接口分别记录。响应包含 `tool_id`、`tool_version`、`run_id`、`status`、`inputs`、`result`、`artifacts`、`warnings` 和 `error`。`status` 为 `success`、`error` 或 `cancelled`；失败或取消时不返回成功结果。
+工具使用公共响应契约 `schema_version="4.0"`，工具自身版本按接口分别记录。响应包含 `tool_id`、`tool_version`、`run_id`、`status`、`inputs`、`model`、`runtime`、`result`、`artifacts`、`warnings` 和 `error`。`status` 为 `success`、`error` 或 `cancelled`；失败或取消时不返回成功结果与 `model`/`runtime` 元数据。12 项基础操作返回 `model=null` 与 CPU `runtime`；12 项算法执行接口返回 `model`（`ModelInfo` 或 `PublicModelInfo`）与 `runtime`；3 项模型查询接口返回 `model=null`、`runtime=null`。
 
 执行接口将完整成果保存到 `outputs/...`，通过 `artifacts` 给出逻辑路径、文件大小和 SHA-256。响应中的列表可能受预览上限截断；具有 `total_count`、`returned_count`、`preview_truncated` 的结果须结合这些字段判断完整性，并读取完整成果。只读模型查询不执行影像推理。
 
@@ -199,6 +199,6 @@
 
 统一网关位于 [mcp_server/](../mcp_server/README.md)。基础工具共用一个环境，12 个算法方法各有独立环境，共计 13 个后端运行时。网关启动时连接登记后端，须按服务说明准备运行环境、原生组件和集中模型资产；大型权重不随 Git 分发，推理不自动下载。
 
-公共接口以 [Schema 快照](contracts/schemas/) 和各方法请求类型为准：`<tool_id>.input.schema.json` 定义参数，`<tool_id>.output.schema.json` 定义响应。部署变量、资产根及私有审计说明见 [共享契约](contracts/README.md) 和 [统一服务说明](../mcp_server/README.md)；各方法的来源、许可证、设备条件与验收记录见上文对应 README。
+公共接口以 [Schema 快照](contracts/schemas/) 和各方法请求类型为准：`<tool_id>.input.schema.json` 定义参数，`<tool_id>.output.schema.json` 定义响应。部署变量与资产根说明见 [共享契约](contracts/README.md) 和 [统一服务说明](../mcp_server/README.md)；各方法的来源、许可证、设备条件与验收记录见上文对应 README。
 
-工具发现和公开能力说明用于表达真实输入、输出与限制；维护侧注册映射、评分参考和路由资料不应加入被评智能体的自主规划提示。工具成功调用、模型预测正确与完整评测链路正确分别核验。
+工具发现和公开能力说明用于表达真实输入、输出与限制。工具成功调用、模型预测正确与科学适用性须分别核验。

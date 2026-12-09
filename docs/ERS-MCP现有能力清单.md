@@ -32,7 +32,7 @@
 
 ## 算法工具与任务场景
 
-下表按使用者要交付的成果组织。T01–T08、T11、T12 对应公共任务集，模型查询均接收 `{}`，可在同一场景下查配置或词表。注册表对 T02、T04、T07、T12 的支持均标为部分覆盖，其余任务的支持范围需结合具体方法与输入判断。[公共任务集][tasks] · [逐方法输入与输出][tooling] · [任务支持映射][registry]
+下表按使用者要交付的成果组织。T01–T08、T11、T12 对应 `tools/registry.json` 中的内部任务分组（`task_ids`），不再对应已移除的公开 `resources/TaskSet.json`；模型查询均接收 `{}`，可在同一场景下查配置或词表。注册表对 T02、T04、T07、T12 的支持均标为部分覆盖，其余任务的支持范围需结合具体方法与输入判断。[逐方法输入与输出][tooling] · [任务支持映射][registry]
 
 ### 目标定位与切片识别（T01–T03）
 
@@ -77,8 +77,8 @@
 ## 服务与证据范围
 
 - **部署与发现。** 当前服务名为 `everything-remote-sensing`，支持 stdio 与 Streamable HTTP。全量部署包含 1 个基础后端和 12 个方法后端。2026-11-20 的历史在线核对以 `f85ceb1` 为源码基准，记录了 37 个工具 ID 一致、7 项模型查询及 4 项资源读取成功，其中 3 项公共 JSON 与当时的源码文件一致。除 P2Net 外，另外 6 项查询的 13 条配置当时均报告 `available=true`，字段指部署文件存在。2026-11-23 的本地 stdio 集成测试也核验了全量工具发现结果和 37 对输入输出 Schema。可用 `git show f85ceb1:tools/registry.json` 查看历史注册表。[部署说明][deployment]
-- **资源与提示词。** 网关提供 `rs_data_analysis_guide`、`rs://catalogs/task-set`（10 项任务）、`rs://catalogs/global-element-list`（12 类要素）及 `rs://schemas/data-analysis-result`。目录版本均为 7.0.0。当前 `structured-input-v3` 结果顶层为 `status`、`input`、`elements`、`tasks`，其中 `input` 描述一个主观测。[任务集][tasks] · [要素目录][elements] · [结果 Schema][result]
-- **资产与交付。** 公共响应 4.0 返回工具版本、`run_id`、状态、输入、结果、`artifacts`、警告和结构化错误。分析链用 `data/…` 和 `outputs/…` 交接资产，计数和量测应读取完整产物。HTTP 额外提供 `rs://transfers/http`，上传单文件默认上限 1 GiB，下载按 `resource_link`、大小与 SHA-256 对照。[共享契约][contracts] · [HTTP 文件传输][deployment]
+- **资源与提示词。** 当前服务已移除原业务提示词（`rs_data_analysis_guide`）及目录/Schema 资源（`rs://catalogs/*`、`rs://schemas/*`）；上文 2026-11-20 `f85ceb1` 的资源核对仅作历史记录保留。现行 stdio 模式仅暴露工具接口（不暴露 Prompt 或业务 Resource）；Streamable HTTP 模式仅额外暴露 `rs://transfers/http`，用于远程文件上传与产物下载。[部署与传输说明][deployment]
+- **资产与交付。** 公共响应 `Envelope` 4.0 直接返回 `tool_version`、`run_id`、状态、输入、`model`、`runtime`、结果、`artifacts`、警告和结构化错误：算法执行接口返回 `model` 与 `runtime`，基础操作返回 `model=null` 与 CPU `runtime`，模型查询及失败/取消响应均返回 `model=null` 与 `runtime=null`。本地 stdio / CLI / Python 模式下，工具输入支持本地 POSIX 绝对路径（禁止 `repo/...` 与仓库内部路径）及可选 `data_root` 相对路径（`data/...`、`outputs/...` 或无前缀相对路径）；Streamable HTTP 模式强制启用 `ERS_INPUT_POLICY=confined`，输入仅限于 `data_root` 与 `output_root`（拒绝宿主机绝对路径）。所有产物统一写入 `outputs/...`，计数和量测应读取完整产物；HTTP 上传单文件默认上限 1 GiB，下载按 `resource_link`、大小与 SHA-256 对照。[共享契约][contracts] · [HTTP 文件传输][deployment]
 
 ## 双时相变化检测候选
 
@@ -137,7 +137,7 @@
 
 1. **给两期资产明确角色。** 在新方法请求类型中显式绑定 `before`、`after`、采集时间或合成时间段、传感器、波段和单位。检查 CRS、仿射网格、覆盖范围和配准残差，同网格后取两期观测有效域交集。存储值先按产品约定解码。类别栅格采用最近邻，光学云影及 SAR 无效像元排除。当前基础工具可做元数据检查、窗口裁剪和同 CRS 仿射重采样。跨 CRS 重投影、影像配准及检索原始影像仍需额外处理。[基础操作与边界][basic]
 2. **沿用项目的工具发布方式。** 方法放在 `tools/RemoteSensingAlgorithms/<方法>/`，独立锁定依赖。在 `tools/contracts/` 定义 Pydantic 类型，在 `tools/registry.json` 登记 `algorithm` 和运行时，再由 `mcp_server/scripts/export_schemas.py` 生成 Schema。需要权重的方法记录来源、适用许可、版本和 SHA-256，按 `RS-Weights/<方法>/` 部署。训练及基准评估在维护侧完成，公开工具接收影像资产并返回推理结果。[共享契约][contracts] · [注册表][registry] · [权重管理][weights]
-3. **让变化成果能接着使用。** 响应沿用 4.0，`result` 记录两期引用、共同网格、有效像元数、变化方向和单位，`artifacts` 引用完整有效域和变化栅格、矢量或断面表。将无效区与“已观测且未变”独立编码。已有矢量化、相交和量测操作可接着做面积统计。若将双时相任务纳入综合分析提交，应先扩展当前单主观测 `input` 的证据表达，并补齐相应任务目录、映射和测试。[工具 Schema][schemas] · [分析结果 Schema][result]
+3. **让变化成果能接着使用。** 响应沿用 4.0（含 `model` 与 `runtime`），`result` 记录两期引用、共同网格、有效像元数、变化方向和单位，`artifacts` 引用完整有效域和变化栅格、矢量或断面表。将无效区与“已观测且未变”独立编码。已有矢量化、相交和量测操作可接着做面积统计。接入双时相任务时，应同步完善两期输入与证据的结构化契约、`tools/registry.json` 任务分组映射及回归测试。[工具 Schema][schemas]
 4. **分别验收接口与算法。** 用同图配对、时序交换、错网格、部分 NoData 和无共同有效域样例检查输入边界及产物。双时相交换时，带方向的高度差、地类转移和位移应按各自定义变化。再运行各场景所列公开验证集，冻结数据划分、代码提交、参数、权重与环境。二值检测报告变化类 IoU/F1，定向转移检查前后类别，建筑计数按对象 ID，岸线误差用米。最后由网关发现工具、执行一对影像、读取完整产物并核验哈希。[发布与测试入口][deployment]
 
 [registry]: ../tools/registry.json
@@ -146,7 +146,4 @@
 [basic]: ../tools/BasicOperations/README.md
 [tooling]: ../tools/README.md
 [contracts]: ../tools/contracts/README.md
-[tasks]: ../resources/TaskSet.json
-[elements]: ../resources/GlobalElementList.json
-[result]: ../resources/data-analysis-result.schema.json
 [weights]: ../RS-Weights/README.md

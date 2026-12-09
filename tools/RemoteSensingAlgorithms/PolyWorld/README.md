@@ -1,6 +1,6 @@
 # PolyWorld 建筑轮廓提取工具
 
-公共契约为 `4.0`，工具版本为 `4.0.0`。请求只保留分析操作参数，未知字段被拒绝，响应固定 JSON。设备、批量、预览数量和内存由部署环境配置，见 [共享契约](../../contracts/README.md)。模型、权重和运行设备证据只写维护侧 `RS_TOOL_AUDIT_ROOT`，不进入公开响应或完整成果。
+公共契约为 `4.0`，工具版本为 `4.0.0`。请求只保留分析操作参数，未知字段被拒绝，响应固定 JSON。设备、批量、预览数量和内存由部署环境配置，见 [共享契约](../../contracts/README.md)。模型与运行设备信息通过公开响应的 `model` 与 `runtime` 字段返回。
 
 
 ## 功能
@@ -50,7 +50,7 @@ Python 入口为 `polyworld_tool.api.extract_building_polygons(**arguments)`；M
 }
 ```
 
-`inputs[].path` 使用 `data/...` 或 `outputs/...` 逻辑资产引用，拒绝绝对路径、根外跳转和越界符号链接。`object_id` 可选；部署变量 `RS_TOOL_DEVICE` 接受 `auto|cpu|cuda:N`，自动模式优先 GPU，显式 CUDA 失败时返回错误。固定模型为 `polyworld-building-outline-single-v1`，不接受 `batch_size`。完整参数见 [输入 Schema](../../contracts/schemas/polyworld_extract_building_polygons.input.schema.json)。
+`inputs[].path` 支持本机绝对路径或可选 `data_root` 相对路径（包括 `data/...` 与 `outputs/...`），拒绝路径穿越（`..`）、`repo/...` 内部引用及相对路径的根外符号链接。`object_id` 可选；部署变量 `RS_TOOL_DEVICE` 接受 `auto|cpu|cuda:N`，自动模式优先 GPU，显式 CUDA 失败时返回错误。固定模型为 `polyworld-building-outline-single-v1`，不接受 `batch_size`。完整参数见 [输入 Schema](../../contracts/schemas/polyworld_extract_building_polygons.input.schema.json)。
 
 ## 输出
 
@@ -64,4 +64,4 @@ Python 入口为 `polyworld_tool.api.extract_building_polygons(**arguments)`；M
 - 代码版本、组件来源和本地改动见 [SOURCE.md](SOURCE.md)；使用条款见 [LICENSE](LICENSE)，包含学术研究用途和期限等限制。
 - 既有复现与 CPU/GPU 验证见 [PolyWorld 记录](../../../docs/候选方法复现结果记录/PolyWorld/README.md)；推理可用性与完整精度评测分别报告。
 
-当前4.0验证入口是本方法 `test_*.py` 的契约回归和本轮 Harness 前向运行。历史 `tests/acceptance`、独立部署/迁移验收脚本及其报告保留原契约和原设备条件，尚未全部迁移至4.0，不作为本轮已复跑通过的证明；本轮不进行标注对比或精度评分。
+当前4.0验证入口是本方法 `tests/test_*.py` 的契约回归与统一网关公开测试。历史 `tests/acceptance`、独立部署/迁移验收脚本及其报告保留原契约和原设备条件，尚未全部迁移至4.0，不作为本轮已复跑通过的证明；本轮不进行标注对比或精度评分。

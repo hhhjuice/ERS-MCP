@@ -6,8 +6,6 @@
 | --- | --- |
 | 工具 | `damagetriage_classify_buildings` |
 | 工具版本 | `1.1.0`（模型版本仍为 `1.0.0`） |
-| 任务 | T06 单时相对象损伤/状态分级 |
-| 要素 | `building` |
 | 模型 | DINOv3 ViT-L/16 + gated damage head，`damagetriage-crop-dinov3-vitl16-v1` |
 | 状态 | 地理输入已有历史真实权重验收；1.1.0 像素输入的真实 MCP 验收单独记录 |
 
@@ -21,12 +19,13 @@ uv sync --project tools/RemoteSensingAlgorithms/DamageTriage --frozen --python 3
 
 ## 输入输出
 
+- 输入影像与 footprint 路径均支持本地 POSIX 绝对路径及可选 `data_root` 相对路径（包括 `data/...`、`outputs/...` 或无前缀相对路径，拒绝 `repo/...`）。
 - 输入影像必须是三通道 uint8 RGB，完整有效且无需未应用的 scale/offset。PNG/JPEG/GeoTIFF 由原生读图器读取，不伪造地理参考。
 - 地理 footprint 支持带 CRS 的 GeoPackage、GeoJSON 和 Shapefile；影像须有可靠仿射 CRS，轮廓在裁片规划时重投影至影像 CRS。输出轮廓保留原图层 CRS。
-- 无地理参考时，仅接受显式 `GeometryLayer/1.0` JSON：`schema_version="1.0"`，frame 必须包含 `space="pixel"`、`crs=null`、`reference_path`（与 `inputs[0].path` 完全相同）及 `convention="continuous_pixel_xy_top_left_corner"`。普通无 CRS 矢量不会推断为像素坐标。
+- 无地理参考时，仅接受显式 `GeometryLayer/1.0` JSON：`schema_version="1.0"`，frame 必须包含 `space="pixel"`、`crs=null`、`reference_path`（解析后与 `inputs[0].path` 指向同一影像资产）及 `convention="continuous_pixel_xy_top_left_corner"`。普通无 CRS 矢量不会推断为像素坐标。
 - 图层 features 包含唯一 `feature_id`、合法二维 `geometry` 和可选 `source_ids`；未知字段、非有限坐标、未闭合或无效多边形拒绝。Polygon（包括洞）与 MultiPolygon 可评分；合法非面或空几何、质心在影像外、面积小于 30 像素的项明确 skip，至少须有一项可评分。
 - 每个 footprint 以 32 像素上下文扩展、裁剪、JPEG-90 往返、缩放至 224×224。
-- 输出五类未校准概率、argmax 类别、受损概率、完整预测、CSV、预览和处理记录。响应 `result.coordinate_space` 与 `result.reference_path` 明确坐标空间和原图引用；缺失的影像 CRS/WKT/affine 为 null。
+- 输出五类未校准概率、argmax 类别、受损概率、完整预测、CSV、预览和处理记录（均写入 `output_root` 下的 `outputs/damagetriage/<run_id>/`）；公开响应直接包含 `model` 与 `runtime` 字段。响应 `result.coordinate_space` 与 `result.reference_path` 明确坐标空间和原图引用；缺失的影像 CRS/WKT/affine 为 null。
 - 像素模式完整几何成果为 `predictions.layer.json`（artifact role `predictions_layer`），包含 `frame` 和 `predictions`，每条记录包含 geometry、footprint_id 和评分或 skip 原因；不写 GeoPackage。地理模式保留 `predictions.gpkg`。两模式 CSV 仅含 footprint ID 和预测字段，不复制输入任意属性或 source_ids。
 - `predictions.json`、像素图层/GeoPackage 和 CSV 保留全部记录；响应与 summary 中的 buildings 列表按部署预览上限截断，计数仍为全量。
 - 5 类：Undamaged、Partial Roof Damage、Total Roof Damage、Partial Structural Damage、Total Structural Collapse。

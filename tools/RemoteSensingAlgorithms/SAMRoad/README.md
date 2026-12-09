@@ -5,8 +5,6 @@
 | 项 | 值 |
 | --- | --- |
 | 工具 | `samroad_extract_road_network` |
-| 任务 | T11 线状网络提取和连通结构 |
-| 要素 | `road_network` |
 | 模型 | `samroad-road-v1`、`samroad-road-compact-v1` |
 | 状态 | 契约、真实权重 CPU/GPU 推理和设备切换验收记录见本目录及维护侧复现记录 |
 
@@ -38,9 +36,10 @@ response = extract_road_network(inputs=[{"path": "data/incoming/road_scene.png"}
 
 ## 输入与输出
 
+- 输入路径支持本地 POSIX 绝对路径及可选 `data_root` 相对路径（包括 `data/...`、`outputs/...` 或无前缀相对路径，拒绝 `repo/...`）。
 - 输入为三通道 uint8 RGB，支持 PNG、JPEG 和 GeoTIFF；部分无效、GCP/RPC 或非 uint8 输入要求上游显式转换。
 - 输出节点和边使用连续输入像素 `x/y` 坐标，左上角为原点；可靠仿射 CRS 另写出来源 CRS 坐标 GeoJSON。
-- 每次调用生成完整图、GeoJSON、预览和处理记录；零节点/零边明确警告，不证明道路不存在。
+- 每次调用生成完整图、GeoJSON、预览和处理记录（均写入 `output_root` 下的 `outputs/samroad/<run_id>/`）；公开响应直接包含 `model` 与 `runtime` 字段；零节点/零边明确警告，不证明道路不存在。
 - 不输出道路宽度、铺装材料、通行权、车道方向或经过真值验证的概率。
 
 ## 验证

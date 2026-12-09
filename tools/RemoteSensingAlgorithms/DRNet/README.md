@@ -1,6 +1,6 @@
 # DRNet 细粒度旋转目标检测工具 4.0.0
 
-公共契约为 `4.0`，工具版本为 `4.0.0`。请求只保留分析操作参数，未知字段被拒绝，响应固定 JSON。设备、批量、预览数量和内存由部署环境配置，见 [共享契约](../../contracts/README.md)。模型、权重和运行设备证据只写维护侧 `RS_TOOL_AUDIT_ROOT`，不进入公开响应或完整成果。
+公共契约为 `4.0`，工具版本为 `4.0.0`。请求只保留分析操作参数，未知字段被拒绝，响应固定 JSON。设备、批量、预览数量和内存由部署环境配置，见 [共享契约](../../contracts/README.md)。模型与运行设备信息通过公开响应的 `model` 与 `runtime` 字段返回。
 
 
 ## 功能
@@ -53,7 +53,7 @@ Python 入口为 `drnet_tool.detect_oriented_objects(**arguments)`；MCP 客户�
 }
 ```
 
-`inputs[].path` 使用 `data/...` 或 `outputs/...` 逻辑资产引用，拒绝绝对路径、根外跳转和越界符号链接。部署变量 `RS_TOOL_DEVICE` 接受 `auto|cpu|cuda:N`，自动模式优先 GPU，显式 CUDA 失败时返回错误。完整参数见 [输入 Schema](../../contracts/schemas/drnet_detect_oriented_objects.input.schema.json)。
+`inputs[].path` 支持本机绝对路径或可选 `data_root` 相对路径（包括 `data/...` 与 `outputs/...`），拒绝路径穿越（`..`）、`repo/...` 内部引用及相对路径的根外符号链接。部署变量 `RS_TOOL_DEVICE` 接受 `auto|cpu|cuda:N`，自动模式优先 GPU，显式 CUDA 失败时返回错误。完整参数见 [输入 Schema](../../contracts/schemas/drnet_detect_oriented_objects.input.schema.json)。
 
 ## 输出
 
@@ -78,7 +78,7 @@ Python 入口为 `drnet_tool.detect_oriented_objects(**arguments)`；MCP 客户�
 
 ## 维护检查
 
-`tests/` 保存不依赖上游工作区的工具回归；公共目录校验统一使用仓库根的 `scripts/validate_benchmark_catalogs.py`。安装与原生组件重建保留在 `scripts/install.sh`、`scripts/build_mmcv.py`，部署必须携带 `.wheels/` 中锁定的 MMCV wheel。
+`tests/` 保存不依赖上游工作区的工具回归。安装与原生组件重建保留在 `scripts/install.sh`、`scripts/build_mmcv.py`，部署必须携带 `.wheels/` 中锁定的 MMCV wheel。
 
 源码一致性检查集中在 `scripts/validate_runtime.py`：先对 1×1、40×48、1100×1900 三种合成影像比较预处理张量和合并结果，再执行同设备真实影像对照，结果均写入验收报告。通过 `--method-source` 指定上游归档，`--source-python` 指定原方法环境，缺少源码会明确失败。归档目录保留 `methods/DRNet` 的尾部结构，以兼容源仓库的模块导入。
 
@@ -96,4 +96,4 @@ mcp_server/.venv/bin/python -m pytest tools/contracts/tests mcp_server/tests -q
 - 代码来源与本地改动见 [NOTICE](NOTICE)，代码许可见 [LICENSE](LICENSE)（Apache-2.0）。
 - 既有复现与 CPU/H100 验证见 [DRNet 记录](../../../docs/候选方法复现结果记录/DRNet/README.md) 和 [契约 2.0 验收记录](../../../docs/候选方法复现结果记录/MCP-v2/README.md)；工程验收不等于跨域精度达标。
 
-当前4.0验证入口是本方法 `test_*.py` 的契约回归和本轮 Harness 前向运行。历史 `tests/acceptance`、独立部署/迁移验收脚本及其报告保留原契约和原设备条件，尚未全部迁移至4.0，不作为本轮已复跑通过的证明；本轮不进行标注对比或精度评分。
+当前4.0验证入口是本方法 `tests/test_*.py` 的契约回归与统一网关公开测试。历史 `tests/acceptance`、独立部署/迁移验收脚本及其报告保留原契约和原设备条件，尚未全部迁移至4.0，不作为本轮已复跑通过的证明；本轮不进行标注对比或精度评分。

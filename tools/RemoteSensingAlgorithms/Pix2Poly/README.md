@@ -1,6 +1,6 @@
 # Pix2Poly 建筑轮廓提取工具
 
-上游方法：Pix2Poly，基于顶点 token 解码与置换矩阵的建筑多边形提取（224×224 原生尺度）。本包为按《遥感工具封装标准 v3.0》封装的独立方法工具包，已迁移公共契约 `4.0`，登记于 `tools/registry.json`，通过统一服务发布。
+上游方法：Pix2Poly，基于顶点 token 解码与置换矩阵的建筑多边形提取（224×224 原生尺度）。本包遵循公共契约 `4.0`，登记于 `tools/registry.json`，通过统一服务发布，模型与运行设备信息随公开响应 `model` 与 `runtime` 字段返回。
 
 ## 功能
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | 推理接口 | `pix2poly_extract_building_polygons`（RGB 影像 → 闭合建筑多边形候选，输入像素坐标） |
 | 查询接口 | `pix2poly_list_models`（inria / spacenet / whu 三个 checkpoint profile，只读） |
-| 分类服务 | 统一服务 `everything-remote-sensing`（已登记 `tools/registry.json`，T04 部分支持） |
+| 分类服务 | 统一服务 `everything-remote-sensing`（已登记 `tools/registry.json`） |
 | 状态 | 契约测试 25/25 通过；三个 checkpoint 已部署并经真实影像 CPU/GPU 推理验证 |
 
 三种调用面一致：`python -m pix2poly_tool`（CLI）、`pix2poly_tool.api`（Python）、`python -m pix2poly_tool.server`（MCP stdio 后端）。
@@ -34,7 +34,7 @@ tools/RemoteSensingAlgorithms/Pix2Poly/.venv/bin/python -m pix2poly_tool --asset
 
 ## 输入
 
-- `inputs[]`：逻辑资产引用；PIL 解码后 `convert('RGB')`（原生读取方式），非 RGB 存储会转换并在 warnings 说明。
+- `inputs[]`：支持本机绝对路径或可选 `data_root` 相对路径（包括 `data/...` 与 `outputs/...`），拒绝路径穿越（`..`）、`repo/...` 内部引用及相对路径的根外符号链接；PIL 解码后 `convert('RGB')`（原生读取方式），非 RGB 存储会转换并在 warnings 说明。
 - `model_id`：`pix2poly-inria-v1`（192 顶点预算）、`pix2poly-spacenet-v1`（192，默认）、`pix2poly-whu-v1`（144）。
 - 原生流水线将每张影像缩放到 224×224 后推理；大场景请由调用方切片后逐片提交（上游即为 224 patch 数据训练）。
 
@@ -42,6 +42,7 @@ tools/RemoteSensingAlgorithms/Pix2Poly/.venv/bin/python -m pix2poly_tool --asset
 
 - `result.instances[]`：闭合多边形（连续输入像素 x,y），质量标志（自交、退化、触界、遮挡未知）；`result.images[]` 为逐图观测记录。
 - 工件：原生格式 COCO JSON（`score` 恒为上游固定值 1，非置信度）、`predictions.json`、`summary.json`、`status.json`。
+- `model` 与 `runtime`：随 `pix2poly_extract_building_polygons` 公开响应返回所用模型摘要与运行设备信息（`pix2poly_list_models` 为只读查询，保留 `model=null`、`runtime=null`）。
 - 语义边界：上游面积 >50（224 域）过滤在回映前应用；顶点预算有限，复杂边界可能被截断；无原生实例置信度；缩放不新增细节。
 
 ## 维护检查

@@ -42,8 +42,8 @@ uv sync --project tools/RemoteSensingAlgorithms/SGGToolkit --frozen --python 3.1
 
 ## 输入 / 输出
 
-- 输入：大幅 RGB 场景影像（逻辑资产引用），`score_threshold`（默认 0.05）。
-- `result.triples[]` 按“主体 → 谓词 → 客体”描述一对检测框，附未校准的 SGDet 三元组联合分数。公开结果以 `class-NN` 和 `predicate-NN` 保存类别与关系编号，完整产物为 `predictions.json`、`summary.json` 和 `status.json`。
+- 输入：大幅 RGB 场景影像（支持本地 POSIX 绝对路径及可选 `data_root` 相对路径，包括 `data/...`、`outputs/...` 或无前缀相对路径，拒绝 `repo/...`），`score_threshold`（默认 0.05）。
+- `result.triples[]` 按“主体 → 谓词 → 客体”描述一对检测框，附未校准的 SGDet 三元组联合分数。公开结果以 `class-NN` 和 `predicate-NN` 保存类别与关系编号，完整产物为 `predictions.json`、`summary.json` 和 `status.json`（均写入 `output_root` 下的 `outputs/sgg/<run_id>/`）；公开响应直接包含 `model` 与 `runtime` 字段（`sgg_list_models` 的 `model`/`runtime` 为 `null`）。
 - 当前 HBB SGDet 权重的 48 个对象和 58 个谓词均可按 `NN` 直接查表。例如 `class-01 → predicate-01 → class-08` 表示“船舶 → 平行停靠于 → 码头”。词表保留 STAR 原始英文并提供中文释义，编号 0 是背景。[HBB SGDet 中英文词表](star_hbb_classes.json)
 - 语义边界：SGDet 分数未校准；先验关系不等于影像证据；PredCls/SGCls（给定真值框/类别）模式未封装。
 

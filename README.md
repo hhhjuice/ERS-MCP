@@ -1,17 +1,13 @@
 # ERS-MCP
 
-Everything Remote Sensing 是一个统一的遥感 MCP 服务，服务标识为 `everything-remote-sensing`。它通过 stdio 或 Streamable HTTP 发布 **27 个工具**，包括 12 项基础操作、12 项算法执行接口和 3 项模型查询接口。服务管理 12 个算法方法的 13 个后端运行时，公共响应契约版本为 4.0。
-
-本仓库迁移自 `hhhjuice/RS-BenchMark@64d9f62dd4096b4bf57dc130a24ded34940c32ef`。迁移保留原有相对路径、公开接口、资源、Schema、锁文件和测试，不包含前向运行与离线评分系统。
+Everything Remote Sensing 是一个面向通用 MCP 客户端的纯工具型遥感 MCP 服务端，服务标识为 `everything-remote-sensing`。它通过 stdio 或 Streamable HTTP 发布 **27 个工具**，包括 12 项基础操作、12 项算法执行接口和 3 项模型查询接口。服务管理 12 个算法方法的 13 个后端运行时，公共响应契约版本为 4.0（直接包含 `model` 与 `runtime` 元数据）。
 
 ## 目录
 
 - `mcp_server/`：统一 MCP 网关、客户端配置生成器和接口测试。
 - `tools/` 按[基础操作](tools/BasicOperations/)和[遥感算法工具](tools/RemoteSensingAlgorithms/)管理后端，另含共享契约及工具注册表。[工具清单](tools/README.md)
-- `resources/`：服务提示词、公共任务/要素目录和结果 Schema。
-- `schemas/`：公共目录及数据组织 Schema。
 - `RS-Weights/`：模型部署清单和少量已跟踪的冻结统计资产；不包含模型二进制。
-- `scripts/`：目录、权重及工具验收维护脚本。
+- `scripts/`：权重及工具验收维护脚本。
 
 ## 快速接入
 
@@ -36,16 +32,15 @@ uv sync --project tools/BasicOperations --frozen
 runtimes = ["basic_shared"]
 ```
 
-生成客户端配置后，将输出保存到客户端并重启。通用客户端用 JSON，RS-Harness 用 TOML。
+生成通用 MCP 客户端的 JSON 配置后，写入客户端配置并重启（支持 stdio 与 Streamable HTTP）：
 
 ```bash
 mcp_server/.venv/bin/python mcp_server/scripts/client_config.py --format json
-mcp_server/.venv/bin/python mcp_server/scripts/client_config.py --format toml
 ```
 
-自定义数据和输出目录时，参考[配置模板](mcp_server/roots.example.toml)中的 `[paths]`。本机配置由 Git 忽略。[路径解析和环境覆盖规则](mcp_server/README.md#配置资产目录)
+自定义数据和输出目录时，参考[配置模板](mcp_server/roots.example.toml)中的 `[paths]`。本机配置由 Git 忽略。[路径解析和环境覆盖规则](mcp_server/README.md#配置资产目录)。工具输入支持本地 POSIX 绝对路径及可选 `data_root` 相对路径（包括 `data/...`、`outputs/...` 或无前缀相对路径）；输出统一写入 `output_root`（`outputs/...`）。
 
-远程客户端使用 Streamable HTTP。在服务器上运行以下命令，客户端连接 `http://127.0.0.1:8000/mcp`（回环地址可通过 SSH 转发访问）。客户端可上传本地影像，直接使用现有遥感工具，再下载完整产物。[远程接入和文件传输示例](mcp_server/README.md#streamable-http-与远程文件传输)
+远程客户端使用 Streamable HTTP。在服务器上运行以下命令，客户端连接 `http://127.0.0.1:8000/mcp`（回环地址可通过 SSH 转发访问）。通过 `rs://transfers/http` 获取上传端点，上传本地影像后使用返回的 `path` 调用遥感工具，再按响应中的 `resource_link` 下载完整产物。[远程接入和文件传输示例](mcp_server/README.md#streamable-http-与远程文件传输)
 
 ```bash
 bash mcp_server/run.sh --transport streamable-http
@@ -54,7 +49,6 @@ bash mcp_server/run.sh --transport streamable-http
 ## 校验
 
 ```bash
-uv run scripts/validate_benchmark_catalogs.py
 uv run --with jsonschema==4.23.0 python -m unittest discover -s scripts/tests -v
 mcp_server/.venv/bin/python -m pytest tools/contracts/tests mcp_server/tests -q -p no:cacheprovider
 ```

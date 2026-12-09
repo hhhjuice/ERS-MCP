@@ -1,10 +1,8 @@
 # ERS MCP 服务
 
-Everything Remote Sensing 的 MCP 服务标识为 `everything-remote-sensing`，支持 stdio 和 Streamable HTTP，使用公共响应契约 **4.0**。完整部署包含 12 个基础操作、12 个算法执行接口和 3 个模型查询接口。网关按部署配置启动受管后端，并在全部选中的后端就绪后提供服务。
+Everything Remote Sensing 的 MCP 服务标识为 `everything-remote-sensing`，面向通用 MCP 客户端提供工具型遥感分析服务，支持 stdio 和 Streamable HTTP 两种传输协议，使用公共响应契约 **4.0**。完整部署包含 12 个基础操作、12 个算法执行接口和 3 个模型查询接口。网关按部署配置启动受管后端，并在全部选中的后端就绪后提供服务。
 
-服务同时发布 `rs_data_analysis_guide` 提示词、公共目录和结果 Schema。stdio 客户端启动本地服务。使用 Streamable HTTP 时，先在服务器启动网关，再让客户端连接其 URL。
-
-独立 MCP 发布当前 `structured-input-v3` 及 `asset-discovery-v1` 指引。批次由前向入口注入 `RS_FORWARD_CASE_ID`、`ERS_INPUT_PROTOCOL` 和两个 `ERS_RESULT_SCHEMA_ID`、`ERS_RESULT_SCHEMA_SHA256` 登记变量；缺/旧登记拒绝，哈希漂移是维护错误。历史资源只作归档，不再路由。资源按 UTF-8 原始字节发布；公共任务与要素目录不随协议切换。
+stdio 模式仅暴露工具接口（不暴露 Prompt 或业务 Resource），由客户端拉起本地进程。Streamable HTTP 模式先在服务端启动网关，再由客户端连接其 `/mcp` 端点，并额外暴露 `rs://transfers/http` 资源用于远程文件上传与产物下载。
 
 ## 安装
 
@@ -43,13 +41,11 @@ bash mcp_server/run.sh --list-runtimes | tail -n +2 | cut -f2 | xargs -r -d '\n'
 runtimes = ["basic_shared"]
 ```
 
-配置支持一个或多个 ID。空列表、重复、未知或没有绑定工具的 ID 会导致配置错误。选中后端启动失败时，可在客户端的 stderr 日志中查看对应的运行时和原因。修改配置后重启服务。提示词和三项公共资源在两个部署模式中均可用。
+配置支持一个或多个 ID。空列表、重复、未知或没有绑定工具的 ID 会导致配置错误。选中后端启动失败时，可在客户端的 stderr 日志中查看对应的运行时和原因。修改配置后重启服务。
 
 ## 配置资产目录
 
-默认输入目录为仓库根下的 `RS-Data/data/`，处理结果存放在 `RS-Data/outputs/`。stdio 和 Streamable HTTP 均从仓库根解析默认路径。
-
-从旧默认目录升级时，先将仓库根下的 `RS-Dataset/` 整体改名为 `RS-Data/`，再更新本机 TOML 配置或环境变量中显式指向旧目录的路径，并重启网关。首次部署时运行以下命令创建目录。
+默认输入数据根目录为仓库根下的 `RS-Data/data/`，处理结果统一写入 `RS-Data/outputs/`。stdio 和 Streamable HTTP 均从仓库根解析默认路径。首次部署时运行以下命令创建目录。
 
 ```bash
 mkdir -p RS-Data/data RS-Data/outputs
@@ -67,30 +63,13 @@ cp mcp_server/roots.example.toml mcp_server/roots.local.toml
 
 ## 配置客户端
 
-从旧版升级时，先按上文同步网关和基础工具环境，再重新生成客户端配置，将已有服务条目替换为 `everything-remote-sensing`。自定义注册表的 `servers.unified.name` 也须使用该标识。在启动脚本、客户端配置和批次环境中，将原有 `RS_BENCHMARK_` 前缀替换为 `ERS_`。
-
-通用客户端：
+生成通用 MCP 客户端的 JSON 配置：
 
 ```bash
 mcp_server/.venv/bin/python mcp_server/scripts/client_config.py --format json
 ```
 
-将完整 JSON 写入客户端 MCP 配置并重启客户端。建议超时为 **660 秒**。
-
-RS-Harness：
-
-```bash
-mcp_server/.venv/bin/python mcp_server/scripts/client_config.py --format toml
-```
-
-将输出合并到 RS-Harness 的 `.agents/config.toml`，保留已有模型配置；已有 `[mcp]` 时合并到原表并设置 `timeout_s = 660`。然后在 RS-Harness 根目录验证：
-
-```bash
-uv run --frozen rsh list-mcp
-uv run --frozen rsh --workdir ./workdir
-```
-
-`list-mcp` 应显示 `everything-remote-sensing` 服务，默认 27 个工具，示例基础部署 12 个。仓库位置或环境覆盖项改变后重新生成配置。仅修改 `roots.local.toml` 时重启客户端。将生成的配置保留在本机。
+将输出的 `mcpServers` JSON 合并到客户端的 MCP 配置文件并重启客户端。建议工具调用超时不少于 **660 秒**。仓库位置或环境变量覆盖项改变后请重新生成配置；仅修改 `roots.local.toml` 时重启客户端即可。请将生成的本机配置保留在本地。
 
 ## 手动启动
 
@@ -110,7 +89,7 @@ bash mcp_server/run.sh
 bash mcp_server/run.sh --transport streamable-http --host 127.0.0.1 --port 8000
 ```
 
-从另一台机器访问回环服务时，可在客户端运行 `ssh -N -L 8000:127.0.0.1:8000 user@server`。然后在客户端生成 URL 配置。通用客户端选 JSON，RS-Harness 选 TOML。
+从另一台机器访问回环服务时，可在客户端运行 `ssh -N -L 8000:127.0.0.1:8000 user@server`。然后在客户端生成 JSON 格式的 HTTP 端点配置：
 
 ```bash
 mcp_server/.venv/bin/python mcp_server/scripts/client_config.py \
@@ -120,7 +99,7 @@ mcp_server/.venv/bin/python mcp_server/scripts/client_config.py \
 **上传与下载**使用普通 HTTP 二进制请求。MCP 的 `tools/call` 返回结构化分析结果和标准 `resource_link`。客户端可以按需下载文件，也能把一个工具返回的 `outputs/...` 直接用于下一次调用。[MCP 传输规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) · [工具结果中的资源链接](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#resource-links)
 
 1. 通过 MCP `resources/read` 读取 `rs://transfers/http`。其中的 `upload_url` 是本服务的文件上传地址，`max_upload_bytes` 是单文件上限，默认 1 GiB，可用 `--max-upload-bytes` 调整。
-2. 向 `upload_url` 发送 POST，用 `filename` 查询参数指定文件名，使用 `Content-Type: application/octet-stream` 发送原始字节。HTTP 201 回执给出 `path`、`size_bytes`、`sha256` 和 `companion_upload_url`。对于 ENVI 等多文件栅格，将 `.hdr`、外部掩膜或世界文件按原文件名 POST 到主文件回执的 `companion_upload_url`，全部完成后再调用工具。同组内同名文件返回 HTTP 409。独立影像分别从 `upload_url` 上传。
+2. 向 `upload_url` 发送 POST，用 `filename` 查询参数指定文件名，使用 `Content-Type: application/octet-stream` 发送原始字节。HTTP 201 回执给出 `path`（如 `data/uploads/<id>/scene.tif`）、`size_bytes`、`sha256` 和 `companion_upload_url`。对于 ENVI 等多文件栅格，将 `.hdr`、外部掩膜或世界文件按原文件名 POST 到主文件回执的 `companion_upload_url`，全部完成后再调用工具。同组内同名文件返回 HTTP 409。独立影像分别从 `upload_url` 上传。
 3. 使用工具声明的参数传入回执的 `path`，例如 `{"inputs":[{"path":"data/uploads/<id>/scene.tif"}]}`。成功响应的 `structuredContent` 遵循原工具的输出 Schema。按 `content` 中的资源链接下载文件，并用 `artifacts` 中的大小和 SHA-256 校验。下载支持 GET、HEAD 和 Range。
 
 协商到 `2025-03-26` 的早期客户端可从第一个文本块读取 JSON 处理结果，并从后续文本块的 JSON 读取产物的 `uri`。自 `2025-06-18` 起，MCP 可以直接返回结构化结果和 `resource_link` 内容块。[MCP 版本变更说明](https://modelcontextprotocol.io/specification/2025-06-18/changelog)
@@ -178,18 +157,17 @@ async def run(endpoint, source, destination):
 asyncio.run(run(*sys.argv[1:]))
 ```
 
-**一个实例对应一个受信任的共享工作区。** 其客户端能调用工具读取该实例配置的 `data/`、`outputs/` 资产。为互不信任的用户部署独立实例和独立资产根。已发布的产物按只读文件使用，上传文件与产物由部署方按保留策略清理。产物删除或替换后原下载链接失效。伴随文件上传地址和产物下载链接均在网关进程退出后失效。
+**一个实例对应一个受信任的共享工作区。** Streamable HTTP 模式默认强制启用受限策略（`ERS_INPUT_POLICY=confined`），将所有工具输入严格限制在实例配置的 `data_root`（`data/...` 或省略前缀的 `data_root` 相对路径）与 `output_root`（`outputs/...`）之内，拒绝宿主机绝对路径；远端客户端须先通过 `rs://transfers/http` 上传文件再调用工具。为互不信任的用户部署独立实例和独立资产根。已发布的产物按只读文件使用，上传文件与产物由部署方按保留策略清理。产物删除或替换后原下载链接失效。伴随文件上传地址和产物下载链接均在网关进程退出后失效。
 
 通过反向代理对外提供服务时，使用 `--public-base-url https://ers.example.org/rs` 指定客户端实际可达的基址。监听通配地址也需要这个参数。让代理在 `/rs` 下转发 `/mcp`、`/uploads`、`/uploads/…` 和 `/artifacts/…`，剥离前缀，保留公开 Host，并为所有路由提供 HTTPS 与访问控制。在 MCP 授权部署中由代理验证访问令牌并提供受保护资源元数据。代理应允许流式请求体和 SSE 响应，并按最大影像大小及工具运行时间配置限额。[MCP 授权规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 
-## 资源与部署
+## 输入路径与公共响应
 
-- 提示词与服务 instructions 位于仓库根 `resources/`；内容不得包含工具路由、任务编号或数据集名称。
-- `rs://catalogs/task-set`、`rs://catalogs/global-element-list`、`rs://schemas/data-analysis-result` 实时读取 `resources/` 中对应文件，Agent 每次分析必读。
-- 网关不发布数据集资源目录。stdio 批次继续为每次分析使用独立会话、工作区和数据根。HTTP 部署额外发布文件传输说明资源。
-- 审计记录 `tools/call`、`prompts/get` 和 `resources/read`。`RS_TOOL_AUDIT_ROOT` 保存方法设备与权重记录，`RS_MCP_AUDIT_ROOT` 保存网关完整请求与响应；审计目录必须位于智能体工作区及可读资产根之外。
+- 本地 stdio / CLI / Python 模式下，工具输入支持通用本地 POSIX 绝对路径（例如 `/path/to/scene.tif`，禁止访问 `repo` 仓库内部路径）以及可选的 `data_root` 相对路径（包括不带前缀的相对路径如 `incoming/scene.tif`，或 `data/...`、`outputs/...` 逻辑引用）。Streamable HTTP 模式下强制 `ERS_INPUT_POLICY=confined`，输入仅限于配置好的 `data_root` 与 `output_root`。两种模式均禁止 `..` 路径穿越、`repo/...` 内部路径、根内越界符号链接、URL Scheme 及未展开的 `~`。
+- Streamable HTTP 远程上传文件仍统一写入 `data_root/uploads/<id>/<filename>`；所有工具输出产物仍统一写入 `output_root`（即 `outputs/<method>/<run_id>/...`），并在 Streamable HTTP 下返回可校验下载的 `resource_link`。
+- 网关和后端仅使用标准 Python 日志输出运行状态，不再创建独立的私有审计目录或记录批次变量。
 - 公开请求仅含操作参数。部署参数使用 `RS_TOOL_DEVICE`、`RS_TOOL_PREVIEW_LIMIT`、`RS_TOOL_BATCH_SIZE`、`RS_TOOL_MAX_MEMORY_MB`，输出目录由资产根配置。
-- 公共响应使用 `schema_version=4.0`。各工具独立声明 `tool_version`，可通过 `tools/list` 的输出 Schema 或仓库快照查询。[工具 Schema](../tools/contracts/schemas/)
+- 公共响应使用 `schema_version=4.0`。响应信封（`Envelope`）直接包含 `model` 和 `runtime` 字段：算法执行工具返回 `model`（模型/权重标识）与 `runtime`（实际设备、GPU、耗时等）；基础操作工具返回 `runtime`（`model` 为 `null`）；模型查询工具和失败响应的 `model` 与 `runtime` 为 `null`。各工具独立声明 `tool_version`，可通过 `tools/list` 的输出 Schema 或仓库快照查询。[工具 Schema](../tools/contracts/schemas/)
 
 ## 维护与验收
 

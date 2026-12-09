@@ -1,6 +1,6 @@
 # P²Net 船舶细粒度分类工具
 
-公共契约为 `4.0`，工具版本为 `4.0.0`。请求只保留分析操作参数，未知字段被拒绝，响应固定 JSON。设备、批量、预览数量和内存由部署环境配置，见 [共享契约](../../contracts/README.md)。模型、权重和运行设备证据只写维护侧 `RS_TOOL_AUDIT_ROOT`，不进入公开响应或完整成果。
+公共契约为 `4.0`，工具版本为 `4.0.0`。请求只保留分析操作参数，未知字段被拒绝，响应固定 JSON。设备、批量、预览数量和内存由部署环境配置，见 [共享契约](../../contracts/README.md)。模型与运行设备信息通过公开响应的 `model` 与 `runtime` 字段返回。
 
 
 ## 功能
@@ -50,7 +50,7 @@ Python 入口为 `p2net_tool.classify_ships(**arguments)` 和 `p2net_tool.list_m
 }
 ```
 
-`inputs[].path` 使用 `data/...` 或 `outputs/...` 逻辑资产引用，拒绝绝对路径、根外跳转和越界符号链接。`object_id` 可选；固定权重与标签体系，不能通过请求切换模型。部署变量 `RS_TOOL_DEVICE` 接受 `auto|cpu|cuda:N`，自动模式优先 GPU，显式 CUDA 失败时返回错误。
+`inputs[].path` 支持本机绝对路径或可选 `data_root` 相对路径（包括 `data/...` 与 `outputs/...`），拒绝路径穿越（`..`）、`repo/...` 内部引用及相对路径的根外符号链接。`object_id` 可选；固定权重与标签体系，不能通过请求切换模型。部署变量 `RS_TOOL_DEVICE` 接受 `auto|cpu|cuda:N`，自动模式优先 GPU，显式 CUDA 失败时返回错误。
 
 模型查询接受空对象，返回唯一部署模型的完整42类词表：
 
@@ -90,4 +90,4 @@ mcp_server/.venv/bin/python -m pytest tools/contracts/tests mcp_server/tests -q
 - 代码版本、权重及原始标签来源见维护侧 [SOURCE.md](SOURCE.md)；[模型清单](p2net_tool/assets/models.json)仅包含部署所需公共模型配置。代码采用 [MIT 许可](LICENSE)，数据与权重的来源条款另行保留。
 - 既有 CPU/H100 迁移回归见 [契约 2.0 验收记录](../../../docs/候选方法复现结果记录/MCP-v2/README.md)；抽样回归与完整精度评测分别报告。
 
-当前4.0验证入口是本方法 `test_*.py` 的契约回归和本轮 Harness 前向运行。历史 `tests/acceptance`、独立部署/迁移验收脚本及其报告保留原契约和原设备条件，尚未全部迁移至4.0，不作为本轮已复跑通过的证明；本轮不进行标注对比或精度评分。
+当前4.0验证入口是本方法 `tests/test_*.py` 的契约回归与统一网关公开测试。历史 `tests/acceptance`、独立部署/迁移验收脚本及其报告保留原契约和原设备条件，尚未全部迁移至4.0，不作为本轮已复跑通过的证明；本轮不进行标注对比或精度评分。
