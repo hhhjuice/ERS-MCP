@@ -3,7 +3,6 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import tomllib
 
 import pytest
 
@@ -12,24 +11,32 @@ REPO = Path(__file__).resolve().parents[2]
 GENERATOR = REPO / "mcp_server/scripts/client_config.py"
 
 
-@pytest.mark.parametrize("output_format", ["json", "toml"])
+@pytest.mark.parametrize("output_format", [None, "json"])
 def test_http_binding_keeps_the_remote_endpoint_and_ignores_local_paths(tmp_path, output_format):
     url = "https://gateway.example.org/remote%20sensing/mcp"
+    args = [sys.executable, str(GENERATOR)]
+    if output_format is not None:
+        args.extend(["--format", output_format])
+    args.extend(["--transport", "streamable-http", "--url", url])
     result = subprocess.run(
-        [sys.executable, str(GENERATOR), "--format", output_format,
-         "--transport", "streamable-http", "--url", url],
+        args,
         cwd=tmp_path, capture_output=True, text=True, timeout=15,
         env={**os.environ, "ERS_ROOT": str(tmp_path / "missing-repo"),
              "ERS_CONFIG": str(tmp_path / "missing.toml")},
     )
 
     assert result.returncode == 0, result.stderr
-    if output_format == "json":
-        assert json.loads(result.stdout) == {"mcpServers": {"everything-remote-sensing": {"type": "http", "url": url}}}
-    else:
-        assert tomllib.loads(result.stdout) == {"mcp": {"timeout_s": 660, "servers": {
-            "everything-remote-sensing": {"transport": "http", "url": url},
-        }}}
+    assert json.loads(result.stdout) == {"mcpServers": {"everything-remote-sensing": {"type": "http", "url": url}}}
+
+
+def test_http_binding_rejects_removed_toml_format(tmp_path):
+    result = subprocess.run(
+        [sys.executable, str(GENERATOR), "--format", "toml",
+         "--transport", "streamable-http", "--url", "https://gateway.example.org/mcp"],
+        cwd=tmp_path, capture_output=True, text=True, timeout=15,
+    )
+    assert result.returncode == 2
+    assert "invalid choice" in result.stderr
 
 
 @pytest.mark.parametrize("options, diagnostic", [

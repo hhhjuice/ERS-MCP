@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import tomllib
 
 import pytest
 from jsonschema import validate
@@ -49,7 +48,7 @@ async def check_geometry_call(client, listing, data_dir):
     assert measurement["measurements"][0]["length"] == 5
 
 
-@pytest.mark.parametrize("binding", ["manual", "json", "toml"])
+@pytest.mark.parametrize("binding", ["manual", "json"])
 def test_basic_deployment_from_another_workdir(tmp_path, binding):
     root = project_root()
     config = tmp_path / "basic.toml"
@@ -63,8 +62,7 @@ def test_basic_deployment_from_another_workdir(tmp_path, binding):
         output = subprocess.check_output(
             [sys.executable, str(root / "mcp_server/scripts/client_config.py"), "--format", binding,
              "--config", config.name], cwd=tmp_path, env=env, text=True, timeout=15)
-        servers = json.loads(output)["mcpServers"] if binding == "json" else tomllib.loads(output)["mcp"]["servers"]
-        server = servers["everything-remote-sensing"]
+        server = json.loads(output)["mcpServers"]["everything-remote-sensing"]
     params = StdioServerParameters(command=server["command"], args=server["args"], cwd=str(data),
                                   env={**env, **server.get("env", {})})
 
@@ -72,14 +70,22 @@ def test_basic_deployment_from_another_workdir(tmp_path, binding):
         async with Client(params, read_timeout_seconds=60, mode="legacy") as client:
             info = client.session.initialize_result.server_info
             assert (info.name, info.title) == ("everything-remote-sensing", "Everything Remote Sensing")
+            caps = (client.session.initialize_result or client.session.discover_result).capabilities
+            assert caps.prompts is None
+            assert caps.resources is None
+            instructions = negotiated_instructions(client.session)
+            assert instructions == "Everything Remote Sensing unified MCP tool server (everything-remote-sensing)."
             listing = {tool.name: tool for tool in (await client.list_tools()).tools}
             assert set(listing) == BASIC_TOOLS
-            assert [p.name for p in (await client.list_prompts()).prompts] == ["rs_data_analysis_guide"]
-            assert (await client.get_prompt("rs_data_analysis_guide")).messages
-            resources = (await client.list_resources()).resources
-            assert {str(r.uri) for r in resources} == {
-                "rs://catalogs/task-set", "rs://catalogs/global-element-list", "rs://schemas/data-analysis-result"}
-            assert (await client.read_resource("rs://catalogs/task-set")).contents
+            for call in (
+                client.list_prompts(),
+                client.get_prompt("rs_data_analysis_guide"),
+                client.list_resources(),
+                client.read_resource("rs://catalogs/task-set"),
+            ):
+                with pytest.raises(MCPError) as err:
+                    await call
+                assert err.value.code == -32601
             with pytest.raises(MCPError) as error:
                 await client.call_tool("p2net_list_models", {})
             assert error.value.code == -32602
@@ -103,31 +109,24 @@ def test_unified_discovery_schemas_errors_and_legacy(tmp_path):
                 assert error.value.code == -32602
             await check_geometry_call(client, listing, tmp_path)
             instructions = negotiated_instructions(client.session)
-            assert instructions and "everything-remote-sensing" in instructions
+            assert instructions == "Everything Remote Sensing unified MCP tool server (everything-remote-sensing)."
             for source in ("fgsc", "fair1m", "rs-data/", "rs-dataset", "t01", "t02", "t04", "t07", "t12",
                            "packages.json", "rs_basic_mcp", "rs_perception_mcp", "rs_analysis_mcp",
+                           "rs://catalogs", "rs://schemas", "structured-input-v3", "rs_data_analysis_guide",
                            "/home/", "/file/"):
                 assert source not in instructions.lower()
-            prompts = await client.list_prompts()
-            assert [prompt.name for prompt in prompts.prompts] == ["rs_data_analysis_guide"]
-            guide = await client.get_prompt("rs_data_analysis_guide")
-            for source in ("fgsc", "fair1m", "rs-data/", "rs-dataset", "packages.json", "rs_basic_mcp",
-                           "rs_perception_mcp", "rs_analysis_mcp", "/home/", "/file/"):
-                assert source not in guide.messages[0].content.text.lower()
-            # Public contracts are served as read-only resources, byte-identical
-            # to the repository files the validators check.
-            resources = await client.list_resources()
-            assert {str(r.uri) for r in resources.resources} == {
-                "rs://catalogs/task-set", "rs://catalogs/global-element-list", "rs://schemas/data-analysis-result"}
-            for uri, filename, collection in (
-                    ("rs://catalogs/task-set", "TaskSet.json", "tasks"),
-                    ("rs://catalogs/global-element-list", "GlobalElementList.json", "elements")):
-                body = (await client.read_resource(uri)).contents[0].text
-                assert body == (root / "resources" / filename).read_text(encoding="utf-8")
-                assert isinstance(json.loads(body)[collection], list)
-            body = (await client.read_resource("rs://schemas/data-analysis-result")).contents[0].text
-            assert body == (root / "resources/data-analysis-result.schema.json").read_text(encoding="utf-8")
-            assert isinstance(json.loads(body), dict)
+            caps = (client.session.initialize_result or client.session.discover_result).capabilities
+            assert caps.prompts is None
+            assert caps.resources is None
+            for call in (
+                client.list_prompts(),
+                client.get_prompt("rs_data_analysis_guide"),
+                client.list_resources(),
+                client.read_resource("rs://catalogs/task-set"),
+            ):
+                with pytest.raises(MCPError) as err:
+                    await call
+                assert err.value.code == -32601
             for name, tool in listing.items():
                 public_contract = json.dumps(tool.model_dump()).lower()
                 for source in ("fgsc", "fair1m", "training_source", "crowdai", "roofmapset", "fas-datasets", "fas-checkpoints"):
@@ -303,17 +302,15 @@ def test_geometry_discovery_contracts_errors_and_recovery(tmp_path):
     asyncio.run(check())
 
 
-def test_registry_references_independent_catalogs():
+def test_registry_preserves_27_tools_and_13_runtimes():
     root = project_root()
-    tasks = {t["task_id"] for t in json.loads((root / "resources" / "TaskSet.json").read_text())["tasks"]}
-    elements = {e["element_id"] for e in json.loads((root / "resources" / "GlobalElementList.json").read_text())["elements"]}
     registry = json.loads((root / "tools/registry.json").read_text())
     assert registry["servers"]["unified"]["name"] == "everything-remote-sensing"
+    assert len(registry["tools"]) == 27
+    assert len(registry["runtimes"]) == 13
     for entry in registry["tools"]:
         assert entry["tool_id"].startswith(entry["method_id"] + "_")
-        assert set(entry.get("task_ids", [])) <= tasks
-        assert set(entry.get("element_ids", [])) <= elements
-        assert set(entry.get("label_to_element", {}).values()) <= elements
+        assert entry["runtime_id"] in registry["runtimes"]
 
 
 def test_asd_inference_contract_rejects_controls_and_recovers(tmp_path):

@@ -5,13 +5,12 @@ from pathlib import Path
 import shlex
 import subprocess
 import sys
-import tomllib
 
 import pytest
 from mcp import Client, StdioServerParameters
 from rs_tool_contracts.paths import AssetPaths
 
-from deployment_expectations import PRODUCTION_TOOLS
+from deployment_expectations import BASIC_TOOLS, PRODUCTION_TOOLS
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -24,23 +23,25 @@ def clean_environment():
             if not key.startswith(("ERS_", "RS_BENCHMARK_"))}
 
 
-def generate(format, cwd, *, env=None, options=()):
+def generate(cwd, *, env=None, options=(), fmt="json"):
     environment = clean_environment()
     environment.update(env or {})
+    args = [sys.executable, "-B", str(GENERATOR)]
+    if fmt is not None:
+        args.extend(["--format", fmt])
+    args.extend(options)
     result = subprocess.run(
-        [sys.executable, "-B", str(GENERATOR), "--format", format, *options],
+        args,
         cwd=cwd, env=environment, capture_output=True, text=True, check=True, timeout=15,
     )
-    if format == "json":
-        return json.loads(result.stdout)["mcpServers"]
-    return tomllib.loads(result.stdout)["mcp"]["servers"]
+    return json.loads(result.stdout)["mcpServers"]
 
 
 def test_client_config_only_uses_ers_environment(tmp_path):
     config = tmp_path / "roots.toml"
     config.write_text("")
     registry = tmp_path / "registry.json"
-    servers = generate("json", tmp_path, env={
+    servers = generate(tmp_path, env={
         "ERS_ROOT": str(tmp_path),
         "ERS_CONFIG": config.name,
         "ERS_DATA_ROOT": "inputs",
@@ -77,11 +78,13 @@ def test_asset_paths_ignore_old_environment_names(tmp_path, monkeypatch):
     }
 
 
-@pytest.mark.parametrize("format", ["json", "toml"])
-def test_generated_clients_start_in_a_clean_terminal(format, tmp_path):
+@pytest.mark.parametrize("fmt", [None, "json"])
+def test_generated_clients_start_in_a_clean_terminal(fmt, tmp_path):
+    if not (REPO / "tools/RemoteSensingAlgorithms/P2Net/.venv/bin/python").is_file():
+        pytest.skip("Algorithm backend environments are not installed on this host")
     config = tmp_path / "full.toml"
     config.write_text("")
-    servers = generate(format, tmp_path, options=("--config", config.name))
+    servers = generate(tmp_path, options=("--config", config.name), fmt=fmt)
 
     async def check():
         assert set(servers) == {"everything-remote-sensing"}
@@ -99,11 +102,39 @@ def test_generated_clients_start_in_a_clean_terminal(format, tmp_path):
     asyncio.run(check())
 
 
-@pytest.mark.parametrize("format", ["json", "toml"])
+def test_generated_basic_client_starts_in_a_clean_terminal(tmp_path):
+    config = tmp_path / "basic.toml"
+    config.write_text('[gateway]\nruntimes = ["basic_shared"]\n')
+    servers = generate(tmp_path, options=("--config", config.name))
+
+    async def check():
+        assert set(servers) == {"everything-remote-sensing"}
+        server = servers["everything-remote-sensing"]
+        environment = clean_environment()
+        environment.update(server.get("env", {}))
+        params = StdioServerParameters(
+            command=server["command"], args=server["args"],
+            cwd=str(tmp_path), env=environment,
+        )
+        async with Client(params, read_timeout_seconds=60) as client:
+            assert {tool.name for tool in (await client.list_tools()).tools} == BASIC_TOOLS
+
+    asyncio.run(check())
+
+
+def test_client_config_rejects_removed_toml_format(tmp_path):
+    result = subprocess.run(
+        [sys.executable, "-B", str(GENERATOR), "--format", "toml"],
+        cwd=tmp_path, env=clean_environment(), capture_output=True, text=True, timeout=15,
+    )
+    assert result.returncode == 2
+    assert "invalid choice" in result.stderr
+
+
 @pytest.mark.parametrize("mode", ["defaults", "data_only", "output_only", "config", "local_config",
                                   "overrides", "local_overrides", "create_local_config",
                                   "create_local_config_with_overrides", "remove_local_config"])
-def test_saved_paths_survive_terminal_and_workdir_changes(format, mode, tmp_path):
+def test_saved_paths_survive_terminal_and_workdir_changes(mode, tmp_path):
     # Quotes, Unicode and shell metacharacters must remain literal argv data.
     repo = tmp_path / "部署 'with spaces' $(touch INJECTED)"
     server_dir = repo / "mcp_server"
@@ -152,7 +183,7 @@ def test_saved_paths_survive_terminal_and_workdir_changes(format, mode, tmp_path
             expected["outputs"] = str(config.parent / environment["ERS_OUTPUT_ROOT"])
     if mode == "remove_local_config":
         (server_dir / "roots.local.toml").write_text('[paths]\ndata_root = "custom"\n')
-    server = generate(format, tmp_path, env=environment, options=options)["everything-remote-sensing"]
+    server = generate(tmp_path, env=environment, options=options)["everything-remote-sensing"]
     if mode == "remove_local_config":
         (server_dir / "roots.local.toml").unlink()
     if mode in ("config", "local_config"):
@@ -210,8 +241,6 @@ def test_asset_paths_find_repo_local_config(monkeypatch, tmp_path):
 def local_gateway(tmp_path):
     repo = tmp_path / "repo"
     (repo / "tools").mkdir(parents=True)
-    (repo / "resources").mkdir()
-    (repo / "resources/instructions.md").write_text("Fixture instructions")
     config = repo / "mcp_server/roots.local.toml"
     config.parent.mkdir()
     config.write_text('[gateway]\nruntimes = ["test_one"]\n')

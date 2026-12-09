@@ -70,7 +70,6 @@ dist/
 /runs/
 /outputs/
 *.log
-/RS-Harness/
 /RS-Data/
 /RS-Dataset/
 

@@ -37,14 +37,25 @@ def test_remote_client_can_upload_process_and_download(tmp_path, monkeypatch):
             async with Client(streamable_http_client(endpoint, http_client=http)) as client:
                 assert (client.server_info.name, client.server_info.title) == (
                     "everything-remote-sensing", "Everything Remote Sensing")
+                init = client.session.initialize_result or client.session.discover_result
+                caps = init.capabilities
+                assert caps.prompts is None
+                assert caps.resources is not None
+                instructions = init.instructions or ""
+                assert "rs://transfers/http" in instructions
+                assert "rs_data_analysis_guide" not in instructions
+                assert "rs://catalogs" not in instructions
                 tools = {tool.name: tool for tool in (await client.list_tools()).tools}
                 assert set(tools) == BASIC_TOOLS
-                assert (await client.get_prompt("rs_data_analysis_guide")).messages
-                assert (await client.read_resource("rs://catalogs/task-set")).contents
-                assert "rs://transfers/http" in {r.uri for r in (await client.list_resources()).resources}
-                with pytest.raises(MCPError) as missing:
-                    await client.read_resource("rs://transfers/missing")
-                assert missing.value.code == -32602
+                for call in (client.list_prompts(), client.get_prompt("rs_data_analysis_guide")):
+                    with pytest.raises(MCPError) as prompt_err:
+                        await call
+                    assert prompt_err.value.code == -32601
+                assert {str(r.uri) for r in (await client.list_resources()).resources} == {"rs://transfers/http"}
+                for bad_uri in ("rs://catalogs/task-set", "rs://transfers/missing"):
+                    with pytest.raises(MCPError) as missing:
+                        await client.read_resource(bad_uri)
+                    assert missing.value.code == -32602
                 discovery = await client.read_resource("rs://transfers/http")
                 transfer = json.loads(discovery.contents[0].text)
                 assert transfer["max_upload_bytes"] == 1024

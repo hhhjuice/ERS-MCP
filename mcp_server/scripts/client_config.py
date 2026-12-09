@@ -9,9 +9,6 @@ from rs_tool_contracts.catalog import UNIFIED_SERVER_NAME
 from rs_tool_contracts.paths import project_root, resolve_config_path
 
 
-TOML_HEADER = f'[mcp]\ntimeout_s = 660\n\n[mcp.servers.{UNIFIED_SERVER_NAME}]'
-
-
 def _endpoint_url(value):
     invalid_url = "--url must be an absolute HTTP(S) URL for the MCP endpoint"
     try:
@@ -29,7 +26,7 @@ def _endpoint_url(value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--format", choices=["json", "toml"], default="json")
+    parser.add_argument("--format", choices=["json"], default="json")
     parser.add_argument("--transport", choices=("stdio", "streamable-http"), default="stdio")
     parser.add_argument("--url", help="Streamable HTTP MCP endpoint URL (including its path)")
     parser.add_argument("--config", type=Path, help="Local TOML configuration saved in the client binding")
@@ -43,13 +40,8 @@ def main():
             url = _endpoint_url(args.url)
         except ValueError as error:
             parser.error(str(error))
-        if args.format == "json":
-            server = {"type": "http", "url": url}
-            print(json.dumps({"mcpServers": {UNIFIED_SERVER_NAME: server}}, ensure_ascii=False, indent=2))
-        else:
-            print(TOML_HEADER)
-            print('transport = "http"')
-            print("url = " + json.dumps(url, ensure_ascii=False))
+        server = {"type": "http", "url": url}
+        print(json.dumps({"mcpServers": {UNIFIED_SERVER_NAME: server}}, ensure_ascii=False, indent=2))
         return
     if args.url is not None:
         parser.error("--url requires --transport streamable-http")
@@ -69,15 +61,8 @@ def main():
     if "ERS_REGISTRY" in env:
         env["ERS_REGISTRY"] = str(Path(env["ERS_REGISTRY"]).expanduser().resolve())
     script = str(root / "mcp_server/run.sh")
-    if args.format == "json":
-        server = {"command": "bash", "args": [script], "env": env}
-        print(json.dumps({"mcpServers": {UNIFIED_SERVER_NAME: server}}, ensure_ascii=False, indent=2))
-    else:
-        print(TOML_HEADER)
-        print('transport = "stdio"\ncommand = "env"')
-        # RS-Harness accepts fixed environment assignments as literal argv items.
-        launch = [f"{key}={value}" for key, value in env.items()]
-        print("args = " + json.dumps([*launch, "bash", script], ensure_ascii=False))
+    server = {"command": "bash", "args": [script], "env": env}
+    print(json.dumps({"mcpServers": {UNIFIED_SERVER_NAME: server}}, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
