@@ -63,7 +63,7 @@ def deployment_settings(monkeypatch):
 @pytest.mark.parametrize("invalid", [
     {"images": ["data/scene.png"]}, {"unexpected": True}, {"device": "cuda"}, {"preview_limit": 101},
     {"model_id": "sgg-rpcm-obb-sgdet-v1"}, {"score_threshold": 1.5}, {"score_threshold": "0.5"},
-    {"inputs": [{"path": "/tmp/scene.png"}]}, {"inputs": [{"path": "data/../scene.png"}]},
+    {"inputs": [{"path": "repo/scene.png"}]}, {"inputs": [{"path": "~/scene.png"}]}, {"inputs": [{"path": "data/../scene.png"}]},
     {"output_dir": "repo/results"}, {"inputs": []},
 ])
 def test_strict_request(assets, invalid):
@@ -146,6 +146,13 @@ def test_success_shape_with_fake_predictor(assets, monkeypatch, tmp_path):
     assert full["result"]["total_count"] == 1
     assert full["result"]["triples"][0]["predicate"] == "rel-11"
     assert response["result"]["returned_count"] == 0 and response["result"]["preview_truncated"]
+
+    external = tmp_path / "outside-scene.png"
+    external.write_bytes(assets.resolve("data/scene.png").read_bytes())
+    for valid_path in (str(external), "scene.png"):
+        ext_resp = call(assets, inputs=[{"path": valid_path, "object_id": "S"}])
+        assert ext_resp["status"] == "success", ext_resp
+        assert ext_resp["result"]["images"][0]["path"] == valid_path
 
 
 def test_cli_reports_device_refusal(assets, capsys, monkeypatch, tmp_path):

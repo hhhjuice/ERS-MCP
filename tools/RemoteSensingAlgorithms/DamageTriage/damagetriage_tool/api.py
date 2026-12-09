@@ -37,7 +37,7 @@ def _footprint_id(row, index):
     return str(value) if value is not None and str(value).strip() else f"footprint-{index}"
 
 
-def _read_footprints(path, image_reference, geometry):
+def _read_footprints(path, image_reference, geometry, assets):
     # Explicit layer keys select the strict pixel contract. Never infer pixel space
     # from missing CRS, filename, bounds, or source dataset.
     if path.suffix.lower() in {".json", ".geojson"}:
@@ -47,7 +47,10 @@ def _read_footprints(path, image_reference, geometry):
             raise ToolFailure("INVALID_INPUT", "The footprint JSON could not be read") from error
         if isinstance(body, dict) and ("frame" in body or "schema_version" in body):
             pixel_layer = PixelFootprintLayer.model_validate(body)
-            if pixel_layer.frame.reference_path != image_reference:
+            if (
+                assets.resolve_input(pixel_layer.frame.reference_path, must_exist=False)
+                != assets.resolve_input(image_reference, must_exist=False)
+            ):
                 raise ToolFailure("INVALID_INPUT", "Pixel footprints must reference the exact input image asset")
             layer = gpd.GeoDataFrame(
                 {"footprint_id": [feature.feature_id for feature in pixel_layer.features]},
@@ -128,10 +131,10 @@ def _handler(request, assets, run_id, cancel):
     global _MODEL_LOADS
     started = time.perf_counter()
     item = request.inputs[0]
-    image_path = assets.resolve(item.path, must_exist=True)
+    image_path = assets.resolve_input(item.path, must_exist=True)
     rgb, geometry = read_rgb(image_path, item.path, item.object_id or "input-0")
-    footprints_path = assets.resolve(request.footprints.path, must_exist=True)
-    layer, pixel_layer = _read_footprints(footprints_path, item.path, geometry)
+    footprints_path = assets.resolve_input(request.footprints.path, must_exist=True)
+    layer, pixel_layer = _read_footprints(footprints_path, item.path, geometry, assets)
     pixel_frame = pixel_layer.frame if pixel_layer is not None else None
     coordinate_space = "pixel" if pixel_frame is not None else "map"
     metadata = DamageImage(

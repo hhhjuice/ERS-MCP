@@ -92,6 +92,19 @@ def test_basic_deployment_from_another_workdir(tmp_path, binding):
                 await client.call_tool("p2net_list_models", {})
             assert error.value.code == -32602
             await check_geometry_call(client, listing, data)
+            outside = tmp_path / "outside-frame.png"
+            outside.write_bytes((data / "frame.png").read_bytes())
+            # Local absolute and unprefixed data_root-relative paths work alongside data/...
+            for ref in ("frame.png", str(data / "frame.png"), str(outside)):
+                meta = await client.call_tool("rasterio_inspect_raster_metadata", {"inputs": [{"path": ref}]})
+                assert not meta.is_error, meta.content
+                assert meta.structured_content["runtime"]["device_actual"] == "cpu"
+                assert meta.structured_content["model"] is None
+            repo_internal = await client.call_tool(
+                "rasterio_inspect_raster_metadata", {"inputs": [{"path": str(root / "README.md")}]},
+            )
+            assert repo_internal.is_error
+            assert repo_internal.structured_content["error"]["code"] == "INVALID_INPUT"
 
     asyncio.run(check())
 
@@ -272,7 +285,7 @@ def test_geometry_discovery_contracts_errors_and_recovery(tmp_path):
                     ({"images": ["data/missing.png"]}, "INVALID_INPUT"),
                     ({"inputs": [{"path": "data/missing.png"}], "dataset": "source"}, "INVALID_INPUT"),
                     ({"inputs": [{"path": "data/../outside.png"}]}, "INVALID_INPUT"),
-                    ({"inputs": [{"path": "/absolute.png"}]}, "INVALID_INPUT"),
+                    ({"inputs": [{"path": "repo/secret.png"}]}, "INVALID_INPUT"),
                     ({"inputs": [{"path": "data/missing.png"}], "device": "cuda"}, "INVALID_INPUT"),
                     ({"inputs": [{"path": "data/missing.png"}], "preview_limit": -1}, "INVALID_INPUT"),
                     ({"inputs": [{"path": "data/missing.png"}], "preview_limit": 101}, "INVALID_INPUT"),
@@ -341,7 +354,7 @@ def test_asd_inference_contract_rejects_controls_and_recovers(tmp_path):
             invalid = [{**base, key: "forbidden"} for key in forbidden]
             invalid += [
                 {**base, "inputs": []},
-                {**base, "inputs": [{"path": "/absolute.bin"}]},
+                {**base, "inputs": [{"path": "repo/secret.bin"}]},
                 {**base, "inputs": [{"path": "data/../outside.bin"}]},
                 {**base, "model_id": "asd-spectral-anomaly-v1"},
                 {**base, "device": "cuda"},

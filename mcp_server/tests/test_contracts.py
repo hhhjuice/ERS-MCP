@@ -15,10 +15,30 @@ from rs_tool_contracts.execution import RunFiles, ToolFailure
 from deployment_expectations import ALGORITHM_TOOLS, BASIC_TOOLS
 
 
-@pytest.mark.parametrize("path", ["/tmp/a.png", "data/../escape", "data/a/../../escape", "~/a", "C:\\image.png", "data//a", "unknown/image.png"])
+@pytest.mark.parametrize("path", [
+    "data/../escape",
+    "data/a/../../escape",
+    "~/a",
+    "C:\\image.png",
+    "data//a",
+    "repo/secret.png",
+    "file:///tmp/a.png",
+    "//tmp/a.png",
+    "/",
+])
 def test_asset_rejects_nonportable_paths(path):
     with pytest.raises(ValidationError):
         AssetInput(path=path)
+
+
+@pytest.mark.parametrize("path", [
+    "/tmp/a.png",
+    "incoming/image.png",
+    "data/image.png",
+    "outputs/run/image.png",
+])
+def test_asset_accepts_local_absolute_and_data_relative_paths(path):
+    assert AssetInput(path=path).path == path
 
 
 @pytest.mark.parametrize("settings,overrides,data,outputs", [

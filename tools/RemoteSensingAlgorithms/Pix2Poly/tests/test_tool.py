@@ -63,7 +63,7 @@ def call(assets, **kwargs):
 @pytest.mark.parametrize("invalid", [
     {"images": ["data/patch.png"]}, {"unexpected": True}, {"device": "cuda"}, {"preview_limit": 101},
     {"model_id": "pix2poly-massroads-v1"}, {"model_id": "unknown"},
-    {"inputs": [{"path": "/tmp/patch.png"}]}, {"inputs": [{"path": "data/../patch.png"}]},
+    {"inputs": [{"path": "repo/patch.png"}]}, {"inputs": [{"path": "~/patch.png"}]}, {"inputs": [{"path": "data/../patch.png"}]},
     {"output_dir": "repo/results"}, {"inputs": []},
 ])
 def test_strict_request(assets, invalid):
@@ -131,6 +131,16 @@ def test_non_rgb_input_converted_with_warning(assets, fake_model):
 def test_missing_asset(assets, fake_model):
     response = call(assets, inputs=[{"path": "data/absent.png"}])
     assert response["error"]["code"] == "ASSET_NOT_FOUND"
+
+
+def test_accepts_external_absolute_and_unprefixed_relative_inputs(assets, fake_model, tmp_path):
+    external = tmp_path / "outside-patch.png"
+    external.write_bytes(assets.resolve("data/patch.png").read_bytes())
+    for valid_path in (str(external), "patch.png"):
+        response = call(assets, inputs=[{"path": valid_path, "object_id": "P"}])
+        assert response["status"] == "success", response
+        assert response["result"]["images"][0]["path"] == valid_path
+        assert response["runtime"]["device_actual"] == "cpu"
 
 
 def test_undecodable_input(assets, fake_model):

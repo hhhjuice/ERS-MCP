@@ -417,3 +417,133 @@ def test_shutdown_cancels_active_local_tool_and_rejects_later_calls(monkeypatch)
             await asyncio.gather(active, return_exceptions=True)
             await gateway.close()
     asyncio.run(check())
+
+
+def test_invalid_input_policy_is_rejected(tmp_path):
+    with pytest.raises(ValueError, match="input policy"):
+        BenchmarkGateway(repo=tmp_path, registry=registry(tmp_path), input_policy="invalid")
+
+
+def test_in_process_confined_policy_rejects_absolute_and_allows_relative_inputs(tmp_path, monkeypatch):
+    import fake_basic
+    from pydantic import BaseModel
+    from rs_tool_contracts.models import Envelope
+
+    class PathRequest(BaseModel):
+        path: str
+
+    class PathResult(BaseModel):
+        resolved: str
+
+    class PathResponse(Envelope[PathResult]):
+        tool_id: Literal["fixture_read_one"] = "fixture_read_one"
+
+    def handler(request, assets, run_id, cancel):
+        resolved = assets.resolve_input(request.path, must_exist=True)
+        return PathResponse(run_id=run_id, result=PathResult(resolved=str(resolved)))
+
+    data = tmp_path / "data"
+    outputs = tmp_path / "outputs"
+    external = tmp_path / "external"
+    (data / "sub").mkdir(parents=True)
+    outputs.mkdir()
+    external.mkdir()
+    inside = data / "sub/in.tif"
+    outside = external / "outside.tif"
+    inside.write_bytes(b"in")
+    outside.write_bytes(b"out")
+
+    monkeypatch.setenv("ERS_DATA_ROOT", str(data))
+    monkeypatch.setenv("ERS_OUTPUT_ROOT", str(outputs))
+    monkeypatch.delenv("ERS_INPUT_POLICY", raising=False)
+    monkeypatch.setattr(
+        fake_basic,
+        "ONE",
+        replace(fake_basic.ONE, request=PathRequest, response=PathResponse, handler=handler),
+    )
+
+    async def check():
+        gateway = BenchmarkGateway(registry=local_registry(), input_policy="confined")
+        await gateway.start()
+        try:
+            for blocked in (str(outside), str(inside)):
+                rejected = await gateway.call("fixture_read_one", {"path": blocked})
+                assert_failure(gateway, rejected, "fixture_read_one", "INVALID_INPUT")
+            for allowed in ("data/sub/in.tif", "sub/in.tif"):
+                accepted = await gateway.call("fixture_read_one", {"path": allowed})
+                assert not accepted.is_error, accepted.content
+                assert accepted.structured_content["result"]["resolved"] == str(inside.resolve())
+        finally:
+            await gateway.close()
+    asyncio.run(check())
+
+
+def test_in_process_confined_policy_does_not_fallback_when_asset_config_fails(tmp_path, monkeypatch):
+    import fake_basic
+    from pydantic import BaseModel
+    from rs_tool_contracts.models import Envelope
+    from rs_tool_contracts.paths import AssetPaths
+
+    class PathRequest(BaseModel):
+        path: str
+
+    class PathResult(BaseModel):
+        resolved: str
+
+    class PathResponse(Envelope[PathResult]):
+        tool_id: Literal["fixture_read_one"] = "fixture_read_one"
+
+    def handler(request, assets, run_id, cancel):
+        resolved = assets.resolve_input(request.path, must_exist=True)
+        return PathResponse(run_id=run_id, result=PathResult(resolved=str(resolved)))
+
+    data = tmp_path / "data"
+    outputs = tmp_path / "outputs"
+    external = tmp_path / "external"
+    data.mkdir()
+    outputs.mkdir()
+    external.mkdir()
+    outside = external / "outside.tif"
+    outside.write_bytes(b"out")
+
+    monkeypatch.setenv("ERS_DATA_ROOT", str(data))
+    monkeypatch.setenv("ERS_OUTPUT_ROOT", str(outputs))
+    monkeypatch.delenv("ERS_INPUT_POLICY", raising=False)
+    monkeypatch.setattr(
+        fake_basic,
+        "ONE",
+        replace(fake_basic.ONE, request=PathRequest, response=PathResponse, handler=handler),
+    )
+
+    async def check():
+        gateway = BenchmarkGateway(registry=local_registry(), input_policy="confined")
+        await gateway.start()
+        try:
+            # 1) Broken ERS_CONFIG must fail with CONFIGURATION_ERROR without retrying unconfined.
+            observed_policies = []
+            real_from_env = AssetPaths.from_environment.__func__
+
+            def spy_from_env(cls, *, allow_absolute_inputs=None):
+                observed_policies.append(allow_absolute_inputs)
+                return real_from_env(cls, allow_absolute_inputs=allow_absolute_inputs)
+
+            monkeypatch.setenv("ERS_CONFIG", str(tmp_path / "missing-roots.toml"))
+            monkeypatch.setattr(AssetPaths, "from_environment", classmethod(spy_from_env))
+            failed = await gateway.call("fixture_read_one", {"path": str(outside)})
+            assert_failure(gateway, failed, "fixture_read_one", "CONFIGURATION_ERROR")
+            assert observed_policies == [False]
+
+            # 2) A failure scoped to confined loading must return CONFIGURATION_ERROR, never unconfined access.
+            monkeypatch.delenv("ERS_CONFIG", raising=False)
+
+            def fail_confined_only(cls, *, allow_absolute_inputs=None):
+                if allow_absolute_inputs is False:
+                    raise OSError("Simulated confined root load failure")
+                return real_from_env(cls, allow_absolute_inputs=allow_absolute_inputs)
+
+            monkeypatch.setattr(AssetPaths, "from_environment", classmethod(fail_confined_only))
+            blocked = await gateway.call("fixture_read_one", {"path": str(outside)})
+            assert_failure(gateway, blocked, "fixture_read_one", "CONFIGURATION_ERROR")
+        finally:
+            await gateway.close()
+    asyncio.run(check())

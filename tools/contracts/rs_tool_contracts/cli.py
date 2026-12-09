@@ -1,4 +1,4 @@
-"""CLI controls may locate a request file; inference assets remain root-relative."""
+"""CLI controls may locate a request file; inference assets accept local absolute or data_root-relative paths."""
 import argparse
 import json
 from pathlib import Path

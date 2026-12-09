@@ -2,7 +2,7 @@
 from typing import Literal
 
 from pydantic import Field, StrictFloat, field_validator, model_validator
-from rs_tool_contracts.models import AssetInput, ClassScore, ContractModel, Envelope, InferenceRequest, validate_reference
+from rs_tool_contracts.models import AssetInput, ClassScore, ContractModel, Envelope, InferenceRequest, validate_input_path
 
 
 class BuildingDamageRequest(InferenceRequest):
@@ -24,7 +24,7 @@ class DamageImage(ContractModel):
     affine: list[float] | None = Field(min_length=6, max_length=6)
     valid_pixels: int = Field(gt=0)
     observation_status: Literal["observed"] = "observed"
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
 
 class FootprintLayer(ContractModel):
@@ -32,7 +32,7 @@ class FootprintLayer(ContractModel):
     total_features: int = Field(ge=0)
     feature_crs: str | None
     supported_geometry_count: int = Field(ge=0)
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
 
 class PixelFrame(ContractModel):
@@ -42,7 +42,7 @@ class PixelFrame(ContractModel):
     space: Literal["pixel"]
     crs: None
     convention: Literal["continuous_pixel_xy_top_left_corner"]
-    _reference_path = field_validator("reference_path")(validate_reference)
+    _reference_path = field_validator("reference_path")(validate_input_path)
 
 
 Coordinates = list[StrictFloat] | list[list[StrictFloat]] | list[list[list[StrictFloat]]] | list[list[list[list[StrictFloat]]]]
@@ -158,7 +158,7 @@ class BuildingDamageResult(ContractModel):
     total_count: int = Field(gt=0)
     returned_count: int = Field(ge=0)
     preview_truncated: bool = False
-    _reference_path = field_validator("reference_path")(validate_reference)
+    _reference_path = field_validator("reference_path")(validate_input_path)
 
     @model_validator(mode="after")
     def consistent_buildings(self):

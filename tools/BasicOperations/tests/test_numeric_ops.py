@@ -443,6 +443,25 @@ def test_numeric_preview_keeps_full_result_artifact(assets):
 def test_numeric_rejects_path_escape_and_nonfinite_threshold(assets):
     escaped = stats(assets, "data/../secret.tif")
     assert escaped.status == "error" and escaped.error.code == "INVALID_INPUT"
+    repo_escaped = stats(assets, "repo/README.md")
+    assert repo_escaped.status == "error" and repo_escaped.error.code == "INVALID_INPUT"
     path = write_raster(assets, np.zeros((2, 2), dtype="uint8"))
     nonfinite = threshold(assets, path, threshold=float("nan"))
     assert nonfinite.status == "error" and nonfinite.error.code == "INVALID_INPUT"
+
+
+def test_numeric_accepts_external_absolute_and_normalizes_mask_reference(assets, tmp_path):
+    path = write_raster(assets, [[1.0, 2.0], [3.0, 4.0]], name="local.tif")
+    external = tmp_path / "outside-input.tif"
+    external.write_bytes(assets.resolve(path).read_bytes())
+    ext_resp = stats(assets, str(external))
+    assert_success(ext_resp)
+    assert ext_resp.result.bands[0].mean == pytest.approx(2.5)
+
+    external_mask = np.array([[True, False], [True, True]])
+    np.savez(assets.resolve("data/ext-mask.npz"), valid_native=external_mask)
+    # "local.tif", "data/local.tif", and absolute path to data/local.tif resolve identically.
+    abs_local = str(assets.resolve(path))
+    rel_resp = stats(assets, "local.tif", mask={"path": "ext-mask.npz", "key": "valid_native", "reference_path": abs_local})
+    assert_success(rel_resp)
+    assert rel_resp.result.bands[0].valid_count == 3

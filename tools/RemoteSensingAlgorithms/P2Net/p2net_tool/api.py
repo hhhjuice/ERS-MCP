@@ -32,7 +32,7 @@ def classify_handler(request, assets, run_id, cancel):
     images = []
     for index, asset in enumerate(request.inputs):
         check_cancelled(cancel)
-        path = assets.resolve(asset.path, must_exist=True)
+        path = assets.resolve_input(asset.path, must_exist=True)
         with Image.open(path) as image:
             bits = getattr(image, "tag_v2", {}).get(258, (8,))
             bits = (bits,) if isinstance(bits, int) else bits
@@ -76,7 +76,7 @@ OPERATIONS = [
         "Return the complete ordered 42-class semantic ship vocabulary of the fixed deployed P2Net model. Classification is closed-set and scores are uncalibrated.",
         ModelListRequest, ModelListResponse, list_handler, read_only=True),
     Operation("p2net_classify_ships", "P²Net 船舶细粒度分类",
-        "Classify localized single-ship uint8 RGB crops from any source, using root-relative assets. No localization or open-set rejection. Uses the fixed 42-class vocabulary; scores are uncalibrated softmax. Preserves object IDs; returns bounded previews and full artifacts.",
+        "Classify localized single-ship uint8 RGB crops from any source, using local absolute paths or data_root-relative paths. No localization or open-set rejection. Uses the fixed 42-class vocabulary; scores are uncalibrated softmax. Preserves object IDs; returns bounded previews and full artifacts.",
         ShipClassificationRequest, ShipClassificationResponse, classify_handler),
 ]
 

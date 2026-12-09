@@ -1,4 +1,4 @@
-"""Verify the Pix2Poly backend directly over stdio MCP with a root-relative asset."""
+"""Verify the Pix2Poly backend directly over stdio MCP with a local or data_root-relative asset."""
 import argparse
 import asyncio
 import json

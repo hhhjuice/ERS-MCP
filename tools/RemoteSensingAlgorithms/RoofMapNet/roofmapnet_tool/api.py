@@ -30,7 +30,7 @@ def extract_handler(request, assets, run_id, cancel):
     images, observed = [], []
     for index, item in enumerate(request.inputs):
         check_cancelled(cancel)
-        array, metadata = read_rgb(assets.resolve(item.path, must_exist=True), item.path,
+        array, metadata = read_rgb(assets.resolve_input(item.path, must_exist=True), item.path,
                                    item.object_id or f"input-{index}", required_shape=(512, 512))
         images.append(metadata)
         if metadata.observation_status == "observed":

@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
 from rs_tool_contracts.geometry import GeometryImage
-from rs_tool_contracts.models import ContractModel, Envelope, InferenceRequest, validate_reference
+from rs_tool_contracts.models import ContractModel, Envelope, InferenceRequest, validate_input_path, validate_reference
 
 SamRoadModelId = Literal["samroad-road-v1", "samroad-road-compact-v1"]
 
@@ -38,7 +38,8 @@ class RoadNetwork(ContractModel):
     geojson_asset: str
     preview_asset: str
     processing_asset: str
-    _paths = field_validator("path", "graph_asset", "geojson_asset", "preview_asset", "processing_asset")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
+    _assets = field_validator("graph_asset", "geojson_asset", "preview_asset", "processing_asset")(validate_reference)
 
     @model_validator(mode="after")
     def graph_counts(self):

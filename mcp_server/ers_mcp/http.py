@@ -71,7 +71,10 @@ def create_http_app(gateway, *, host="127.0.0.1", port=8000, public_base_url=Non
         allowed_hosts=sorted(authorities),
         allowed_origins=sorted(f"{public.scheme}://{authority}" for authority in authorities),
     )
-    transfers = FileTransfers(AssetPaths.from_environment(), base, max_upload_bytes)
+    if gateway.backends or gateway.local or gateway._tools:
+        raise RuntimeError("create_http_app requires an unstarted gateway so confined input policy applies to all backends")
+    gateway.input_policy = "confined"
+    transfers = FileTransfers(AssetPaths.from_environment(allow_absolute_inputs=False), base, max_upload_bytes)
     app = create_server(gateway, transfers=transfers).streamable_http_app(
         stateless_http=True, transport_security=settings, custom_starlette_routes=transfers.routes(),
     )

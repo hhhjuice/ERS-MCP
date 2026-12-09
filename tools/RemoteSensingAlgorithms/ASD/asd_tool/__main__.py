@@ -14,7 +14,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="ASD spectral anomaly sample inference")
     parser.add_argument("operation", choices=["predict"], nargs="?", default="predict")
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--asset", action="append", help="Logical image reference; repeat for multiple images")
+    source.add_argument("--asset", action="append", help="Local absolute or data_root-relative image path; repeat for multiple images")
     source.add_argument("--input-json", type=Path, help="Local control file containing the strict inference request")
     args = parser.parse_args(argv)
     try:

@@ -98,7 +98,7 @@ def _handler(request, assets, run_id, cancel):
     images, arrays, masks = [], [], []
     for index, item in enumerate(request.inputs):
         check_cancelled(cancel)
-        path = assets.resolve(item.path, must_exist=True)
+        path = assets.resolve_input(item.path, must_exist=True)
         array, metadata = read_image(path, item.path, item.object_id or f"input-{index}", assets=assets)
         images.append(SpectralImage.model_validate(metadata))
         arrays.append(array)

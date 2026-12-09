@@ -102,7 +102,7 @@ def _handler(request, assets, run_id, cancel):
     for index, item in enumerate(request.inputs):
         check_cancelled(cancel)
         array, valid, metadata = read_prithvi(
-            assets.resolve(item.path, must_exist=True), item.path, item.object_id or f"input-{index}",
+            assets.resolve_input(item.path, must_exist=True), item.path, item.object_id or f"input-{index}",
             request.model_id, request.input_band_indices_zero_based,
         )
         images.append(metadata)

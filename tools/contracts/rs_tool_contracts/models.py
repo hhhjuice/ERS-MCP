@@ -1,6 +1,7 @@
 """One source for request validation, published JSON Schema and result validation."""
 
 import os
+from pathlib import PureWindowsPath
 import re
 
 from typing import Annotated, Generic, Literal, TypeVar
@@ -23,6 +24,24 @@ def validate_reference(value: str) -> str:
     return value
 
 
+def validate_input_path(value: str) -> str:
+    if not value or "\x00" in value or "\\" in value or "://" in value or PureWindowsPath(value).drive:
+        raise ValueError("Use a POSIX local absolute path or data_root-relative path")
+    if value == "~" or value.startswith("~/"):
+        raise ValueError("Tilde home-relative paths are not supported; pass an explicit path")
+    if value.startswith("/"):
+        rest = value[1:]
+        if not rest or any(part in {"", ".", ".."} for part in rest.split("/")):
+            raise ValueError("Absolute input paths must be normalized POSIX paths without '.' or '..' segments")
+        return value
+    parts = value.split("/")
+    if any(part in {"", ".", ".."} for part in parts):
+        raise ValueError("Relative input paths must use normalized POSIX segments without '.' or '..'")
+    if parts[0] == "repo":
+        raise ValueError("Public inputs cannot reference repo/... internals")
+    return value
+
+
 def runtime_integer(name: str, default: int, maximum: int | None = None) -> int:
     value = int(os.environ.get(name, str(default)))
     if value < 0 or (maximum is not None and value > maximum):
@@ -35,10 +54,12 @@ class ContractModel(BaseModel):
 
 
 class AssetInput(ContractModel):
-    path: StrictStr = Field(pattern=r"^(data|outputs)(/(?!\.{1,2}(/|$))[^/\\\x00]+)*$",
-                           description="Root-relative asset reference, e.g. data/incoming/ship.png")
+    path: StrictStr = Field(
+        min_length=1,
+        description="Local absolute path or data_root-relative path (including data/... or outputs/...), e.g. /path/to/scene.tif or incoming/ship.png",
+    )
     object_id: StrictStr | None = Field(default=None, min_length=1)
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
 
 class ExecutionRequest(ContractModel):
@@ -172,7 +193,7 @@ class Classification(ClassScore):
     object_id: str
     path: str
     top_k: list[ClassScore]
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
 
 class ClassificationResult(ContractModel):
@@ -238,7 +259,7 @@ class ImageMetadata(ContractModel):
     affine: list[float] | None
     georeference_note: str
     nodata: float | None
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
 
 class DetectionResult(ContractModel):

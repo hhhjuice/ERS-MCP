@@ -270,7 +270,12 @@ def test_indirect_driver_and_invalid_requests_are_rejected(prepared, tmp_path):
     external = tmp_path / "outside.tif"
     external.write_bytes((data / "image.tif").read_bytes())
     (data / "escape.tif").symlink_to(external)
-    invalid = [[], [{"path": reference}] * 2, [{"path": str(external)}], [{"path": "data/../outside.tif"}],
+    ext_resp = rasterio_inspect_raster_metadata({"inputs": [{"path": str(external)}]}, assets=assets)
+    assert ext_resp.status == "success"
+    assert ext_resp.runtime.device_actual == "cpu" and ext_resp.model is None
+    rel_resp = rasterio_inspect_raster_metadata({"inputs": [{"path": "image.tif"}]}, assets=assets)
+    assert rel_resp.status == "success"
+    invalid = [[], [{"path": reference}] * 2, [{"path": "repo/outside.tif"}], [{"path": "data/../outside.tif"}],
                [{"path": "data/escape.tif"}], [{"path": "data/indirect.vrt"}]]
     for inputs in invalid:
         response = rasterio_inspect_raster_metadata({"inputs": inputs}, assets=assets)

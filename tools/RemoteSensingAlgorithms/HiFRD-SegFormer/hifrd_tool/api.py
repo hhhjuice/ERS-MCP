@@ -32,7 +32,7 @@ def _handler(request, assets, run_id, cancel):
         raise RuntimeError("HiFRD-SegFormer requires exactly five fold checkpoints")
     device = select_device(request.device)
     item = request.inputs[0]
-    path = assets.resolve(item.path, must_exist=True)
+    path = assets.resolve_input(item.path, must_exist=True)
     image, metadata = read_rgb(path)
     if metadata["width"] <= 0 or metadata["height"] <= 0:
         raise ValueError("Input image has invalid dimensions")

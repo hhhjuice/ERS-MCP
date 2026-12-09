@@ -12,7 +12,7 @@ from rasterio.windows import Window
 from scipy.ndimage import map_coordinates
 from shapely.affinity import affine_transform
 
-from rs_tool_contracts.models import ContractModel, Envelope, validate_reference
+from rs_tool_contracts.models import ContractModel, Envelope, validate_input_path
 from rs_tool_contracts.execution import ToolFailure
 from rs_tool_contracts.protocol import Operation
 from .contracts import GeometrySource, Preview, RasterInfo, RasterRequest
@@ -81,12 +81,12 @@ class HeatmapSpec(ContractModel):
     band: StrictInt = Field(default=1, ge=1)
     value_range: tuple[StrictFloat, StrictFloat]
     opacity: StrictFloat = Field(default=0.5, ge=0, le=1)
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
     @field_validator("reference_path")
     @classmethod
-    def logical_reference(cls, value):
-        return validate_reference(value) if value is not None else value
+    def input_reference(cls, value):
+        return validate_input_path(value) if value is not None else value
 
     @model_validator(mode="after")
     def increasing_range(self):
@@ -136,8 +136,8 @@ class ResampleRequest(RasterRequest):
 
     @field_validator("reference_path")
     @classmethod
-    def logical_reference(cls, value):
-        return validate_reference(value) if value is not None else value
+    def input_reference(cls, value):
+        return validate_input_path(value) if value is not None else value
 
     @model_validator(mode="after")
     def grid_choice(self):
@@ -277,7 +277,8 @@ def _read_window_source(request, assets, info, window):
             external = read_mask(mask, assets, info, request.max_memory_mb)
             valid &= external[:, window.y:window.y+window.height, window.x:window.x+window.width]
         else:
-            if mask.reference_path is not None and mask.reference_path != info.path:
+            if (mask.reference_path is not None
+                    and assets.resolve_input(mask.reference_path, must_exist=False) != assets.resolve_input(info.path, must_exist=False)):
                 raise ValueError("Mask reference_path must identify the raster being processed")
             with open_raster(assets, mask.path) as dataset:
                 if (dataset.width, dataset.height) != (info.width, info.height):
@@ -397,7 +398,7 @@ def _source_affine(info, local_to_source):
 
 def _pixel_geometries(source, info, assets):
     layer = load_layer(source, assets)
-    if layer.frame.reference_path != info.path:
+    if assets.resolve_input(layer.frame.reference_path, must_exist=False) != assets.resolve_input(info.path, must_exist=False):
         raise ValueError("Geometry must reference the input raster; transform it explicitly first")
     geometries = [feature.geometry.to_shapely() for feature in layer.features]
     if layer.frame.space == "map":
@@ -471,7 +472,8 @@ def render_handler(request, assets, run_id, cancel):
                 source.info.width, source.info.height, source.info.crs, source.info.affine)
             if not same_grid:
                 raise ValueError("Heatmap and raster must share the same explicit grid; resample first")
-            if request.heatmap.reference_path is not None and request.heatmap.reference_path != source.info.path:
+            if (request.heatmap.reference_path is not None
+                    and assets.resolve_input(request.heatmap.reference_path, must_exist=False) != assets.resolve_input(source.info.path, must_exist=False)):
                 raise ValueError("Heatmap reference_path must identify the displayed raster")
             if source.info.crs is None and request.heatmap.reference_path is None:
                 raise ValueError("A pixel-only heatmap requires reference_path; equal shape alone is insufficient")

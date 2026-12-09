@@ -28,10 +28,10 @@ class TinyEngine:
 
 @pytest.fixture
 def assets(tmp_path, monkeypatch):
-    data, outputs = tmp_path / "data", tmp_path / "outputs"
+    repo, data, outputs = tmp_path / "repo", tmp_path / "data", tmp_path / "outputs"
     data.mkdir()
     Image.fromarray(np.full((80, 100, 3), 128, dtype=np.uint8)).save(data / "post.png")
-    root = tmp_path / "RS-Weights" / "DamageTriage"
+    root = repo / "RS-Weights" / "DamageTriage"
     root.mkdir(parents=True)
     (root / "manifest.json").write_text("{}")
     monkeypatch.setenv("RS_TOOL_DEVICE", "cpu")
@@ -53,7 +53,7 @@ def assets(tmp_path, monkeypatch):
         ),
     )
     monkeypatch.setattr(api, "_ENGINES", {})
-    return AssetPaths(repo=tmp_path, data=data, outputs=outputs)
+    return AssetPaths(repo=repo, data=data, outputs=outputs)
 
 
 def layer_body(geometries=None):
@@ -254,3 +254,26 @@ def test_unreferenced_shapefile_is_rejected_even_with_georeferenced_image(assets
         gpd.GeoDataFrame(geometry=[box(120, 160, 140, 180)]).to_file(assets.resolve("data/plain.shp"))
     response = api.execute({"inputs": [{"path": "data/post.tif"}], "footprints": {"path": "data/plain.shp"}}, assets=assets)
     assert response["status"] == "error" and response["error"]["code"] == "INVALID_INPUT"
+
+
+def test_accepts_external_absolute_image_and_normalizes_pixel_frame_reference(assets, tmp_path):
+    external_img = tmp_path / "external-post.png"
+    external_img.write_bytes(assets.resolve("data/post.png").read_bytes())
+    footprints = tmp_path / "external-footprints.json"
+    footprints.write_text(json.dumps(layer_body()))
+    # Image passed as unprefixed "post.png", pixel layer frame references "data/post.png"
+    response = api.execute(
+        {"inputs": [{"path": "post.png"}], "footprints": {"path": str(footprints)}},
+        assets=assets,
+    )
+    assert response["status"] == "success", response
+    assert response["runtime"]["device_actual"] == "cpu"
+    # Image passed as external absolute path, pixel layer frame references the exact same external absolute path
+    ext_body = layer_body()
+    ext_body["frame"]["reference_path"] = str(external_img)
+    footprints.write_text(json.dumps(ext_body))
+    ext_resp = api.execute(
+        {"inputs": [{"path": str(external_img)}], "footprints": {"path": str(footprints)}},
+        assets=assets,
+    )
+    assert ext_resp["status"] == "success", ext_resp

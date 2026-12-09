@@ -76,7 +76,7 @@ def predict_handler(request: SceneGraphRequest, assets, run_id, cancel):
     images, metadata = [], []
     for index, asset in enumerate(request.inputs):
         check_cancelled(cancel)
-        path = assets.resolve(asset.path, must_exist=True)
+        path = assets.resolve_input(asset.path, must_exist=True)
         image = _read_image(path, index)
         images.append(image)
         metadata.append({"path": asset.path, "object_id": asset.object_id or f"input-{index:06d}",
@@ -129,7 +129,8 @@ OPERATIONS = [
         ModelListRequest, SggModelListResponse, list_handler, read_only=True),
     Operation("sgg_predict_scene_graph", "SGG 场景图预测",
         "Predict subject-predicate-object scene-graph triples from a large RGB scene image with the frozen RPCM HBB "
-        "SGDet checkpoint, using logical assets. Boxes are continuous input pixels; object and relation names are "
+        "SGDet checkpoint, accepting local absolute paths or data_root-relative paths (including data/... and "
+        "outputs/...). Boxes are continuous input pixels; object and relation names are "
         "opaque positional placeholders pending acceptance review; SGDet scores are uncalibrated. The compiled STAR "
         "engine runs on CUDA devices only.",
         SceneGraphRequest, SceneGraphResponse, predict_handler),

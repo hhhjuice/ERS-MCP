@@ -1,4 +1,4 @@
-"""Verify the SGG backend directly over stdio MCP with a root-relative asset.
+"""Verify the SGG backend directly over stdio MCP with a local or data_root-relative asset.
 
 The device stays a deployment property (RS_TOOL_DEVICE), never a public
 request field, matching the shared inference contracts.

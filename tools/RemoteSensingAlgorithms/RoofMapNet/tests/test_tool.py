@@ -203,3 +203,16 @@ def test_verified_manifest_change_reloads_model(assets):
             assert response.status == "success"
             assert constructor.call_count == expected_loads
         assert list(api._EXTRACTORS) == [("cpu", str(method_weights_dir("RoofMapNet", repo=assets.roots["repo"])), "deployment-b")]
+
+
+def test_accepts_external_absolute_and_unprefixed_relative_inputs(assets, tmp_path):
+    from roofmapnet_tool import api
+    external = tmp_path / "external-crop.tif"
+    image(assets, name="crop.tif", mask=np.zeros((512, 512), dtype=np.uint8))
+    external.write_bytes(assets.resolve("data/crop.tif").read_bytes())
+    with patch("roofmapnet_tool.api.RoofStructureExtractor", side_effect=AssertionError("NoData skips model")):
+        for valid_path in (str(external), "crop.tif"):
+            response = OPERATION.execute({"inputs": [{"path": valid_path}]}, assets=assets)
+            assert response.status == "success"
+            assert response.runtime.device_actual == "cpu"
+            assert response.model.model_id == api.MODEL_ID

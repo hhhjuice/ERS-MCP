@@ -156,3 +156,67 @@ def test_origin_is_checked_on_protocol_and_file_routes(route):
 def test_invalid_http_settings_are_rejected(options):
     with pytest.raises(ValueError):
         make_app(**options)
+
+
+def test_http_mode_confines_inputs_to_data_and_output_roots(tmp_path, monkeypatch):
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    outside = tmp_path / "outside.png"
+    inside = inputs / "inside.png"
+    outside.write_bytes(PNG)
+    inside.write_bytes(PNG)
+    monkeypatch.setenv("ERS_DATA_ROOT", str(inputs))
+    monkeypatch.setenv("ERS_OUTPUT_ROOT", str(tmp_path / "results"))
+    app = make_app()
+
+    async def check():
+        async with app.router.lifespan_context(app), httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app), base_url=ORIGIN,
+        ) as http:
+            async with Client(streamable_http_client(ORIGIN + "/mcp", http_client=http)) as client:
+                for blocked in (str(outside), str(inside), "/etc/nonexistent_probe_file.tif"):
+                    rejected = await client.call_tool(
+                        "rasterio_inspect_raster_metadata", {"inputs": [{"path": blocked}]},
+                    )
+                    assert rejected.is_error, blocked
+                    assert rejected.structured_content["error"]["code"] == "INVALID_INPUT", rejected.structured_content
+
+                geom_rejected = await client.call_tool(
+                    "shapely_measure_geometries",
+                    {
+                        "source": {
+                            "kind": "inline",
+                            "layer": {
+                                "frame": {"reference_path": str(outside)},
+                                "features": [{"feature_id": "line", "geometry": {"type": "LineString", "coordinates": [[0, 0], [3, 4]]}}],
+                            },
+                        }
+                    },
+                )
+                assert geom_rejected.is_error
+                assert geom_rejected.structured_content["error"]["code"] == "INVALID_INPUT"
+
+                for allowed in ("inside.png", "data/inside.png"):
+                    ok = await client.call_tool("rasterio_inspect_raster_metadata", {"inputs": [{"path": allowed}]})
+                    assert not ok.is_error, ok.content
+
+    asyncio.run(check())
+
+
+def test_create_http_app_rejects_started_gateway(tmp_path, monkeypatch):
+    from ers_mcp.http import create_http_app
+
+    monkeypatch.setenv("ERS_DATA_ROOT", str(tmp_path / "inputs"))
+    monkeypatch.setenv("ERS_OUTPUT_ROOT", str(tmp_path / "results"))
+
+    async def check():
+        gateway = BenchmarkGateway(runtime_ids=["basic_shared"])
+        await gateway.start()
+        try:
+            with pytest.raises(RuntimeError, match="unstarted gateway"):
+                create_http_app(gateway)
+            assert gateway.input_policy is None
+        finally:
+            await gateway.close()
+
+    asyncio.run(check())

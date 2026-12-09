@@ -12,7 +12,7 @@ from .models import (
     PublicModelInfo,
     XY,
     runtime_integer,
-    validate_reference,
+    validate_input_path,
 )
 
 
@@ -36,7 +36,7 @@ class GeometryImage(ContractModel):
     valid_pixels: int = Field(ge=0)
     observation_status: Literal["observed", "unobservable"]
     result_count: int = Field(default=0, ge=0)
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
     @model_validator(mode="after")
     def observation(self):
@@ -64,7 +64,7 @@ class PolygonInstance(ContractModel):
     path: str
     polygon_pixels: list[XY] = Field(min_length=3, description="Closed native candidate ring; consult quality flags before treating it as a valid polygon")
     quality_flags: PolygonQuality
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
     @model_validator(mode="after")
     def closed_ring(self):
@@ -80,7 +80,7 @@ class RoofLine(ContractModel):
     path: str
     endpoints_pixels: tuple[XY, XY]
     score: float = Field(ge=0, le=1)
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
 
 class GeometryResult(ContractModel):

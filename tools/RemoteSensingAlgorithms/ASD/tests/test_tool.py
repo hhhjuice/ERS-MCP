@@ -11,7 +11,7 @@ from rs_tool_contracts.execution import ToolFailure, digest
 from rs_tool_contracts.paths import AssetPaths, method_weights_dir
 
 from asd_tool import api
-from asd_tool.contracts import AnomalyResponse
+from asd_tool.contracts import AnomalyMap, AnomalyResponse
 
 
 @pytest.fixture
@@ -176,10 +176,223 @@ def test_path_escape_and_missing_input_precede_model_loading(assets, tmp_path, m
     outside = tmp_path / "outside.tif"
     outside.write_bytes(b"outside")
     (assets.roots["data"] / "escape.tif").symlink_to(outside)
-    for path, expected in [("data/escape.tif", "INVALID_INPUT"), ("data/missing.tif", "ASSET_NOT_FOUND")]:
+    for path, expected in [("data/escape.tif", "INVALID_INPUT"), ("data/missing.tif", "ASSET_NOT_FOUND"),
+                           ("repo/RS-Weights/ASD/manifest.json", "INVALID_INPUT")]:
         response = api.execute(request(inputs=[{"path": path}]), assets=assets)
         assert response["error"]["code"] == expected
     assert not assets.roots["outputs"].exists()
+
+
+def test_accepts_external_absolute_and_rejects_vsi_vrt(assets, fake_engine, tmp_path):
+    external = tmp_path / "outside-observation.tif"
+    shutil.copyfile(assets.resolve("data/observation.tif"), external)
+    for valid_path in (str(external), "observation.tif"):
+        response = api.execute(request(inputs=[{"path": valid_path}]), assets=assets)
+        assert response["status"] == "success", response
+        assert response["runtime"]["device_actual"] == "cpu"
+    vrt = tmp_path / "remote.vrt"
+    vrt.write_text('<VRTDataset rasterXSize="1" rasterYSize="1"><VRTRasterBand dataType="Float32" band="1">'
+                   '<SimpleSource><SourceFilename>/vsimem/remote.tif</SourceFilename></SimpleSource>'
+                   '</VRTRasterBand></VRTDataset>')
+    rejected = api.execute(request(inputs=[{"path": str(vrt)}]), assets=assets)
+    assert rejected["error"]["code"] == "INVALID_INPUT"
+
+
+def test_anomaly_map_allows_absolute_input_path_but_rejects_absolute_output_assets():
+    from pydantic import ValidationError
+
+    base = {
+        "input_index": 0,
+        "object_id": "input-0",
+        "path": "/tmp/outside-observation.tif",
+        "native_shape": (9, 11),
+        "raw_min": 0.1,
+        "raw_max": 0.9,
+        "scores_asset": "outputs/r/scores.npz",
+        "raster_asset": "outputs/r/dist.tif",
+        "preview_asset": "outputs/r/preview.png",
+        "processing_asset": "outputs/r/proc.json",
+    }
+    assert AnomalyMap(**base).path == "/tmp/outside-observation.tif"
+    for field in ("scores_asset", "raster_asset", "preview_asset", "processing_asset"):
+        with pytest.raises(ValidationError):
+            AnomalyMap(**{**base, field: "/tmp/out.bin"})
+
+
+def test_confined_absolute_sidecar_and_external_vrt_dependencies_are_rejected(assets, fake_engine, tmp_path):
+    outside = tmp_path / "outside.hdr"
+    outside.write_text("ENVI\n")
+    (assets.roots["data"] / "observation.hdr").symlink_to(outside)
+    for ref in ("data/observation.tif", str(assets.roots["data"] / "observation.tif")):
+        resp = api.execute(request(inputs=[{"path": ref}]), assets=assets)
+        assert resp["error"]["code"] == "INVALID_INPUT"
+
+    rel_vrt = tmp_path / "relative-untagged.vrt"
+    rel_vrt.write_text(
+        '<VRTDataset rasterXSize="1" rasterYSize="1"><VRTRasterBand dataType="Float32" band="1">'
+        '<SimpleSource><SourceFilename>outside.tif</SourceFilename></SimpleSource>'
+        '</VRTRasterBand></VRTDataset>'
+    )
+    assert api.execute(request(inputs=[{"path": str(rel_vrt)}]), assets=assets)["error"]["code"] == "INVALID_INPUT"
+
+    repo_vrt = tmp_path / "repo-leak.vrt"
+    manifest = assets.roots["repo"] / "RS-Weights/ASD/manifest.json"
+    repo_vrt.write_text(
+        '<VRTDataset rasterXSize="1" rasterYSize="1"><VRTRasterBand dataType="Float32" band="1">'
+        f'<SimpleSource><SourceFilename relativeToVRT="0">{manifest}</SourceFilename></SimpleSource>'
+        '</VRTRasterBand></VRTDataset>'
+    )
+    assert api.execute(request(inputs=[{"path": str(repo_vrt)}]), assets=assets)["error"]["code"] == "INVALID_INPUT"
+
+
+def test_comment_padded_vrt_dependencies_rejected_in_preflight(assets, tmp_path, monkeypatch):
+    from asd_tool import images
+
+    padding = "<!-- " + ("x" * 700) + " -->\n"
+
+    # Valid local comment-padded VRT inside data root remains readable.
+    valid_vrt = assets.roots["data"] / "valid-padded.vrt"
+    bands_xml = "".join(
+        f'<VRTRasterBand dataType="Float32" band="{band}"><SimpleSource>'
+        f'<SourceFilename relativeToVRT="1">observation.tif</SourceFilename>'
+        f'<SourceBand>{band}</SourceBand></SimpleSource></VRTRasterBand>'
+        for band in range(1, 112)
+    )
+    valid_vrt.write_text(
+        f'<?xml version="1.0" encoding="utf-8"?>\n{padding}'
+        f'<VRTDataset rasterXSize="11" rasterYSize="9">{bands_xml}</VRTDataset>',
+        encoding="utf-8",
+    )
+    array, metadata = images.read_image(valid_vrt, "data/valid-padded.vrt", "input-0", assets=assets)
+    assert array.shape == (9, 11, 3)
+    assert metadata["band_count"] == 111
+
+    def forbidden_open(*args, **kwargs):
+        raise AssertionError("rasterio.open must not be called when _preflight rejects a VRT")
+
+    monkeypatch.setattr(rasterio, "open", forbidden_open)
+
+    outside = tmp_path / "outside.tif"
+    shutil.copyfile(assets.resolve("data/observation.tif"), outside)
+    manifest = assets.roots["repo"] / "RS-Weights/ASD/manifest.json"
+
+    cases = [
+        (
+            tmp_path / "padded-vsi.vrt",
+            None,
+            padding
+            + '<VRTDataset rasterXSize="1" rasterYSize="1"><VRTRasterBand dataType="Float32" band="1">'
+            '<SimpleSource><SourceFilename>/vsimem/remote.tif</SourceFilename></SimpleSource>'
+            '</VRTRasterBand></VRTDataset>',
+        ),
+        (
+            assets.roots["data"] / "padded-escape.vrt",
+            "data/padded-escape.vrt",
+            padding
+            + '<VRTDataset rasterXSize="1" rasterYSize="1"><VRTRasterBand dataType="Float32" band="1">'
+            f'<SimpleSource><SourceFilename relativeToVRT="0">{outside}</SourceFilename></SimpleSource>'
+            '</VRTRasterBand></VRTDataset>',
+        ),
+        (
+            tmp_path / "padded-relative-untagged.vrt",
+            None,
+            padding
+            + '<VRTDataset rasterXSize="1" rasterYSize="1"><VRTRasterBand dataType="Float32" band="1">'
+            '<SimpleSource><SourceFilename relativeToVRT="0">outside.tif</SourceFilename></SimpleSource>'
+            '</VRTRasterBand></VRTDataset>',
+        ),
+        (
+            tmp_path / "padded-repo.vrt",
+            None,
+            "\ufeff<?xml version=\"1.0\"?>\n"
+            + padding
+            + '<VRTDataset rasterXSize="1" rasterYSize="1"><VRTRasterBand dataType="Float32" band="1">'
+            f'<SimpleSource><SourceFilename relativeToVRT="0">{manifest}</SourceFilename></SimpleSource>'
+            '</VRTRasterBand></VRTDataset>',
+        ),
+        (
+            tmp_path / "junk-prefix.vrt",
+            None,
+            'junk <VRTDataset rasterXSize="1" rasterYSize="1"><VRTRasterBand dataType="Float32" band="1">'
+            '<SimpleSource><SourceFilename>/vsimem/remote.tif</SourceFilename></SimpleSource>'
+            '</VRTRasterBand></VRTDataset>',
+        ),
+        (
+            tmp_path / "formfeed-prefix.vrt",
+            None,
+            '\x0c<VRTDataset rasterXSize="1" rasterYSize="1"><VRTRasterBand dataType="Float32" band="1">'
+            '<SimpleSource><SourceFilename>/vsimem/remote.tif</SourceFilename></SimpleSource>'
+            '</VRTRasterBand></VRTDataset>',
+        ),
+        (
+            tmp_path / "long-nonlt-prefix.vrt",
+            None,
+            ("a" * 1000)
+            + '<VRTDataset rasterXSize="1" rasterYSize="1"><VRTRasterBand dataType="Float32" band="1">'
+            '<SimpleSource><SourceFilename>/vsimem/remote.tif</SourceFilename></SimpleSource>'
+            '</VRTRasterBand></VRTDataset>',
+        ),
+    ]
+    for path, reference, content in cases:
+        path.write_text(content, encoding="utf-8")
+        with pytest.raises(ToolFailure) as exc:
+            images.read_image(path, reference or str(path), "input-0", assets=assets)
+        assert exc.value.info.code == "INVALID_INPUT"
+
+
+def test_remote_gdal_xml_drivers_are_rejected_and_local_envi_gtiff_work(assets, tmp_path, monkeypatch):
+    from asd_tool import images
+
+    # Extensionless ENVI + .hdr and non-.tif GTiff remain readable.
+    array = np.arange(111 * 9 * 11, dtype=np.float32).reshape(111, 9, 11) / 100000
+    envi_path = assets.roots["data"] / "scene_envi"
+    with rasterio.open(envi_path, "w", driver="ENVI", width=11, height=9, count=111, dtype="float32") as dst:
+        dst.write(array)
+    raster_ext_path = assets.roots["data"] / "scene.raster"
+    with rasterio.open(raster_ext_path, "w", driver="GTiff", width=11, height=9, count=111, dtype="float32") as dst:
+        dst.write(array)
+    for path, ref in ((envi_path, "data/scene_envi"), (raster_ext_path, "data/scene.raster")):
+        selected, meta = images.read_image(path, ref, "input-0", assets=assets)
+        assert selected.shape == (9, 11, 3) and meta["band_count"] == 111
+        assert images.read_valid_mask(path, assets=assets, reference=ref).shape == (9, 11)
+
+    opened_drivers = []
+    real_open = rasterio.open
+
+    def spy_open(*args, **kwargs):
+        dataset = real_open(*args, **kwargs)
+        opened_drivers.append(dataset.driver)
+        return dataset
+
+    monkeypatch.setattr(rasterio, "open", spy_open)
+
+    wms_xml = assets.roots["data"] / "ssrf.xml"
+    wms_xml.write_text(
+        '<GDAL_WMS>'
+        '<Service name="TMS"><ServerUrl>http://127.0.0.1:1/${z}/${x}/${y}.png</ServerUrl></Service>'
+        '<DataWindow><UpperLeftX>-20037508.34</UpperLeftX><UpperLeftY>20037508.34</UpperLeftY>'
+        '<LowerRightX>20037508.34</LowerRightX><LowerRightY>-20037508.34</LowerRightY>'
+        '<TileLevel>1</TileLevel><YOrigin>top</YOrigin></DataWindow>'
+        '<Projection>EPSG:3857</Projection><BlockSizeX>256</BlockSizeX><BlockSizeY>256</BlockSizeY>'
+        '<BandsCount>111</BandsCount>'
+        '</GDAL_WMS>',
+        encoding="utf-8",
+    )
+    wrapper_vrt = assets.roots["data"] / "wrapper-ssrf.vrt"
+    wrapper_vrt.write_text(
+        '<VRTDataset rasterXSize="11" rasterYSize="9"><VRTRasterBand dataType="Byte" band="1">'
+        '<SimpleSource><SourceFilename relativeToVRT="1">ssrf.xml</SourceFilename></SimpleSource>'
+        '</VRTRasterBand></VRTDataset>',
+        encoding="utf-8",
+    )
+    for path, ref in ((wms_xml, "data/ssrf.xml"), (wrapper_vrt, "data/wrapper-ssrf.vrt")):
+        with pytest.raises(ToolFailure) as exc:
+            images.read_image(path, ref, "input-0", assets=assets)
+        assert exc.value.info.code == "INVALID_INPUT"
+        with pytest.raises(ToolFailure) as exc:
+            images.read_valid_mask(path, assets=assets, reference=ref)
+        assert exc.value.info.code == "INVALID_INPUT"
+    assert opened_drivers == []
 
 
 @pytest.mark.parametrize("content", ["[]", "null", '"string"', "{malformed"])

@@ -19,7 +19,9 @@ from rs_tool_contracts.paths import AssetPaths
     (BuildingPolygonRequest, {"inputs": []}),
     (BuildingPolygonRequest, {"images": ["data/a.png"]}),
     (BuildingPolygonRequest, {"inputs": [{"path": "data/a.png"}], "batch_size": 1}),
-    (BuildingPolygonRequest, {"inputs": [{"path": "/tmp/a.png"}]}),
+    (BuildingPolygonRequest, {"inputs": [{"path": "repo/a.png"}]}),
+    (BuildingPolygonRequest, {"inputs": [{"path": "~/a.png"}]}),
+    (BuildingPolygonRequest, {"inputs": [{"path": "file:///tmp/a.png"}]}),
     (BuildingPolygonRequest, {"inputs": [{"path": "data/../a.png"}]}),
     (BuildingPolygonRequest, {"inputs": [{"path": "data/a.png"}], "dataset": "source"}),
     (RoofStructureRequest, {"inputs": [{"path": "data/a.png"}], "batch_size": -1}),
@@ -29,6 +31,12 @@ from rs_tool_contracts.paths import AssetPaths
 def test_rejects_invalid_requests(request_type, payload):
     with pytest.raises(ValidationError):
         request_type.model_validate(payload)
+
+
+@pytest.mark.parametrize("path", ["/tmp/a.png", "incoming/a.png", "data/a.png", "outputs/run/a.png"])
+def test_accepts_local_absolute_and_data_relative_requests(path):
+    request = BuildingPolygonRequest.model_validate({"inputs": [{"path": path}]})
+    assert request.inputs[0].path == path
 
 
 def full_response():

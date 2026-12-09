@@ -64,12 +64,13 @@ class Pending:
 
 
 class Backend:
-    def __init__(self, runtime_id, config, repo, expected_names, timeout=600):
+    def __init__(self, runtime_id, config, repo, expected_names, timeout=600, *, input_policy=None):
         if not config.module:
             raise ValueError("The backend module is missing from the registry")
         self.runtime_id, self.directory = runtime_id, repo / config.directory
         self.module, self.expected = config.module, set(expected_names)
         self.repo, self.timeout = repo, timeout
+        self.input_policy = input_policy
         self.queue = asyncio.Queue()
         self.ready = asyncio.get_running_loop().create_future()
         self.task = None
@@ -149,6 +150,8 @@ class Backend:
     async def _session(self, first=None):
         env = dict(os.environ, ERS_ROOT=str(self.repo), ERS_RUNTIME_ID=self.runtime_id,
                    PYTHONPATH="", PYTHONDONTWRITEBYTECODE="1")
+        if self.input_policy is not None:
+            env["ERS_INPUT_POLICY"] = self.input_policy
         params = StdioServerParameters(command=str(self.directory / ".venv/bin/python"),
                                       args=["-B", "-u", "-m", self.module], cwd=str(self.directory), env=env)
         async with Client(params, read_timeout_seconds=max(30, self.timeout)) as client:

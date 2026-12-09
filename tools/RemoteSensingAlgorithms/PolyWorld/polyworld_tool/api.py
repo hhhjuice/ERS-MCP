@@ -1,4 +1,4 @@
-"""One handler for Python, CLI and MCP; public paths remain logical assets."""
+"""One handler for Python, CLI and MCP."""
 from pathlib import Path
 import threading
 import time
@@ -61,7 +61,7 @@ def extract_handler(request, assets, run_id, cancel):
     images, arrays = [], []
     for index, asset in enumerate(request.inputs):
         check_cancelled(cancel)
-        image, metadata = read_rgb(assets.resolve(asset.path, must_exist=True), asset.path,
+        image, metadata = read_rgb(assets.resolve_input(asset.path, must_exist=True), asset.path,
                                    asset.object_id or f"input-{index:06d}")
         images.append(metadata)
         arrays.append(image)
@@ -116,7 +116,7 @@ def extract_handler(request, assets, run_id, cancel):
 
 
 OPERATION = Operation("polyworld_extract_building_polygons", "PolyWorld 建筑轮廓提取",
-    "Extract two-dimensional building outline instances from three-channel uint8 RGB tiles using logical assets. "
+    "Extract two-dimensional building outline instances from three-channel uint8 RGB tiles using local absolute paths or data_root-relative paths. "
     "Returns candidates on the original input grid; internal resizing adds no observed detail. "
     "Coordinates are continuous input-image pixels (x,y). No native instance confidence or reliable hole recovery; "
     "no height estimation. All-NoData images are unobservable; partial NoData requires a valid ROI. "

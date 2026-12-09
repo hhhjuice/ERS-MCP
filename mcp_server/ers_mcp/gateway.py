@@ -17,8 +17,10 @@ from .server import create_server
 class BenchmarkGateway:
     """Publish registry tools through the unified MCP server."""
 
-    def __init__(self, repo=None, registry=None, timeout=600, registry_path=None, *, runtime_ids=None):
+    def __init__(self, repo=None, registry=None, timeout=600, registry_path=None, *, runtime_ids=None, input_policy=None):
         self.repo = Path(repo or project_root()).resolve()
+        if input_policy not in {None, "local_absolute", "confined"}:
+            raise ValueError(f"Unknown input policy: {input_policy!r}")
         if registry is None:
             selected = registry_path or os.environ.get("ERS_REGISTRY")
             path = Path(selected) if selected else self.repo / "tools/registry.json"
@@ -26,6 +28,7 @@ class BenchmarkGateway:
         else:
             self.registry = Registry.model_validate(registry)
         self.timeout = timeout
+        self.input_policy = input_policy
         self.name = self.registry.servers["unified"].name
         self.entries = self._select_tools(runtime_ids)
         self.backends, self.local, self._tools = {}, {}, {}
@@ -92,7 +95,8 @@ class BenchmarkGateway:
                     tools[tool.name] = tool
                 return tools
 
-            backend = Backend(runtime_id, runtime, self.repo, [entry.tool_id for entry in entries], self.timeout)
+            backend = Backend(runtime_id, runtime, self.repo, [entry.tool_id for entry in entries], self.timeout,
+                              input_policy=self.input_policy)
             self.backends[runtime_id] = backend
             await backend.start()
             return backend.tools
@@ -132,8 +136,11 @@ class BenchmarkGateway:
                            contract=contract, response_format=response_format)
         operation = self.local[name]
         cancellation = threading.Event()
+        allow_absolute_inputs = None if self.input_policy is None else self.input_policy != "confined"
         task = asyncio.create_task(anyio.to_thread.run_sync(
-            lambda: operation.execute(arguments, cancel=cancellation), abandon_on_cancel=True))
+            lambda: operation.execute(arguments, allow_absolute_inputs=allow_absolute_inputs, cancel=cancellation),
+            abandon_on_cancel=True,
+        ))
         self._local_calls[task] = cancellation
         try:
             return render(await task, response_format)

@@ -142,7 +142,8 @@ class Detector:
             check_cancelled=lambda: check_cancelled(cancel), on_batch=on_batch)
 
     def detect(self, image_path, device="auto", score_threshold=0.05,
-               output_dir=None, visualize=True, *, cancel=None, assets=None, run_id=None, publish_success=True):
+               output_dir=None, visualize=True, *, cancel=None, assets=None, run_id=None, publish_success=True,
+               input_reference=None):
         if not isinstance(score_threshold, (int, float)) or isinstance(score_threshold, bool) or not math.isfinite(score_threshold) or not 0 <= score_threshold <= 1:
             raise ValueError("score_threshold must be a finite number in [0, 1]")
         if not isinstance(visualize, bool):
@@ -154,12 +155,12 @@ class Detector:
             # SDK captures the protocol stream before this worker starts.
             with contextlib.redirect_stdout(sys.stderr):
                 return self._detect(image_path, device, float(score_threshold), output_dir, visualize, cancel,
-                                    assets, run_id, publish_success)
+                                    assets, run_id, publish_success, input_reference=input_reference)
         finally:
             self._lock.release()
 
     def _detect(self, image_path, requested, threshold, output_dir, visualize, cancel,
-                assets=None, supplied_run_id=None, publish_success=True):
+                assets=None, supplied_run_id=None, publish_success=True, input_reference=None):
         import torch
         check_cancelled(cancel)
         selected = select_device(requested)
@@ -172,7 +173,9 @@ class Detector:
             run_dir = base / run_id
             if supplied_run_id is None:
                 run_dir.mkdir(parents=True, exist_ok=False)
-            if assets is not None:
+            if input_reference is not None:
+                source.metadata["path"] = input_reference
+            elif assets is not None:
                 source.metadata["path"] = assets.reference(source.path)
             try:
                 self._get_model(selected, threshold, repo=assets.roots["repo"] if assets else None)

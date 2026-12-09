@@ -95,7 +95,7 @@ def extract_handler(request: BuildingOutlineRequest, assets, run_id, cancel):
     arrays, modes = [], []
     for index, asset in enumerate(request.inputs):
         check_cancelled(cancel)
-        path = assets.resolve(asset.path, must_exist=True)
+        path = assets.resolve_input(asset.path, must_exist=True)
         array, mode = _read_image(path, index)
         arrays.append(array)
         modes.append(mode)
@@ -187,7 +187,7 @@ OPERATIONS = [
         ModelListRequest, Pix2PolyModelListResponse, list_handler, read_only=True),
     Operation("pix2poly_extract_building_polygons", "Pix2Poly 建筑轮廓提取",
         "Extract closed building polygon candidates from RGB images with the selected Pix2Poly checkpoint, using "
-        "logical assets. Each image is resized to 224x224 (the native patch scale); the upstream area>50 filter is "
+        "local absolute paths or data_root-relative paths. Each image is resized to 224x224 (the native patch scale); the upstream area>50 filter is "
         "applied in that domain and polygons are mapped back to continuous input pixels. No native instance "
         "confidence; vertex budgets are 192 (inria, spacenet) or 144 (whu). Returns bounded instance previews, "
         "per-image observations, a native-format COCO artifact and complete run records.",

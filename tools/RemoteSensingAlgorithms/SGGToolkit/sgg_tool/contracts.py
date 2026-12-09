@@ -2,7 +2,7 @@
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
-from rs_tool_contracts.models import ContractModel, Envelope, InferenceRequest, validate_reference
+from rs_tool_contracts.models import ContractModel, Envelope, InferenceRequest, validate_input_path
 
 SggModelId = Literal["sgg-rpcm-hbb-sgdet-v1"]
 DEFAULT_SGG_MODEL = "sgg-rpcm-hbb-sgdet-v1"
@@ -24,7 +24,7 @@ class SceneGraphImage(ContractModel):
     georeferenced: bool
     source_crs: str | None = None
     georeference_note: str = "Geometry stays in continuous input pixel coordinates unless stated otherwise"
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
 
 class Triple(ContractModel):

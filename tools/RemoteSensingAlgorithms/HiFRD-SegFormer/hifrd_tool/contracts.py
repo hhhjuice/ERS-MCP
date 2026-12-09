@@ -2,7 +2,7 @@
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
-from rs_tool_contracts.models import AssetInput, ContractModel, Envelope, InferenceRequest, validate_reference
+from rs_tool_contracts.models import AssetInput, ContractModel, Envelope, InferenceRequest, validate_input_path
 
 HIFRD_CLASSES = ("Background", "PV-installed roof", "Metal pitched roof", "Non-metal flat roof")
 
@@ -26,7 +26,7 @@ class HiFRDImage(ContractModel):
     georeferenced: bool = False
     valid_pixels: int = Field(gt=0)
     preprocessing: Literal["rgb-imagenet-512-overlap-256-v1"] = "rgb-imagenet-512-overlap-256-v1"
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
 
 class ClassPixelStat(ContractModel):
@@ -45,7 +45,7 @@ class HiFRDSegmentation(ContractModel):
     dominant_class_index: int = Field(ge=0, le=3)
     dominant_class_name: str
     dominant_fraction: float = Field(ge=0, le=1)
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
     @model_validator(mode="after")
     def consistent_fractions(self):

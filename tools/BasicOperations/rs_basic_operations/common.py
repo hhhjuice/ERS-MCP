@@ -12,23 +12,26 @@ import zipfile
 import numpy as np
 import rasterio
 from affine import Affine
-from rs_tool_contracts.execution import RunFiles, ToolFailure, check_cancelled, digest, error_info, write_json
+from rs_tool_contracts.execution import InputAssetNotFoundError, RunFiles, ToolFailure, check_cancelled, digest, error_info, write_json
 from rs_tool_contracts.models import RuntimeInfo
 
 from .contracts import Feature, Frame, Geometry, GeometryLayer, MaskRef, RasterInfo
 
 
 def resolve_input(assets, reference):
-    path = assets.resolve(reference, must_exist=True)
-    if reference.startswith("outputs/"):
-        root = assets.roots["outputs"].resolve()
+    path = assets.resolve_input(reference, must_exist=True)
+    outputs_root = assets.roots.get("outputs")
+    resolved_outputs = outputs_root.resolve() if outputs_root is not None else None
+    if resolved_outputs is not None and path.is_relative_to(resolved_outputs):
         for parent in path.parents:
-            if parent == root:
+            if parent == resolved_outputs:
                 break
             status = parent / "status.json"
-            if status.exists():
-                status = assets.resolve(assets.reference(status), must_exist=True)
-                state = json.loads(status.read_text())
+            if status.exists() or status.is_symlink():
+                resolved_status = status.resolve()
+                if not resolved_status.is_relative_to(resolved_outputs) or not resolved_status.is_file():
+                    raise ValueError("Upstream status.json escapes outputs root")
+                state = json.loads(resolved_status.read_text())
                 if state.get("status") != "success":
                     raise ValueError("An upstream output has no successful completion marker")
                 return path
@@ -52,9 +55,21 @@ def open_raster_header(assets, reference):
     companions = {Path(str(path) + suffix) for suffix in (".msk", ".ovr", ".aux.xml", ".hdr", "w")}
     companions.update(path.with_suffix(suffix) for suffix in (".hdr", ".HDR", ".tfw", ".jgw", ".pgw", ".wld", ".prj"))
     companions.update(candidate.with_suffix(candidate.suffix.upper()) for candidate in list(companions))
+    owner_root = assets.public_root(path)
+    repo_root = assets.roots["repo"].resolve()
     for companion in companions:
         if companion.exists() or companion.is_symlink():
-            assets.resolve(assets.reference(companion), must_exist=True)
+            resolved_companion = companion.resolve()
+            if owner_root is not None:
+                if not resolved_companion.is_relative_to(owner_root):
+                    raise ValueError("Input companion escapes its configured root (including symlinks)")
+                if not resolved_companion.is_file():
+                    raise InputAssetNotFoundError(f"Input companion does not exist: {companion}")
+            else:
+                if resolved_companion.is_relative_to(repo_root) and assets.public_root(resolved_companion) is None:
+                    raise ValueError("Input companion cannot reference repo/... internals")
+                if not resolved_companion.is_file():
+                    raise InputAssetNotFoundError(f"Input companion does not exist: {companion}")
     # Rasterio 1.4.3 rejects the documented driver-list form. Try only these
     # local drivers, so VRT/remote handlers never get to open the primary file.
     with warnings.catch_warnings(record=True, action="always", category=rasterio.errors.NotGeoreferencedWarning) as georeference_warnings:
@@ -123,9 +138,12 @@ def source_valid_masks(dataset, assets, reference, bands, window=None):
     name = dataset.tags(ns="RS_BASIC").get("VALID_MASK")
     if not name:
         return dataset.read_masks(bands, window=window) > 0
+    source = assets.resolve_input(reference, must_exist=True)
+    outputs_root = assets.roots.get("outputs")
+    if outputs_root is None or not source.is_relative_to(outputs_root.resolve()):
+        return dataset.read_masks(bands, window=window) > 0
     if Path(name).name != name or name in {".", ".."} or "\\" in name:
         raise ValueError("Invalid derived validity-mask reference")
-    source = assets.resolve(reference, must_exist=True)
     mask_path = assets.resolve(assets.reference(source.parent / name), must_exist=True)
     status = read_json_asset(assets, assets.reference(source.parent / "status.json"))
     summary = read_json_asset(assets, assets.reference(source.parent / "summary.json"))
@@ -158,7 +176,8 @@ class RasterData:
 
 
 def read_mask(mask, assets, info, max_memory_mb=256):
-    if mask.reference_path is not None and mask.reference_path != info.path:
+    if (mask.reference_path is not None
+            and assets.resolve_input(mask.reference_path, must_exist=False) != assets.resolve_input(info.path, must_exist=False)):
         raise ValueError("Mask reference_path must identify the raster being processed")
     path = resolve_input(assets, mask.path)
     if mask.key is not None:
@@ -271,17 +290,20 @@ def load_layer(source, assets):
         raise ValueError("Result has no supported spatial geometry; use a typed layer asset")
     if len(rows) != total:
         raise ValueError("Complete result count disagrees with its geometry rows")
-    image_paths = {item["path"] for item in images}
+    resolved_images = {assets.resolve_input(item["path"], must_exist=False): item["path"] for item in images}
     selected = source.image_path
     if selected is None:
-        if len(image_paths) != 1:
+        if len(resolved_images) != 1:
             raise ValueError("Multiple source images require an explicit image_path")
-        selected = next(iter(image_paths))
-    if selected not in image_paths:
-        raise ValueError("image_path is absent from the complete result")
+        selected_resolved, selected = next(iter(resolved_images.items()))
+    else:
+        selected_resolved = assets.resolve_input(selected, must_exist=False)
+        if selected_resolved not in resolved_images:
+            raise ValueError("image_path is absent from the complete result")
     features = []
     for row in rows:
-        if row.get("path", selected) != selected:
+        row_path = row.get("path")
+        if row_path is not None and assets.resolve_input(row_path, must_exist=False) != selected_resolved:
             continue
         identifier = row[key]
         if source.ids is not None and identifier not in source.ids:

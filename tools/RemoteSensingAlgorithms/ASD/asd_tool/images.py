@@ -11,7 +11,7 @@ import numpy as np
 import rasterio
 from rasterio.errors import NotGeoreferencedWarning
 
-from rs_tool_contracts.execution import ToolFailure
+from rs_tool_contracts.execution import InputAssetNotFoundError, ToolFailure
 
 BANDS = (110, 70, 33)
 INDEXES = [index + 1 for index in BANDS]
@@ -25,63 +25,160 @@ def _number(value):
     return value if math.isfinite(value) else str(value)
 
 
-def _root_for(assets, reference):
+def _root_for(assets, reference, path=None):
     if assets is None:
         return None
-    if not reference or reference.split("/")[0] not in assets.roots:
-        raise ToolFailure("INVALID_INPUT", "Input asset root is not configured")
-    return assets.roots[reference.split("/")[0]].resolve()
+    if reference is not None and not reference.startswith("/"):
+        if reference.startswith("outputs/") or reference == "outputs":
+            if "outputs" not in assets.roots:
+                raise ToolFailure("INVALID_INPUT", "Input asset root is not configured")
+            return assets.roots["outputs"].resolve()
+        if "data" not in assets.roots:
+            raise ToolFailure("INVALID_INPUT", "Input asset root is not configured")
+        return assets.roots["data"].resolve()
+    return assets.public_root(path) if path is not None else None
 
 
-def _confined(path, root):
+def _confined(path, root, assets=None):
     path = Path(path)
-    if root is not None and not path.resolve().is_relative_to(root):
-        raise ToolFailure("INVALID_INPUT", "A raster dependency escapes the input asset root")
+    resolved = path.resolve()
+    if root is not None:
+        if not resolved.is_relative_to(root):
+            raise ToolFailure("INVALID_INPUT", "A raster dependency escapes the input asset root")
+    elif assets is not None:
+        repo_root = assets.roots["repo"].resolve()
+        if resolved.is_relative_to(repo_root) and assets.public_root(resolved) is None:
+            raise ToolFailure("INVALID_INPUT", "A raster dependency cannot reference repo/... internals")
     return path
 
 
-def _preflight(path, root, seen=None):
-    """Check automatic sidecars and explicit VRT sources before pixel decoding."""
-    path = _confined(path, root)
-    if root is None:
-        return
-    # GDAL may inspect these files while opening the raster. In particular,
-    # an ENVI header must not bypass the public resolver through a symlink.
-    candidates = {Path(str(path) + suffix) for suffix in (".hdr", ".HDR", ".aux.xml", ".ovr", ".msk", ".xml")}
-    candidates.update(path.with_suffix(suffix) for suffix in (".hdr", ".HDR", ".aux.xml", ".xml", ".tfw", ".wld", ".prj"))
-    for candidate in candidates:
-        if candidate.exists() or candidate.is_symlink():
-            _confined(candidate, root)
-    if not path.is_file():
-        raise FileNotFoundError("Input raster does not exist")
+_VRT_MARKER = b"<VRTDataset"
+_MAX_VRT_XML_BYTES = 16 * 1024 * 1024
+_HEADER_SCAN_BYTES = 4096
+_SCAN_CHUNK_BYTES = 64 * 1024
+_LOCAL_DRIVERS = ("GTiff", "ENVI")
+
+
+def _open_local_raster(path: Path, drivers: tuple[str, ...], captured=None):
+    for driver in drivers:
+        if captured is not None:
+            captured.clear()
+        try:
+            source = rasterio.open(path, driver=driver)
+        except rasterio.errors.RasterioIOError:
+            continue
+        if source.driver not in drivers:
+            source.close()
+            raise ToolFailure("INVALID_INPUT", "Input raster must use a supported local GTiff, ENVI or VRT driver")
+        return source
+    raise ToolFailure("INVALID_INPUT", "Input raster must be a supported local GTiff, ENVI or VRT asset")
+
+
+def _is_vrt_xml(path: Path) -> bool:
+    """Detect VRT XML regardless of leading BOM, whitespace, declaration, comments or header prefix."""
+    overlap = len(_VRT_MARKER) - 1
+    scanned = 0
+    seen_lt = False
+    tail = b""
     with path.open("rb") as stream:
-        prefix = stream.read(512)
-    if b"<VRTDataset" not in prefix:
-        return
+        first = True
+        while True:
+            chunk = stream.read(_HEADER_SCAN_BYTES if first else _SCAN_CHUNK_BYTES)
+            if not chunk:
+                return False
+            scanned += len(chunk)
+            if first:
+                first = False
+                nul_pos = chunk.find(b"\x00")
+                vrt_pos = chunk.find(_VRT_MARKER)
+                if vrt_pos != -1 and (nul_pos == -1 or vrt_pos < nul_pos):
+                    if path.stat().st_size > _MAX_VRT_XML_BYTES:
+                        raise ToolFailure("INVALID_INPUT", "Virtual raster XML exceeds supported size limit")
+                    return True
+                if chunk.startswith(b"\xef\xbb\xbf"):
+                    chunk = chunk[3:]
+            if not seen_lt:
+                stripped = chunk.lstrip(b" \t\r\n\x0b\x0c")
+                if not stripped:
+                    if scanned > _MAX_VRT_XML_BYTES:
+                        raise ToolFailure("INVALID_INPUT", "Virtual raster XML exceeds supported size limit")
+                    continue
+                if not stripped.startswith(b"<"):
+                    return False
+                seen_lt = True
+                chunk = stripped
+            window = tail + chunk
+            nul_pos = window.find(b"\x00")
+            vrt_pos = window.find(_VRT_MARKER)
+            if vrt_pos != -1 and (nul_pos == -1 or vrt_pos < nul_pos):
+                if path.stat().st_size > _MAX_VRT_XML_BYTES:
+                    raise ToolFailure("INVALID_INPUT", "Virtual raster XML exceeds supported size limit")
+                return True
+            if nul_pos != -1:
+                return False
+            if scanned >= _MAX_VRT_XML_BYTES:
+                if stream.read(1):
+                    raise ToolFailure("INVALID_INPUT", "Virtual raster XML exceeds supported size limit")
+                return False
+            tail = window[-overlap:]
+
+
+def _preflight(path, root, seen=None, *, assets=None, _verified_leaves=None) -> bool:
+    """Check automatic sidecars and explicit VRT sources before pixel decoding."""
+    raw = str(path)
+    if raw.startswith("/vsi") or "://" in raw:
+        raise ToolFailure("INVALID_INPUT", "Raster dependencies must be confined local assets")
+    path = _confined(path, root, assets=assets)
+    if root is not None or assets is not None:
+        # GDAL may inspect these files while opening the raster. In particular,
+        # an ENVI header must not bypass the public resolver through a symlink.
+        candidates = {Path(str(path) + suffix) for suffix in (".hdr", ".HDR", ".aux.xml", ".ovr", ".msk", ".xml")}
+        candidates.update(path.with_suffix(suffix) for suffix in (".hdr", ".HDR", ".aux.xml", ".xml", ".tfw", ".wld", ".prj"))
+        for candidate in candidates:
+            if candidate.exists() or candidate.is_symlink():
+                _confined(candidate, root, assets=assets)
+    if not path.is_file():
+        raise InputAssetNotFoundError("Input raster does not exist")
+    verified_leaves = set() if _verified_leaves is None else _verified_leaves
+    if not _is_vrt_xml(path):
+        if seen:
+            identity = path.resolve()
+            if identity not in verified_leaves:
+                with rasterio.Env(GDAL_VRT_ENABLE_PYTHON="NO"), warnings.catch_warnings():
+                    warnings.simplefilter("ignore", NotGeoreferencedWarning)
+                    with _open_local_raster(path, _LOCAL_DRIVERS):
+                        pass
+                verified_leaves.add(identity)
+        return False
     seen = set() if seen is None else seen
     identity = path.resolve()
     if identity in seen or len(seen) >= 32:
         raise ToolFailure("INVALID_INPUT", "Cyclic or excessive virtual raster dependencies")
     seen = seen | {identity}
-    document = ET.parse(path)
-    for tag in ("SourceFilename", "SourceDataset"):
-        for element in document.iter(tag):
-            value = (element.text or "").strip()
-            if not value or value.startswith("/vsi") or "://" in value:
-                raise ToolFailure("INVALID_INPUT", "Virtual raster dependencies must be confined local assets")
-            dependency = Path(value)
-            if not dependency.is_absolute():
-                dependency = path.parent / dependency if element.get("relativeToVRT") == "1" else dependency.resolve()
-            _preflight(dependency, root, seen)
+    try:
+        document = ET.parse(path)
+    except ET.ParseError as error:
+        raise ToolFailure("INVALID_INPUT", "Invalid virtual raster XML") from error
+    for element in document.iter():
+        if element.tag.rsplit("}", 1)[-1] not in ("SourceFilename", "SourceDataset"):
+            continue
+        value = (element.text or "").strip()
+        if not value or value.startswith("/vsi") or "://" in value:
+            raise ToolFailure("INVALID_INPUT", "Virtual raster dependencies must be confined local assets")
+        dependency = Path(value)
+        if not dependency.is_absolute():
+            if element.get("relativeToVRT") != "1":
+                raise ToolFailure("INVALID_INPUT", "Relative virtual raster dependencies must set relativeToVRT='1'")
+            dependency = path.parent / dependency
+        _preflight(dependency, root, seen, assets=assets, _verified_leaves=verified_leaves)
+    return True
 
 
-def _check_open_files(source, root):
-    if root is None:
-        return
+def _check_open_files(source, root, *, assets=None):
     for filename in source.files:
         if filename.startswith("/vsi") or "://" in filename:
             raise ToolFailure("INVALID_INPUT", "Raster dependencies must be confined local assets")
-        _confined(filename, root)
+        _confined(filename, root, assets=assets)
 
 
 def _wavelengths(source):
@@ -107,14 +204,15 @@ def _wavelengths(source):
 def read_image(path, reference, object_id, *, assets=None):
     """Select native bands, without scale/offset application or mask filtering."""
     path = Path(path)
-    root = _root_for(assets, reference)
-    _preflight(path, root)
+    root = _root_for(assets, reference, path)
+    is_vrt = _preflight(path, root, assets=assets)
+    drivers = ("VRT",) if is_vrt else _LOCAL_DRIVERS
     with rasterio.Env(GDAL_VRT_ENABLE_PYTHON="NO"):
         with warnings.catch_warnings(record=True) as captured:
             warnings.simplefilter("always", NotGeoreferencedWarning)
-            source = rasterio.open(path)
+            source = _open_local_raster(path, drivers, captured=captured)
         with source:
-            _check_open_files(source, root)
+            _check_open_files(source, root, assets=assets)
             if source.count <= max(BANDS):
                 raise ToolFailure("INVALID_INPUT", f"At least 111 bands are required; input has {source.count}")
             stored = source.read(indexes=INDEXES)
@@ -194,13 +292,14 @@ def read_image(path, reference, object_id, *, assets=None):
 def read_valid_mask(path, *, assets=None, reference=None):
     """Original-grid intersection of the selected bands' validity masks (0/1)."""
     path = Path(path)
-    root = _root_for(assets, reference)
-    _preflight(path, root)
+    root = _root_for(assets, reference, path)
+    is_vrt = _preflight(path, root, assets=assets)
+    drivers = ("VRT",) if is_vrt else _LOCAL_DRIVERS
     with rasterio.Env(GDAL_VRT_ENABLE_PYTHON="NO"):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", NotGeoreferencedWarning)
-            with rasterio.open(path) as source:
-                _check_open_files(source, root)
+            with _open_local_raster(path, drivers) as source:
+                _check_open_files(source, root, assets=assets)
                 if source.count <= max(BANDS):
                     raise ToolFailure("INVALID_INPUT", f"At least 111 bands are required; input has {source.count}")
                 return (source.read_masks(indexes=INDEXES) != 0).all(axis=0).astype(np.uint8)

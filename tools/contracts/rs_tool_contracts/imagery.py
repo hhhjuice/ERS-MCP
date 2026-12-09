@@ -13,7 +13,17 @@ def read_rgb(path, reference, object_id, required_shape=None):
 
     with warnings.catch_warnings(record=True) as georeference_warnings:
         warnings.simplefilter("always", NotGeoreferencedWarning)
-        with rasterio.open(path) as source:
+        source = None
+        for driver in ("GTiff", "PNG", "JPEG"):
+            georeference_warnings.clear()
+            try:
+                source = rasterio.open(path, driver=driver)
+                break
+            except rasterio.errors.RasterioIOError:
+                continue
+        if source is None:
+            raise ValueError("Supported RGB input containers are PNG, JPEG and TIFF")
+        with source:
             if source.driver not in {"PNG", "JPEG", "GTiff"}:
                 raise ValueError("Supported RGB input containers are PNG, JPEG and TIFF")
             if source.count != 3 or any(dtype != "uint8" for dtype in source.dtypes):

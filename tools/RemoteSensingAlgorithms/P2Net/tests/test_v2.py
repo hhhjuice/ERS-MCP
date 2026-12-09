@@ -42,9 +42,15 @@ class PublicContractTests(unittest.TestCase):
             response = classify_ships(inputs=[{'path': 'data/custom.png'}], **{key: 1})
             self.assertEqual(response['error']['code'], 'INVALID_INPUT')
 
-    def test_relative_input_full_artifact_preview_and_public_metadata(self):
+    def test_relative_and_absolute_input_full_artifact_preview_and_public_metadata(self):
+        external = self.root / 'outside.png'
+        Image.new('RGB', (40, 40), 'white').save(external)
         with patch.object(inference, 'ModelRunner', FakeRunner), patch.dict('os.environ', {'RS_TOOL_PREVIEW_LIMIT': '0'}):
             result = classify_ships(inputs=[{'path': 'data/custom.png', 'object_id': 'ship-a'}])
+            ext_result = classify_ships(inputs=[{'path': str(external), 'object_id': 'ship-ext'}])
+            rel_result = classify_ships(inputs=[{'path': 'custom.png', 'object_id': 'ship-rel'}])
+        self.assertEqual(ext_result['status'], 'success', ext_result['error'])
+        self.assertEqual(rel_result['status'], 'success', rel_result['error'])
         self.assertEqual(result['status'], 'success', result['error'])
         self.assertEqual(result['result']['total_count'], 1)
         self.assertEqual(result['result']['predictions'], [])

@@ -2,7 +2,8 @@
 from typing import Annotated, Literal
 
 from pydantic import Field, StrictFloat, StrictInt, field_validator, model_validator
-from rs_tool_contracts.models import AssetInput, ContractModel, ExecutionRequest, validate_reference, runtime_integer
+from rs_tool_contracts.models import (AssetInput, ContractModel, ExecutionRequest,
+                                      runtime_integer, validate_input_path, validate_reference)
 
 
 class BasicRequest(ExecutionRequest):
@@ -23,12 +24,12 @@ class MaskRef(ContractModel):
     path: str
     key: str | None = None
     reference_path: str | None = None
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
     @field_validator("reference_path")
     @classmethod
     def reference(cls, value):
-        return validate_reference(value) if value is not None else None
+        return validate_input_path(value) if value is not None else None
 
 
 class RasterRequest(BasicRequest):
@@ -49,7 +50,7 @@ class Frame(ContractModel):
     space: Literal["pixel", "map"] = "pixel"
     crs: str | None = None
     convention: Literal["continuous_pixel_xy_top_left_corner", "map_xy"] = "continuous_pixel_xy_top_left_corner"
-    _path = field_validator("reference_path")(validate_reference)
+    _path = field_validator("reference_path")(validate_input_path)
 
     @model_validator(mode="after")
     def coordinate_space(self):
@@ -122,7 +123,7 @@ class InlineGeometrySource(ContractModel):
 class LayerGeometrySource(ContractModel):
     kind: Literal["layer"] = "layer"
     path: str
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
 
 class ResultGeometrySource(ContractModel):
@@ -130,12 +131,12 @@ class ResultGeometrySource(ContractModel):
     path: str
     ids: list[str] | None = None
     image_path: str | None = None
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
     @field_validator("image_path")
     @classmethod
     def image_reference(cls, value):
-        return validate_reference(value) if value is not None else None
+        return validate_input_path(value) if value is not None else None
 
 
 GeometrySource = Annotated[InlineGeometrySource | LayerGeometrySource | ResultGeometrySource, Field(discriminator="kind")]
@@ -158,7 +159,7 @@ class RasterInfo(ContractModel):
     valid_pixels: list[int] = Field(default_factory=list)
     valid_mask: MaskRef | None = None
     object_id: str | None = None
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
 
 class Preview(ContractModel):

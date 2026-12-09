@@ -4,10 +4,15 @@ import hashlib
 import json
 import logging
 from pathlib import Path
+import re
 import uuid
 
 from pydantic import ValidationError
 from .models import Artifact, ErrorInfo
+
+
+class InputAssetNotFoundError(FileNotFoundError):
+    """User-supplied input or companion asset is missing."""
 
 
 class ToolFailure(Exception):
@@ -40,6 +45,24 @@ def digest(path):
     return checksum.hexdigest()
 
 
+_QUOTED_PATH_RE = re.compile(r"""(['"])(?:/|data/|outputs/)[^'"]*\1""")
+_UNQUOTED_PATH_RE = re.compile(
+    r"""(?:^|(?<=[\s:;,'"(=\[]))(?:/|data/|outputs/)"""
+    r"""(?:[^\s/:;,'"()\[\]\r\n]+(?:[ \t]+(?!(?:data|outputs)/)[^\s/:;,'"()\[\]\r\n]+)*/)*"""
+    r"""(?:(?:[^\s./:;,'"()\[\]\r\n]+[ \t]+)+[^\s/:;,'"()\[\]\r\n]+\.[A-Za-z][A-Za-z0-9]{0,7}(?=[\s:;,'"()\[\]]|$)|[^\s:;,'"()\[\]]+)"""
+)
+
+
+def _is_model_asset_error(message: str) -> bool:
+    if "repo/RS-Weights/" in message:
+        return True
+    # Strip quoted and unquoted POSIX paths (including spaces inside directory or file names)
+    # so user paths containing 'checkpoint' or 'sha-256' cannot masquerade as deployment errors.
+    non_path = _QUOTED_PATH_RE.sub(" ", message)
+    non_path = _UNQUOTED_PATH_RE.sub(" ", non_path).lower()
+    return "checkpoint" in non_path or "sha-256" in non_path
+
+
 def error_info(error, assets):
     if type(error).__name__ == "InferenceCancelled":
         return ErrorInfo(code="CANCELLED", message="Operation cancelled", suggestion="Submit a new call if needed.")
@@ -48,8 +71,14 @@ def error_info(error, assets):
     if isinstance(error, ValidationError):
         message = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in error.errors(include_input=False, include_url=False))
         return ErrorInfo(code="INVALID_INPUT", message=assets.redact(message), suggestion="Correct the listed fields using inputSchema.")
+    if isinstance(error, InputAssetNotFoundError):
+        return ErrorInfo(
+            code="ASSET_NOT_FOUND",
+            message=assets.redact(str(error)),
+            suggestion="Check the asset, selected model and device before submitting a new call.",
+        )
     message = assets.redact(str(error))
-    if "checkpoint" in message.lower() or "sha-256" in message.lower() or "repo/" in message:
+    if _is_model_asset_error(message):
         logging.getLogger("rs_tools").error("Deployment asset failure: %s", error)
         return ErrorInfo(code="MODEL_ASSET_ERROR", message="A required deployment asset is missing or invalid.",
                          suggestion="Restore the verified deployed model assets before retrying.")

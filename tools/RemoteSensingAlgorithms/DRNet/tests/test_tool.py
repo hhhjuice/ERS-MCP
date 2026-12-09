@@ -225,6 +225,10 @@ def test_native_json_and_public_contract_preserve_every_prediction(tmp_path, mon
     assert "training_source" not in json.dumps(body.model_dump())
     assert "fair1m" not in ''.join(p.read_text().lower() for p in (tmp_path / "results").rglob("*.json"))
 
+    external = write_raster(tmp_path.parent / "external_scene.asset", count=4)
+    ext_body = api.OPERATION.execute({"inputs": [{"path": str(external)}], "visualize": False}, assets=assets)
+    assert ext_body.status == "success" and ext_body.result.image.path == str(external)
+
 
 @pytest.mark.parametrize("error_kind", ["cancelled", "failure"])
 def test_partial_public_artifacts_do_not_restore_private_metadata(tmp_path, monkeypatch, error_kind):

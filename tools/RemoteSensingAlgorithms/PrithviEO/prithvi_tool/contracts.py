@@ -2,7 +2,7 @@
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
-from rs_tool_contracts.models import ContractModel, Envelope, InferenceRequest, validate_reference
+from rs_tool_contracts.models import ContractModel, Envelope, InferenceRequest, validate_input_path, validate_reference
 
 PrithviModelId = Literal["prithvi-flood-v2", "prithvi-burn-scar-v2"]
 
@@ -43,7 +43,7 @@ class PrithviImage(ContractModel):
     affine: list[float] | None = None
     georeferenced: bool = False
     georeference_note: str
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
     @model_validator(mode="after")
     def valid_counts(self):
@@ -70,7 +70,8 @@ class AnomalyMask(ContractModel):
     probability_asset: str
     preview_asset: str
     processing_asset: str
-    _paths = field_validator("path", "class_asset", "probability_asset", "preview_asset", "processing_asset")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
+    _assets = field_validator("class_asset", "probability_asset", "preview_asset", "processing_asset")(validate_reference)
 
     @model_validator(mode="after")
     def pixel_counts(self):

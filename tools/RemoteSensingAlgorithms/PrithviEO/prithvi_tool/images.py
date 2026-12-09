@@ -15,9 +15,13 @@ SENTINEL2_L1C_ORDER = [1, 2, 3, 8, 11, 12]
 
 
 def read_prithvi(path, reference, object_id, model_id: PrithviModelId, explicit_indices=None):
-    with warnings.catch_warnings(record=True) as georeference_warnings:
+    with rasterio.Env(GDAL_VRT_ENABLE_PYTHON="NO"), warnings.catch_warnings(record=True) as georeference_warnings:
         warnings.simplefilter("always", NotGeoreferencedWarning)
-        with rasterio.open(path) as source:
+        try:
+            source = rasterio.open(path, driver="GTiff")
+        except rasterio.errors.RasterioIOError as error:
+            raise ValueError("Prithvi inputs must be GeoTIFF or Cloud Optimized GeoTIFF rasters") from error
+        with source:
             if source.driver not in {"GTiff", "COG"}:
                 raise ValueError("Prithvi inputs must be GeoTIFF or Cloud Optimized GeoTIFF rasters")
             if source.count == 6:

@@ -9,6 +9,7 @@ import pytest
 import rasterio
 from affine import Affine
 from pydantic import ValidationError
+from rs_tool_contracts.execution import InputAssetNotFoundError
 from rs_tool_contracts.paths import AssetPaths, project_root
 from rs_basic_operations.api import execute
 from rs_basic_operations.common import load_layer, open_raster
@@ -31,9 +32,52 @@ def test_outside_sidecar_symlinks_rejected_before_gdal_open(tmp_path, suffix):
     outside.write_text("external metadata")
     path = Path(str(data / "image.tif") + suffix) if suffix == ".aux.xml" else (data / "image.tif").with_suffix(suffix)
     path.symlink_to(outside)
-    with pytest.raises(ValueError):
-        with open_raster(assets, "data/image.tif"):
+    for ref in ("data/image.tif", str(data / "image.tif")):
+        with pytest.raises(ValueError, match="escapes"):
+            with open_raster(assets, ref):
+                pass
+
+
+def test_repo_sidecar_symlinks_rejected_for_confined_and_external_rasters(tmp_path):
+    assets, data = fixture(tmp_path)
+    repo_target = project_root() / "README.md"
+    (data / "image.hdr").symlink_to(repo_target)
+    for ref in ("data/image.tif", str(data / "image.tif")):
+        with pytest.raises(ValueError):
+            with open_raster(assets, ref):
+                pass
+
+    ext_raster = tmp_path / "ext.tif"
+    ext_raster.write_bytes((data / "image.tif").read_bytes())
+    (tmp_path / "ext.hdr").symlink_to(repo_target)
+    with pytest.raises(ValueError, match="repo"):
+        with open_raster(assets, str(ext_raster)):
             pass
+    resp = execute("rasterio_inspect_raster_metadata", {"inputs": [{"path": str(ext_raster)}]}, assets=assets)
+    assert resp.status == "error" and resp.error.code == "INVALID_INPUT"
+
+
+def test_external_raster_broken_companion_symlink_is_asset_not_found(tmp_path):
+    assets, data = fixture(tmp_path)
+    ext_raster = tmp_path / "ext.tif"
+    ext_raster.write_bytes((data / "image.tif").read_bytes())
+    (tmp_path / "ext.hdr").symlink_to(tmp_path / "missing.hdr")
+    with pytest.raises(InputAssetNotFoundError):
+        with open_raster(assets, str(ext_raster)):
+            pass
+    resp = execute("rasterio_inspect_raster_metadata", {"inputs": [{"path": str(ext_raster)}]}, assets=assets)
+    assert resp.status == "error" and resp.error.code == "ASSET_NOT_FOUND"
+
+
+def test_external_copied_tiff_with_valid_mask_tag_falls_back_safely(tmp_path):
+    assets, _ = fixture(tmp_path)
+    produced = execute("rasterio_read_raster_window", {"inputs": [{"path": "data/image.tif"}]}, assets=assets)
+    assert produced.status == "success"
+    copied = tmp_path / "copied.tif"
+    copied.write_bytes(assets.resolve(produced.result.raster.path).read_bytes())
+    resp = execute("numpy_summarize_valid_pixels", {"inputs": [{"path": str(copied)}]}, assets=assets)
+    assert resp.status == "success", resp.error
+    assert resp.result.bands[0].valid_count == 16
 
 
 def test_incomplete_result_counts_and_wrong_producer_are_rejected(tmp_path):

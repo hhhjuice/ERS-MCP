@@ -8,7 +8,8 @@ try:
 except ModuleNotFoundError:  # Python 3.10 method environments
     import tomli as tomllib
 
-from .models import validate_internal_reference
+from .execution import InputAssetNotFoundError
+from .models import validate_input_path, validate_internal_reference
 
 
 def project_root():
@@ -56,7 +57,7 @@ def method_weights_dir(method_name, *, repo=None):
 
 
 class AssetPaths:
-    def __init__(self, repo=None, data=None, outputs=None):
+    def __init__(self, repo=None, data=None, outputs=None, *, allow_absolute_inputs=True):
         self.roots = {"repo": Path(repo or project_root()).resolve()}
         if data:
             self.roots["data"] = Path(data).resolve()
@@ -64,9 +65,10 @@ class AssetPaths:
             self.roots["outputs"] = Path(outputs).resolve()
         elif data:
             self.roots["outputs"] = self.roots["data"] / "tool-results"
+        self.allow_absolute_inputs = bool(allow_absolute_inputs)
 
     @classmethod
-    def from_environment(cls):
+    def from_environment(cls, *, allow_absolute_inputs=None):
         repo = project_root()
         config = resolve_config_path(repo=repo)
         settings = read_local_config(config).get("paths", {}) if config is not None else {}
@@ -83,7 +85,29 @@ class AssetPaths:
             data = dataset / "data"
             if outputs is None:
                 outputs = dataset / "outputs"
-        return cls(repo, data, outputs)
+        if allow_absolute_inputs is None:
+            policy = os.environ.get("ERS_INPUT_POLICY", "").strip()
+            if policy in {"", "local_absolute"}:
+                allow_absolute_inputs = True
+            elif policy == "confined":
+                allow_absolute_inputs = False
+            else:
+                raise ValueError(f"Invalid deployment setting ERS_INPUT_POLICY: {policy!r}")
+        return cls(repo, data, outputs, allow_absolute_inputs=allow_absolute_inputs)
+
+    def _public_root_for_path(self, path: Path) -> tuple[str, Path] | None:
+        resolved = Path(path).resolve()
+        for alias in ("outputs", "data"):
+            root = self.roots.get(alias)
+            if root is not None:
+                resolved_root = root.resolve()
+                if resolved.is_relative_to(resolved_root):
+                    return alias, resolved_root
+        return None
+
+    def public_root(self, path: str | Path) -> Path | None:
+        owner = self._public_root_for_path(Path(path))
+        return owner[1] if owner is not None else None
 
     def resolve(self, reference, *, must_exist=False):
         validate_internal_reference(reference)
@@ -95,8 +119,39 @@ class AssetPaths:
         if not path.is_relative_to(root):
             raise ValueError("Asset escapes its configured root (including symlinks)")
         if must_exist and not path.is_file():
-            raise FileNotFoundError(f"Input asset does not exist: {reference}")
+            if alias == "repo":
+                raise FileNotFoundError(f"Repository asset does not exist: {reference}")
+            raise InputAssetNotFoundError(f"Input asset does not exist: {reference}")
         return path
+
+    def resolve_input(self, reference: str, *, must_exist: bool = False) -> Path:
+        validate_input_path(reference)
+        if reference.startswith("/"):
+            if not self.allow_absolute_inputs:
+                raise ValueError(
+                    "Absolute input paths are not allowed in confined mode; "
+                    "use data/..., outputs/..., or a data_root-relative path"
+                )
+            raw = Path(reference)
+            resolved = raw.resolve()
+            ancestors = (raw, *raw.parents)
+            for alias in ("outputs", "data"):
+                root = self.roots.get(alias)
+                if root is None:
+                    continue
+                resolved_root = root.resolve()
+                if any(ancestor.resolve() == resolved_root for ancestor in ancestors):
+                    if not resolved.is_relative_to(resolved_root):
+                        raise ValueError("Asset escapes its configured root (including symlinks)")
+            repo_root = self.roots["repo"].resolve()
+            if resolved.is_relative_to(repo_root) and self._public_root_for_path(resolved) is None:
+                raise ValueError("Public inputs cannot reference repo/... internals")
+            if must_exist and not resolved.is_file():
+                raise InputAssetNotFoundError(f"Input asset does not exist: {reference}")
+            return resolved
+        if reference.startswith("data/") or reference.startswith("outputs/") or reference in {"data", "outputs"}:
+            return self.resolve(reference, must_exist=must_exist)
+        return self.resolve(f"data/{reference}", must_exist=must_exist)
 
     def reference(self, path):
         path = Path(path).resolve()

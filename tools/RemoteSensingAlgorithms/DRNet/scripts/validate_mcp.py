@@ -1,4 +1,4 @@
-"""Verify DRNet via the unified public MCP service using a root-relative asset."""
+"""Verify DRNet via the unified public MCP service using a local or data_root-relative asset."""
 import argparse
 import asyncio
 import json

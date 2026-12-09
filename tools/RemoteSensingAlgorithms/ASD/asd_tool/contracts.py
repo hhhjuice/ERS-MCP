@@ -2,7 +2,7 @@
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
-from rs_tool_contracts.models import ContractModel, Envelope, InferenceRequest, validate_reference
+from rs_tool_contracts.models import ContractModel, Envelope, InferenceRequest, validate_input_path, validate_reference
 
 
 class AnomalyRequest(InferenceRequest):
@@ -43,7 +43,7 @@ class SpectralImage(ContractModel):
     gcp_count: int = Field(ge=0)
     has_rpc: bool
     warnings: list[str]
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
 
 class RequestNormalization(ContractModel):
@@ -72,7 +72,8 @@ class AnomalyMap(ContractModel):
     raster_asset: str
     preview_asset: str
     processing_asset: str
-    _paths = field_validator("path", "scores_asset", "raster_asset", "preview_asset", "processing_asset")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
+    _asset_paths = field_validator("scores_asset", "raster_asset", "preview_asset", "processing_asset")(validate_reference)
 
 
 class AnomalyResult(ContractModel):

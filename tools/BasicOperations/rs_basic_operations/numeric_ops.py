@@ -195,7 +195,7 @@ def _discrete_info(info, name):
 
 def _rasterization_transform(layer, info, assets):
     if layer.frame.space == "pixel":
-        if layer.frame.reference_path != info.path:
+        if assets.resolve_input(layer.frame.reference_path, must_exist=False) != assets.resolve_input(info.path, must_exist=False):
             raise ValueError("Pixel geometries must reference the target raster; transform coordinates explicitly first")
         return Affine.identity()
     if not info.crs or not info.affine:

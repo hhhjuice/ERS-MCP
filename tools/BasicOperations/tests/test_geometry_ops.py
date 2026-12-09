@@ -25,8 +25,9 @@ class GeometryOperationsTest(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
+        (self.root / "repo").mkdir()
         (self.root / "data").mkdir()
-        self.assets = AssetPaths(repo=self.root, data=self.root / "data", outputs=self.root / "outputs")
+        self.assets = AssetPaths(repo=self.root / "repo", data=self.root / "data", outputs=self.root / "outputs")
         self.write_raster("pixel.tif")
         self.write_raster("other.tif")
         self.write_raster("metric.tif", crs="EPSG:32650", transform=Affine(2, 0, 100, 0, -3, 200))
@@ -240,6 +241,15 @@ class GeometryOperationsTest(unittest.TestCase):
         self.assertEqual(response.error.code, "CANCELLED")
         self.assertIsNone(response.runtime)
         self.assertIsNone(response.model)
+
+    def test_external_absolute_and_unprefixed_relative_reference_paths(self):
+        external = self.root / "external.tif"
+        external.write_bytes((self.root / "data" / "pixel.tif").read_bytes())
+        for ref in (str(external), "pixel.tif"):
+            source = {"kind": "inline", "layer": {"frame": {"reference_path": ref, "space": "pixel"}, "features": [
+                {"feature_id": "0", "geometry": mapping(box(0, 0, 3, 4))}]}}
+            result = self.successful("shapely_measure_geometries", source=source).result
+            self.assertEqual(result.measurements[0].area, 12)
 
 
 if __name__ == "__main__":

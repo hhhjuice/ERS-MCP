@@ -39,8 +39,8 @@
       "additionalProperties": false,
       "properties": {
         "path": {
-          "description": "Root-relative asset reference, e.g. data/incoming/ship.png",
-          "pattern": "^(data|outputs)(/(?!\\.{1,2}(/|$))[^/\\\\\\x00]+)*$",
+          "description": "Local absolute path or data_root-relative path (including data/... or outputs/...), e.g. /path/to/scene.tif or incoming/ship.png",
+          "minLength": 1,
           "title": "Path",
           "type": "string"
         },

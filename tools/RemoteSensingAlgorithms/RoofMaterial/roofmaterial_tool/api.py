@@ -28,7 +28,7 @@ def _handler(request, assets, run_id, cancel):
     arrays, images = [], []
     for index, item in enumerate(request.inputs):
         check_cancelled(cancel)
-        path = assets.resolve(item.path, must_exist=True)
+        path = assets.resolve_input(item.path, must_exist=True)
         array, geometry = read_rgb(path, item.path, item.object_id or f"input-{index}", required_shape=(64, 64))
         with rasterio.open(path) as source:
             dtypes = list(source.dtypes[:3])

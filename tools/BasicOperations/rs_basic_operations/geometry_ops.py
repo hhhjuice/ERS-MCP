@@ -208,7 +208,7 @@ def _compatible(left, right, assets):
     if left.space != right.space:
         raise ValueError("Geometry layers must use the same coordinate space; transform explicitly first")
     if left.space == "pixel":
-        if assets.resolve(left.reference_path) != assets.resolve(right.reference_path):
+        if assets.resolve_input(left.reference_path, must_exist=False) != assets.resolve_input(right.reference_path, must_exist=False):
             raise ValueError("Pixel geometry layers must reference the same image; equal shapes do not establish a shared grid")
     elif CRS.from_user_input(left.crs) != CRS.from_user_input(right.crs):
         raise ValueError("Cross-CRS geometry operations are not supported")
@@ -264,7 +264,7 @@ def _compose(request, layer, assets):
             except TransformNotInvertibleError as error:
                 raise ValueError("Cannot invert a singular composed transformation") from error
     elif layer.frame.space == request.target_frame.space == "pixel":
-        if assets.resolve(layer.frame.reference_path) != assets.resolve(request.target_frame.reference_path):
+        if assets.resolve_input(layer.frame.reference_path, must_exist=False) != assets.resolve_input(request.target_frame.reference_path, must_exist=False):
             raise ValueError("Different pixel references require explicit crop/resize transformations")
     else:
         if layer.frame.space == "pixel":

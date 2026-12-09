@@ -14,12 +14,13 @@ DETECTOR = Detector()
 
 def detect_handler(request, assets, run_id, cancel):
     started = time.perf_counter()
-    path = assets.resolve(request.inputs[0].path, must_exist=True)
+    path = assets.resolve_input(request.inputs[0].path, must_exist=True)
     select_device(request.device)
     run = RunFiles(assets, "drnet", run_id, request.output_dir, cancel)
     try:
         raw = DETECTOR.detect(str(path), request.device, request.score_threshold,
-            str(run.path.parent), request.visualize, cancel=cancel, assets=assets, run_id=run_id, publish_success=False)
+            str(run.path.parent), request.visualize, cancel=cancel, assets=assets, run_id=run_id, publish_success=False,
+            input_reference=request.inputs[0].path)
         full = json.loads((run.path / "predictions.json").read_text())
         # Model labels and public benchmark elements are independent ontologies.
         for detection in full["detections"]:
@@ -67,7 +68,7 @@ def detect_handler(request, assets, run_id, cancel):
 
 
 OPERATION = Operation("drnet_detect_oriented_objects", "DRNet 细粒度旋转目标检测",
-    "Detect 37 fine-grained object classes in optical scenes. Accepts one root-relative image asset including RGB, RGBA, grayscale and decodable high-bit-depth files. Color decoding does not preserve quantitative sensor values. Returns original-pixel LE90 clockwise-radian boxes. Source masks provide quality metadata without filtering predictions; zero detections do not establish absence. Reliable affine georeferencing adds WGS84 GeoJSON; otherwise pixel results remain available. Five presentation parents are fixed mappings, not independent hierarchical decisions. Full structured and native class-ordered results are artifacts.",
+    "Detect 37 fine-grained object classes in optical scenes. Accepts one local image (absolute path or data_root-relative path) including RGB, RGBA, grayscale and decodable high-bit-depth files. Color decoding does not preserve quantitative sensor values. Returns original-pixel LE90 clockwise-radian boxes. Source masks provide quality metadata without filtering predictions; zero detections do not establish absence. Reliable affine georeferencing adds WGS84 GeoJSON; otherwise pixel results remain available. Five presentation parents are fixed mappings, not independent hierarchical decisions. Full structured and native class-ordered results are artifacts.",
     OrientedDetectionRequest, OrientedDetectionResponse, detect_handler)
 
 

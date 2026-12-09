@@ -144,7 +144,11 @@ def test_unknown_parameters_devices_preview_and_confinement(prepared, tmp_path, 
     outside = tmp_path / "external.tif"
     outside.write_bytes((data / "scene.tif").read_bytes())
     (data / "escape.tif").symlink_to(outside)
-    for path in (str(outside), "data/../external.tif", "data/escape.tif"):
+    for valid_path in (str(outside), "scene.tif"):
+        ok = execute("numpy_summarize_valid_pixels", {"inputs": [{"path": valid_path}]}, assets=assets)
+        assert ok.status == "success", ok.error
+        assert ok.runtime.device_actual == "cpu" and ok.model is None
+    for path in ("data/../external.tif", "data/escape.tif", "repo/README.md"):
         response = execute("numpy_summarize_valid_pixels", {"inputs": [{"path": path}]}, assets=assets)
         assert response.status == "error"
     monkeypatch.setenv("RS_TOOL_PREVIEW_LIMIT", "0")

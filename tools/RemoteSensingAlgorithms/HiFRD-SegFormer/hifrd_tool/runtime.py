@@ -120,40 +120,53 @@ def normalize_patch(patch):
 def read_rgb(path):
     try:
         import rasterio
-        with rasterio.open(path) as source:
-            data = source.read()
-            profile = source.profile.copy()
-            bands = source.count
-            dtypes = list(source.dtypes)
-            crs = source.crs.to_string() if source.crs else None
-            crs_wkt = source.crs.to_wkt() if source.crs else None
-            affine = list(source.transform)[:6]
-            height, width = source.height, source.width
-        if data.shape[0] == 1:
-            data = np.repeat(data, 3, axis=0)
-        else:
-            data = data[:3]
-            if data.shape[0] < 3:
-                data = np.repeat(data[:1], 3, axis=0)
-        image = np.transpose(data, (1, 2, 0))
-        if image.dtype != np.uint8:
-            maximum = float(np.nanmax(image)) if np.isfinite(image).any() else 1.0
-            image = (image.astype(np.float32) / (maximum or 1.0) * 255.0).clip(0, 255).astype(np.uint8)
-        return np.ascontiguousarray(image), {
-            "width": width, "height": height, "source_band_count": bands, "stored_dtypes": dtypes,
-            "source_crs": crs, "source_crs_wkt": crs_wkt, "affine": affine,
-            "georeferenced": crs is not None, "profile": profile,
-        }
-    except Exception:
-        with Image.open(path) as image:
-            original = image.convert("RGB")
-            width, height = original.size
-            array = np.asarray(original, dtype=np.uint8)
-        return np.ascontiguousarray(array), {
-            "width": width, "height": height, "source_band_count": 3,
-            "stored_dtypes": ["uint8"], "source_crs": None, "source_crs_wkt": None,
-            "affine": None, "georeferenced": False, "profile": None,
-        }
+    except ImportError:
+        rasterio = None
+    if rasterio is not None:
+        with rasterio.Env(GDAL_VRT_ENABLE_PYTHON="NO"):
+            source = None
+            for driver in ("GTiff", "PNG", "JPEG"):
+                try:
+                    source = rasterio.open(path, driver=driver)
+                    break
+                except rasterio.errors.RasterioIOError:
+                    continue
+            if source is not None:
+                with source:
+                    if source.driver not in {"GTiff", "PNG", "JPEG"}:
+                        raise ValueError("Supported RGB input containers are GTiff, PNG and JPEG")
+                    data = source.read()
+                    profile = source.profile.copy()
+                    bands = source.count
+                    dtypes = list(source.dtypes)
+                    crs = source.crs.to_string() if source.crs else None
+                    crs_wkt = source.crs.to_wkt() if source.crs else None
+                    affine = list(source.transform)[:6]
+                    height, width = source.height, source.width
+                if data.shape[0] == 1:
+                    data = np.repeat(data, 3, axis=0)
+                else:
+                    data = data[:3]
+                    if data.shape[0] < 3:
+                        data = np.repeat(data[:1], 3, axis=0)
+                image = np.transpose(data, (1, 2, 0))
+                if image.dtype != np.uint8:
+                    maximum = float(np.nanmax(image)) if np.isfinite(image).any() else 1.0
+                    image = (image.astype(np.float32) / (maximum or 1.0) * 255.0).clip(0, 255).astype(np.uint8)
+                return np.ascontiguousarray(image), {
+                    "width": width, "height": height, "source_band_count": bands, "stored_dtypes": dtypes,
+                    "source_crs": crs, "source_crs_wkt": crs_wkt, "affine": affine,
+                    "georeferenced": crs is not None, "profile": profile,
+                }
+    with Image.open(path) as image:
+        original = image.convert("RGB")
+        width, height = original.size
+        array = np.asarray(original, dtype=np.uint8)
+    return np.ascontiguousarray(array), {
+        "width": width, "height": height, "source_band_count": 3,
+        "stored_dtypes": ["uint8"], "source_crs": None, "source_crs_wkt": None,
+        "affine": None, "georeferenced": False, "profile": None,
+    }
 
 
 class HiFRDEngine:

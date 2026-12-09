@@ -2,7 +2,7 @@
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
-from rs_tool_contracts.models import ClassScore, ContractModel, Envelope, InferenceRequest, validate_reference
+from rs_tool_contracts.models import ClassScore, ContractModel, Envelope, InferenceRequest, validate_input_path
 
 
 class RoofMaterialRequest(InferenceRequest):
@@ -26,7 +26,7 @@ class RoofMaterialImage(ContractModel):
     affine: list[float] | None = None
     georeferenced: bool = False
     georeference_note: str
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
     @model_validator(mode="after")
     def valid_mask(self):
@@ -46,7 +46,7 @@ class MaterialPrediction(ContractModel):
     confidence: float = Field(ge=0, le=1)
     class_scores: list[ClassScore] = Field(min_length=12, max_length=12)
     ensemble_members: int = Field(ge=1)
-    _path = field_validator("path")(validate_reference)
+    _path = field_validator("path")(validate_input_path)
 
     @model_validator(mode="after")
     def consistent_scores(self):

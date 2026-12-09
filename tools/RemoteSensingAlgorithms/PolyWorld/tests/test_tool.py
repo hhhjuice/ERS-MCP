@@ -46,7 +46,7 @@ def call(assets, **kwargs):
     {"images": ["data/a.png"]}, {"batch_size": 1}, {"batch_size": -1},
     {"unexpected": True}, {"device": "cuda"}, {"device": "cuda:-1"},
     {"preview_limit": True}, {"preview_limit": 101}, {"model_id": "unknown"},
-    {"inputs": [{"path": "/tmp/a.png"}]}, {"inputs": [{"path": "data/../a.png"}]},
+    {"inputs": [{"path": "repo/a.png"}]}, {"inputs": [{"path": "~/a.png"}]}, {"inputs": [{"path": "data/../a.png"}]},
     {"output_dir": "repo/results"},
 ])
 def test_strict_request(assets, invalid):
@@ -134,6 +134,16 @@ def test_missing_and_escaping_assets(assets, tmp_path):
     (assets.roots["data"] / "escape.png").symlink_to(outside)
     response = call(assets, inputs=[{"path": "data/escape.png"}])
     assert response["error"]["code"] == "INVALID_INPUT"
+
+
+def test_accepts_external_absolute_and_unprefixed_relative_inputs(assets, fake_model, tmp_path):
+    external = tmp_path / "outside.png"
+    Image.fromarray(np.full((40, 60, 3), 90, np.uint8), "RGB").save(external)
+    for valid_path in (str(external), "a.png"):
+        response = call(assets, inputs=[{"path": valid_path, "object_id": "EXT"}])
+        assert response["status"] == "success", response
+        assert response["result"]["images"][0]["path"] == valid_path
+        assert response["runtime"]["device_actual"] == "cpu"
 
 
 def test_cancelled_call(assets):

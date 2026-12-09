@@ -31,10 +31,11 @@ class Operation:
                     annotations=ToolAnnotations(read_only_hint=self.read_only, destructive_hint=False,
                                                 idempotent_hint=self.read_only, open_world_hint=False))
 
-    def execute(self, arguments, *, assets=None, cancel=None):
+    def execute(self, arguments, *, assets=None, allow_absolute_inputs=None, cancel=None):
         run_id = new_run_id()
         try:
-            assets = assets or AssetPaths.from_environment()
+            if assets is None:
+                assets = AssetPaths.from_environment(allow_absolute_inputs=allow_absolute_inputs)
         except Exception:
             logging.getLogger("rs_tools").exception("Invalid asset root configuration")
             return self.response(run_id=run_id, status="error", error=ErrorInfo(
