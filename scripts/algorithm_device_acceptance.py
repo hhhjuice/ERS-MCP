@@ -320,26 +320,30 @@ def require_full_discovery(listing, registered):
         raise ValueError(f"Full {len(set(registered))}-tool discovery mismatch")
 
 
-def validate_success(response, requested_device, audits, output_root):
-    """Historical API: require audited model inference and verified artifacts."""
+def validate_success(response, requested_device, output_root):
+    """Require public runtime/model inference evidence and verified artifacts."""
     finite(response)
     if response.get("status") != "success":
         raise ValueError("Inner algorithm did not succeed")
-    matching = [a for a in audits if a.get("run_id") == response.get("run_id")]
-    def device_matches(a):
-        actual = a.get("runtime", {}).get("device_actual")
-        return (actual == "cpu" or (isinstance(actual, str) and actual.startswith("cuda"))) if requested_device == "auto" else actual == requested_device
-    if not matching or not any(device_matches(a) for a in matching):
-        raise ValueError("Missing matching actual-device audit")
-    for audit in matching:
-        runtime = audit.get("runtime", {})
-        loads = runtime.get("model_loads")
-        model = audit.get("model", {})
-        legacy_p2net = (response.get("tool_id") == "p2net_classify_ships" and loads is None and
-            model.get("available") is True and isinstance(model.get("checkpoint_sha256"), str) and
-            len(model["checkpoint_sha256"]) == 64 and model.get("checkpoint_asset", "").startswith("repo/RS-Weights/P2Net/"))
-        if not (isinstance(loads, int) and not isinstance(loads, bool) and loads > 0) and not legacy_p2net:
-            raise ValueError("Model weights were not loaded; skipped observations are not inference")
+    runtime = response.get("runtime")
+    if not isinstance(runtime, dict):
+        raise ValueError("Missing matching actual-device runtime")
+    actual = runtime.get("device_actual")
+    device_ok = (actual == "cpu" or (isinstance(actual, str) and actual.startswith("cuda"))) if requested_device == "auto" else actual == requested_device
+    if not device_ok:
+        raise ValueError("Missing matching actual-device runtime")
+    loads = runtime.get("model_loads")
+    model = response.get("model")
+    if not isinstance(model, dict) or model.get("available") is not True:
+        raise ValueError("Missing available model metadata")
+    legacy_p2net = (
+        response.get("tool_id") == "p2net_classify_ships" and loads is None
+        and isinstance(model.get("checkpoint_sha256"), str)
+        and len(model["checkpoint_sha256"]) == 64
+        and model.get("checkpoint_asset", "").startswith("repo/RS-Weights/P2Net/")
+    )
+    if not (isinstance(loads, int) and not isinstance(loads, bool) and loads > 0) and not legacy_p2net:
+        raise ValueError("Model weights were not loaded; skipped observations are not inference")
     return [a["path"] for a in validate_artifacts(response, output_root)]
 
 
@@ -557,7 +561,6 @@ async def unit(config, device, directory, run, repo):
             env.pop(key)
     env.update(ERS_ROOT=str(repo), ERS_DATA_ROOT=str(run / "data"),
                ERS_OUTPUT_ROOT=str(output_root), RS_TOOL_DEVICE=requested,
-               RS_TOOL_AUDIT_ROOT=str(directory / "tool-audit"), RS_MCP_AUDIT_ROOT=str(directory / "mcp-audit"),
                CUDA_VISIBLE_DEVICES="" if device == "cpu" else "3", CUDA_DEVICE_ORDER="PCI_BUS_ID",
                OMP_NUM_THREADS="4", MKL_NUM_THREADS="4", OPENBLAS_NUM_THREADS="4",
                HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", PYTHONDONTWRITEBYTECODE="1", PYTHONPATH="")
@@ -598,18 +601,6 @@ async def unit(config, device, directory, run, repo):
                     if schema != frozen:
                         raise ValueError(f"Published {name} {side} schema drift")
             write_json(directory / "discovery.json", [t.model_dump(mode="json", by_alias=True) for t in listing.values()])
-            resources = []
-            for uri, filename in (("rs://catalogs/task-set", "TaskSet.json"),
-                    ("rs://catalogs/global-element-list", "GlobalElementList.json"),
-                    ("rs://schemas/data-analysis-result", "data-analysis-result.schema.json")):
-                result = await client.read_resource(uri)
-                content = result.contents[0].text
-                if content.encode() != (repo / "resources" / filename).read_bytes():
-                    raise ValueError("Public resource byte mismatch")
-                resources.append({"uri": uri, "sha256": hashlib.sha256(content.encode()).hexdigest()})
-            write_json(directory / "resources.json", resources)
-            guide = await client.get_prompt("rs_data_analysis_guide")
-            write_json(directory / "guide.json", guide.model_dump(mode="json", by_alias=True))
             validate(config["arguments"], listing[config["tool_id"]].input_schema)
             phase = "inference"
             call_started = time.monotonic()
@@ -632,18 +623,13 @@ async def unit(config, device, directory, run, repo):
                 else:
                     row["status"] = "inference_failed"
             else:
-                audits = [json.loads(p.read_text()) for p in (directory / "tool-audit").glob("*.json")]
-                row["artifacts_checked"] = validate_success(body, requested, audits, output_root)
+                row["artifacts_checked"] = validate_success(body, requested, output_root)
                 prediction = next(a for a in body["artifacts"] if a["role"] == "predictions")
                 status_path = (output_root / prediction["path"].removeprefix("outputs/")).parent / "status.json"
                 if json.loads(status_path.read_text()).get("status") != "success":
                     raise ValueError("Run artifact status did not complete")
-                events = [json.loads(line) for p in (directory / "mcp-audit").rglob("*.jsonl")
-                          for line in p.read_text().splitlines()]
-                if not any(e.get("event") == "returned" and
-                           e.get("response", {}).get("structuredContent", {}).get("run_id") == body["run_id"] for e in events):
-                    raise ValueError("Missing corresponding completed MCP audit")
-                row["runtime"] = next(a["runtime"] for a in audits if a["run_id"] == body["run_id"])
+                row["runtime"] = body["runtime"]
+                row["model"] = body["model"]
                 row["status"] = "available"
                 if device == "gpu":
                     # Keep the actual backend CUDA context alive across the
@@ -843,9 +829,9 @@ def summarize(run, report, repo=REPO):
         return labels[result["status"]] + time_label
     lines = ["# 全部算法工具 CPU / GPU 3 推理验收记录", "", "执行日期：2026-11-11。结论限于所选真实输入、部署权重及正式统一 MCP 的调用可用性，不是模型精度或科学有效性验收。", "",
         f"覆盖 {len(rows)} 个模型配置、{len(rows)*2} 个设备单元；当前结果：" + "，".join(f"{labels[k]} {v}" for k,v in statuses.items()) + "。", "",
-        "GPU：物理索引 3，NVIDIA H100 PCIe，UUID `" + manifest["gpu_uuid"] + "`；进程内 `cuda:0`，`CUDA_VISIBLE_DEVICES=3`、`CUDA_DEVICE_ORDER=PCI_BUS_ID`。CPU 隐藏 CUDA。两种设备均设置 OMP/MKL/OpenBLAS 环境线程数为 4；工具内部实际线程以审计为准（如 P2Net 为 8）。", "",
-        "每个执行单元重新启动正式 `everything-remote-sensing`，核对注册表全部工具及导出的输入/输出 Schema，读取三个公共资源和分析提示词，通过 MCP `call_tool` 执行；结束后关闭网关、后端并清理本单元拥有的进程。CPU 网关/客户端超时 1800/1860 秒，GPU 为 900/960 秒。", "",
-        "判定同时要求内层成功、匹配 run_id 的实际设备审计、对应完整 MCP 返回审计、契约有效、产物大小和哈希一致、可读取且有效数值有限。GPU 另核对本单元进程实际使用的物理 UUID。发现查询、环境探测和合成测试不计作推理通过。", "",
+        "GPU：物理索引 3，NVIDIA H100 PCIe，UUID `" + manifest["gpu_uuid"] + "`；进程内 `cuda:0`，`CUDA_VISIBLE_DEVICES=3`、`CUDA_DEVICE_ORDER=PCI_BUS_ID`。CPU 隐藏 CUDA。两种设备均设置 OMP/MKL/OpenBLAS 环境线程数为 4；工具内部实际线程以公开 `runtime` 为准（如 P2Net 为 8）。", "",
+        "每个执行单元重新启动正式 `everything-remote-sensing`，核对注册表全部工具及导出的输入/输出 Schema，通过 MCP `call_tool` 执行；结束后关闭网关、后端并清理本单元拥有的进程。CPU 网关/客户端超时 1800/1860 秒，GPU 为 900/960 秒。", "",
+        "判定同时要求内层成功、匹配请求设备的公开 `runtime`/`model` 元数据、契约有效、产物大小和哈希一致、可读取且有效数值有限。GPU 另核对本单元进程实际使用的物理 UUID。发现查询、环境探测和合成测试不计作推理通过。", "",
         "| 配置 | CPU（MCP 调用耗时） | GPU 3（MCP 调用耗时） | 分类 |", "| --- | --- | --- | --- |"]
     lines.extend(f"| `{row['configuration']}` | {cell(row['cpu'])} | {cell(row['gpu'])} | {row['classification']} |" for row in rows)
     lines.extend(["", "设备分类按最新一次显式尝试汇总；先前失败证据保留，未拼接多次尝试的最佳结果。调用耗时包含工具内资产核验、预处理、模型构建/加载及推理；服务启动/关闭的全单元耗时另在 CSV/JSON 中记录。GPU 成功后为物理 UUID 采样保留上下文 3 秒，不增加计算、不计入调用耗时；驱动/JIT 缓存未统一清空，不能据此发布冷启动性能排名。", "", "## 未通过与输入边界", ""])
@@ -857,7 +843,7 @@ def summarize(run, report, repo=REPO):
             error = result.get("error") or {}
             reason = result.get("reason") or result.get("exception") or error.get("message") or "尚未执行"
             lines.append(f"- `{row['configuration']}` / {device}：{labels[result['status']]}。{reason}")
-    lines.extend(["", "采样、原始通道、原生窗口、时间戳、源文件与输入哈希见 `inputs.json`。SpaceNet 建筑 profile 使用已有真实 RGB 产品的原生窗口，不声称与建筑训练裁片尺度/域等价。SpaceNet、HiFRD 和 RoofMaterial 的划分限制均如实登记。DamageTriage 缺少可靠地理配对时不补造坐标。", "", "## 证据与复跑", "", f"本机完整证据根：`{run.relative_to(repo)}`（Git 忽略，包含真实输入和完整产物）。", "", f"- `weights.json`、`weight-validation-final.json`、`glove-preparation.json`：{len({c['tool_id'] for c in manifest['configs']})} 方法全部资产与派生词向量哈希。", f"- `inputs.json`、`archive-selection.json`：{len(manifest['configs'])} 配置的来源、划分、预处理、输入哈希。", "- `environment-versions.json`、`environments/`、`*-native-check.json`：各后端环境版本、锁文件哈希、安装日志与原生组件验证。", "- `units/<配置>/<设备>/attempt-NN/`：请求、响应、发现、资源、提示词、输入快照、MCP/工具审计、资源采样、stderr、完整产物和判定。", "- 本目录 `summary.json`、`results.csv`、`progress.md`：最新汇总与执行决策；完整回归与逐项核实由本目录补充记录。", "", "从仓库根复跑（数据根和源部署根由参数注入）：", "", "```bash", "python3 scripts/algorithm_device_acceptance.py deploy --source <源部署根>/RS-Weights --run <独立验收根>", "python3 scripts/algorithm_device_acceptance.py sync --source-repo <源部署根> --run <独立验收根>/environments", "uv run --with py7zr==1.0.0 --with multivolumefile==0.2.3 python scripts/prepare_algorithm_acceptance_archives.py <真实数据根> <独立验收根>", "tools/BasicOperations/.venv/bin/python scripts/prepare_algorithm_acceptance_inputs.py --source <真实数据根> --run <独立验收根> --gpu-uuid <宿主GPU3的UUID>", "tools/BasicOperations/.venv/bin/python scripts/algorithm_device_acceptance.py run --run <独立验收根>", "# 修复后明确选择受影响配置/设备；旧尝试保留", "tools/BasicOperations/.venv/bin/python scripts/algorithm_device_acceptance.py run --run <独立验收根> --only <配置> --device <cpu或gpu>", "tools/BasicOperations/.venv/bin/python scripts/algorithm_device_acceptance.py summarize --run <独立验收根> --report <报告路径>", "```", "", "真实设备检查与运行须在能访问驱动的宿主环境执行。`--resume` 只保留最新已可用/已确认不支持的单元，其余仍需本轮显式重跑。公共 API、结果 Schema、类别顺序、网络结构及前向数学定义保持原样；仅修复等价 Pillow 枚举、同版本 TensorFlow 部署依赖和 SGG 原资产的集中加载。", ""])
+    lines.extend(["", "采样、原始通道、原生窗口、时间戳、源文件与输入哈希见 `inputs.json`。SpaceNet 建筑 profile 使用已有真实 RGB 产品的原生窗口，不声称与建筑训练裁片尺度/域等价。SpaceNet、HiFRD 和 RoofMaterial 的划分限制均如实登记。DamageTriage 缺少可靠地理配对时不补造坐标。", "", "## 证据与复跑", "", f"本机完整证据根：`{run.relative_to(repo)}`（Git 忽略，包含真实输入和完整产物）。", "", f"- `weights.json`、`weight-validation-final.json`、`glove-preparation.json`：{len({c['tool_id'] for c in manifest['configs']})} 方法全部资产与派生词向量哈希。", f"- `inputs.json`、`archive-selection.json`：{len(manifest['configs'])} 配置的来源、划分、预处理、输入哈希。", "- `environment-versions.json`、`environments/`、`*-native-check.json`：各后端环境版本、锁文件哈希、安装日志与原生组件验证。", "- `units/<配置>/<设备>/attempt-NN/`：请求、响应、发现、输入快照、资源采样、stderr、完整产物和判定。", "- 本目录 `summary.json`、`results.csv`、`progress.md`：最新汇总与执行决策；完整回归与逐项核实由本目录补充记录。", "", "从仓库根复跑（数据根和源部署根由参数注入）：", "", "```bash", "python3 scripts/algorithm_device_acceptance.py deploy --source <源部署根>/RS-Weights --run <独立验收根>", "python3 scripts/algorithm_device_acceptance.py sync --source-repo <源部署根> --run <独立验收根>/environments", "uv run --with py7zr==1.0.0 --with multivolumefile==0.2.3 python scripts/prepare_algorithm_acceptance_archives.py <真实数据根> <独立验收根>", "tools/BasicOperations/.venv/bin/python scripts/prepare_algorithm_acceptance_inputs.py --source <真实数据根> --run <独立验收根> --gpu-uuid <宿主GPU3的UUID>", "tools/BasicOperations/.venv/bin/python scripts/algorithm_device_acceptance.py run --run <独立验收根>", "# 修复后明确选择受影响配置/设备；旧尝试保留", "tools/BasicOperations/.venv/bin/python scripts/algorithm_device_acceptance.py run --run <独立验收根> --only <配置> --device <cpu或gpu>", "tools/BasicOperations/.venv/bin/python scripts/algorithm_device_acceptance.py summarize --run <独立验收根> --report <报告路径>", "```", "", "真实设备检查与运行须在能访问驱动的宿主环境执行。`--resume` 只保留最新已可用/已确认不支持的单元，其余仍需本轮显式重跑。公共 API、结果 Schema、类别顺序、网络结构及前向数学定义保持原样；仅修复等价 Pillow 枚举、同版本 TensorFlow 部署依赖和 SGG 原资产的集中加载。", ""])
     report.write_text("\n".join(lines))
     print(json.dumps({k:v for k,v in summary.items() if k != "rows"}, ensure_ascii=False, indent=2))
     return summary

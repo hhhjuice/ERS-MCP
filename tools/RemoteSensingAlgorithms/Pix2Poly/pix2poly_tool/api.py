@@ -139,14 +139,22 @@ def extract_handler(request: BuildingOutlineRequest, assets, run_id, cancel):
                     "Vertex budget is finite (192 or 144 vertices per image); complex boundaries may be truncated."]
         if any(mode != "RGB" for mode in modes):
             warnings.append("One or more inputs were not stored as RGB and were converted with the native PIL reader.")
-        run.audit(model=model_descriptor(METHOD_NAME, assets, request.model_id, MODEL_VERSION),
-                  runtime=RuntimeInfo(device_requested=request.device, device_actual=str(device),
+        response = BuildingOutlineResponse(
+            run_id=run_id,
+            inputs=request.inputs,
+            model=model_descriptor(METHOD_NAME, assets, request.model_id, MODEL_VERSION),
+            runtime=RuntimeInfo(
+                device_requested=request.device,
+                device_actual=str(device),
                 gpu_name=torch.cuda.get_device_name(device) if device.type == "cuda" else None,
-                elapsed_seconds=time.perf_counter() - started, cpu_threads=torch.get_num_threads(), model_loads=_LOADS))
-        response = BuildingOutlineResponse(run_id=run_id, inputs=request.inputs,
+                elapsed_seconds=time.perf_counter() - started,
+                cpu_threads=torch.get_num_threads(),
+                model_loads=_LOADS,
+            ),
             result=BuildingPolygonResult(images=images, instances=instances,
                                          total_count=len(instances), returned_count=len(instances)),
-            warnings=warnings)
+            warnings=warnings,
+        )
         return run.complete(response, "instances", request.preview_limit,
                             extra_artifacts=[run.artifact("polygons_coco", coco_file, "application/json")])
     except Exception as error:

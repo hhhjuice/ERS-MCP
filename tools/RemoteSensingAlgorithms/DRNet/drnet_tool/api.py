@@ -36,9 +36,8 @@ def detect_handler(request, assets, run_id, cancel):
         runtime = RuntimeInfo(device_requested=request.device, device_actual=raw["device"], gpu_name=raw["gpu_name"],
             elapsed_seconds=time.perf_counter() - started, cpu_threads=raw["cpu_threads"],
             peak_cuda_memory_bytes=raw["peak_cuda_memory_bytes"], model_loads=raw["model_loads"])
-        run.audit(model=model, runtime=runtime)
-        response = OrientedDetectionResponse(run_id=run_id, inputs=request.inputs, result=result,
-            warnings=raw["warnings"])
+        response = OrientedDetectionResponse(run_id=run_id, inputs=request.inputs, model=model, runtime=runtime,
+            result=result, warnings=raw["warnings"])
         extras = []
         for key, media in (("native_predictions", "application/json"), ("geojson", "application/geo+json"), ("visualization", "image/png")):
             if raw["artifacts"][key]:

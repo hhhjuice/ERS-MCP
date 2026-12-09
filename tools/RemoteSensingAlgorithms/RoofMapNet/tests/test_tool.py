@@ -20,7 +20,6 @@ from roofmapnet_tool.runtime import ROOT, decode_lines
 @pytest.fixture
 def assets(tmp_path, monkeypatch):
     monkeypatch.setenv("RS_TOOL_DEVICE", "cpu")
-    monkeypatch.setenv("RS_TOOL_AUDIT_ROOT", str(tmp_path / "audit"))
     data = tmp_path / "data"
     data.mkdir()
     return AssetPaths(repo=ROOT.parents[2], data=data, outputs=tmp_path / "outputs")
@@ -102,6 +101,8 @@ def test_coordinates_preview_and_complete_artifacts(assets, monkeypatch):
             monkeypatch.setenv("RS_TOOL_PREVIEW_LIMIT", str(limit))
             response = OPERATION.execute({"inputs": [{"path": reference}]}, assets=assets)
             assert response.status == "success"
+            assert response.model is not None and response.model.model_id == api.MODEL_ID
+            assert response.runtime is not None and response.runtime.device_actual == "cpu"
             assert response.result.total_count == 1
             assert response.result.returned_count == min(limit, 1)
             full = json.loads(assets.resolve(response.artifacts[0].path).read_text())
@@ -132,7 +133,8 @@ def test_cpu_baseline_and_cache(assets, monkeypatch):
     warm = OPERATION.execute(payload, assets=assets)
     assert cold.status == warm.status == "success"
     assert cold.result.model_dump() == warm.result.model_dump()
-    assert json.loads((assets.roots["data"].parent / "audit" / (cold.run_id + ".json")).read_text())["runtime"]["model_loads"] == json.loads((assets.roots["data"].parent / "audit" / (warm.run_id + ".json")).read_text())["runtime"]["model_loads"]
+    assert cold.model is not None and cold.model.model_id == api.MODEL_ID
+    assert cold.runtime.model_loads == warm.runtime.model_loads
     full = json.loads(assets.resolve(cold.artifacts[0].path).read_text())
     # Stable same-device baseline for a neutral RGB crop; not an accuracy claim.
     baseline = json.loads((ROOT / "tests/cpu-baseline.json").read_text())

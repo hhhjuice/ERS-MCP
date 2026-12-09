@@ -402,11 +402,16 @@ class RunContext:
     def finish(self, response, preview_field=None, *, header_only=False):
         self.check()
         response.inputs = getattr(self.request, "inputs", [])
-        self.files.audit(runtime=RuntimeInfo(device_requested=self.request.device, device_actual="cpu",
-                                      elapsed_seconds=time.perf_counter() - self.started), dependencies=dependency_versions())
+        response.model = None
+        response.runtime = RuntimeInfo(
+            device_requested=self.request.device,
+            device_actual="cpu",
+            elapsed_seconds=time.perf_counter() - self.started,
+        )
         response.warnings = list(dict.fromkeys(response.warnings + self.warnings))
         self.write_json("processing.json", {"tool_id": self.tool_id, "tool_version": response.tool_version,
             "request": self.request.model_dump(mode="json"),
+            "dependencies": dependency_versions(),
             "mask_policy": ("Header mask declarations only; no pixel validity evaluated" if header_only else
                             "Per-band finite source validity; derived dataset mask is the intersection, with per-band validity retained separately"),
             **({"read_scope": "header_only", "pixel_values_read": False, "pixel_masks_read": False} if header_only else {}),

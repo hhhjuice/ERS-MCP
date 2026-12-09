@@ -73,29 +73,6 @@ def auxiliary_arguments(name, results, image_reference='data/016.jpg'):
     raise ValueError(f'Unknown auxiliary tool: {name}')
 
 
-def validate_call_audit(root, name, arguments, body):
-    """Require one paired complete transport audit with exact request/response."""
-    matches = []
-    for path in Path(root).rglob('*.jsonl'):
-        events = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
-        for end in events:
-            if end.get('event') != 'returned':
-                continue
-            response = end.get('response', {})
-            if response.get('structuredContent') != body or response.get('isError', False):
-                continue
-            starts = [event for event in events if event.get('event') == 'started' and
-                      event.get('attempt_id') == end.get('attempt_id') and
-                      event.get('params', {}).get('name') == name and
-                      event.get('params', {}).get('arguments', {}) == arguments]
-            if len(starts) == 1:
-                matches.append({'attempt_id': end['attempt_id'], 'path': str(path),
-                                'sha256': digest(path), 'events': events})
-    if len(matches) != 1:
-        raise ValueError('Missing unique matching completed MCP audit')
-    return matches[0]
-
-
 async def run_auxiliary(repo, data_root, output_root, evidence):
     from jsonschema import validate
     from mcp import Client, StdioServerParameters
@@ -120,7 +97,6 @@ async def run_auxiliary(repo, data_root, output_root, evidence):
         ('RS_FORWARD_', 'ERS_', 'RS_TOOL_', 'RS_MCP_'))}
     env.update(ERS_ROOT=str(repo), ERS_DATA_ROOT=str(data_root),
         ERS_OUTPUT_ROOT=str(output_root), RS_TOOL_DEVICE='cpu',
-        RS_TOOL_AUDIT_ROOT=str(evidence / 'tool-audit'), RS_MCP_AUDIT_ROOT=str(evidence / 'mcp-audit'),
         PYTHONDONTWRITEBYTECODE='1', PYTHONPATH='', OMP_NUM_THREADS='4', OPENBLAS_NUM_THREADS='4',
         HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1')
     params = StdioServerParameters(command=str(repo / 'mcp_server/.venv/bin/python'),
@@ -149,15 +125,6 @@ async def run_auxiliary(repo, data_root, output_root, evidence):
                 if schema != json.loads((repo / f'tools/contracts/schemas/{name}.{side}.schema.json').read_text()):
                     raise ValueError(f'Published {name} {side} schema drift')
         write_json(evidence / 'discovery.json', [tool.model_dump(mode='json', by_alias=True) for tool in listing.values()])
-        for uri, filename in [('rs://catalogs/task-set', 'TaskSet.json'),
-                ('rs://catalogs/global-element-list', 'GlobalElementList.json'),
-                ('rs://schemas/data-analysis-result', 'data-analysis-result.schema.json')]:
-            resource = await client.read_resource(uri)
-            if resource.contents[0].text.encode() != (repo / 'resources' / filename).read_bytes():
-                raise ValueError('Public resource byte mismatch')
-            write_json(evidence / 'resources' / filename, resource.model_dump(mode='json', by_alias=True))
-        guide = await client.get_prompt('rs_data_analysis_guide')
-        write_json(evidence / 'guide.json', guide.model_dump(mode='json', by_alias=True))
         for index, name in enumerate(names, 1):
             directory = evidence / 'calls' / f'{index:02d}-{name}'
             row = {'tool_id': name, 'status': 'running'}
@@ -177,16 +144,15 @@ async def run_auxiliary(repo, data_root, output_root, evidence):
                 finite(body)
                 if response.is_error or body.get('status') != 'success' or body.get('tool_id') != name:
                     raise ValueError(f'Inner tool failed: {body.get("error")}')
-                audit = validate_call_audit(evidence / 'mcp-audit', name, arguments, body)
-                write_json(directory / 'mcp-audit.json', audit)
                 if name in BASIC_TOOLS:
                     verification = validate_complete_result(body, output_root,
                         expected_tool=name, expected_inputs=arguments.get('inputs', []))
-                    audits = [json.loads(path.read_text()) for path in (evidence / 'tool-audit').glob('*.json')]
-                    matching = [entry for entry in audits if entry.get('run_id') == body['run_id']]
-                    if len(matching) != 1 or matching[0].get('runtime', {}).get('device_actual') != 'cpu':
-                        raise ValueError('Missing BasicOperations actual CPU audit')
-                    write_json(directory / 'tool-audit.json', matching)
+                    runtime = body.get('runtime')
+                    if not isinstance(runtime, dict) or runtime.get('device_actual') != 'cpu':
+                        raise ValueError('Missing BasicOperations actual CPU runtime')
+                    if body.get('model') is not None:
+                        raise ValueError('Unexpected model metadata on BasicOperations response')
+                    row['runtime'] = runtime
                     row['verification'] = verification
                 else:
                     result = body.get('result', {})
@@ -196,7 +162,7 @@ async def run_auxiliary(repo, data_root, output_root, evidence):
                         raise ValueError('Empty model catalogue')
                     row['model_catalog'] = result
                 results[name] = body
-                row.update(status='success', run_id=body['run_id'], audit_path=audit['path'])
+                row.update(status='success', run_id=body['run_id'])
             except Exception as error:
                 row.update(status='failed', error=f'{type(error).__name__}: {error}')
             row['elapsed_seconds'] = time.monotonic() - started

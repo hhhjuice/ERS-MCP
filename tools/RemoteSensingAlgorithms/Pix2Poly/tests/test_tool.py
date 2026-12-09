@@ -75,6 +75,7 @@ def test_strict_request(assets, invalid):
 def test_model_catalog():
     response = api.list_models()
     assert response["status"] == "success"
+    assert response["model"] is None and response["runtime"] is None
     Pix2PolyModelListResponse.model_validate(response)
     result = response["result"]
     assert result["total_count"] == 3 and result["default_model_id"] == "pix2poly-spacenet-v1"
@@ -93,6 +94,8 @@ def test_complete_artifacts_and_backmapping(assets, fake_model, monkeypatch, mod
     monkeypatch.setenv("RS_TOOL_PREVIEW_LIMIT", str(limit))
     response = call(assets, model_id=model_id)
     assert response["status"] == "success", response["error"]
+    assert response["model"]["model_id"] == "pix2poly-fake"
+    assert response["runtime"]["device_actual"] == "cpu"
     BuildingOutlineResponse.model_validate(response)
     result = response["result"]
     assert result["total_count"] == 2

@@ -396,7 +396,7 @@ async def prepare_roofmaterial_input(case, data, attempt, outputs, call, call_lo
 
 
 def _saved_successful_call(attempt, stage, tool_id, arguments, session, result, *, inference=True):
-    """Reopen saved transport, private audit and complete committed artifacts."""
+    """Reopen saved transport response and complete committed artifacts."""
     try:
         from .algorithm_device_acceptance import validate_success, validate_complete_result
     except ImportError:
@@ -409,7 +409,7 @@ def _saved_successful_call(attempt, stage, tool_id, arguments, session, result, 
         return json.loads(path.read_text())
     if read('request.json') != {'tool_id': tool_id, 'arguments': arguments, 'device_requested': result['device_requested']}:
         raise ValueError('Preparation request identity mismatch')
-    response, events, detail = read('response.json'), read('mcp-events.json'), read('verification.json')
+    response, detail = read('response.json'), read('verification.json')
     body = response.get('structuredContent')
     def identities(items):
         if not isinstance(items, list) or any(not isinstance(item, dict) for item in items):
@@ -422,29 +422,18 @@ def _saved_successful_call(attempt, stage, tool_id, arguments, session, result, 
     if (detail.get('status') != 'success' or detail.get('tool_id') != tool_id or detail.get('run_id') != body.get('run_id')
             or detail.get('response_sha256') != digest(directory / 'response.json') or result.get('calls', []).count(detail) != 1):
         raise ValueError('Preparation verification/result call identity mismatch')
-    started, returned = ([e for e in events if e.get('event') == name] for name in ('started', 'returned'))
-    if (len(events) != 2 or len(started) != 1 or len(returned) != 1 or started[0].get('attempt_id') != returned[0].get('attempt_id')
-            or started[0].get('params', {}).get('name') != tool_id or started[0]['params'].get('arguments') != arguments
-            or returned[0].get('response', {}).get('isError')
-            or returned[0].get('response', {}).get('structuredContent') != body):
-        raise ValueError('Missing or contradictory paired preparation MCP audit')
-    if matching_events(session / 'mcp-audit', body, tool_id, arguments) != events:
-        raise ValueError('Saved call differs from the complete session MCP audit')
-    private_path = session / 'tool-audit' / (body['run_id'] + '.json')
-    if not private_path.is_file():
-        raise ValueError('Missing private saved-call runtime/model audit')
-    private = json.loads(private_path.read_text())
-    if private.get('run_id') != body['run_id']:
-        raise ValueError('Private saved-call audit run identity mismatch')
     outputs = session / 'outputs'
+    runtime = body.get('runtime')
     if inference:
-        if read('tool-audit.json') != private or detail.get('runtime') != private.get('runtime'):
-            raise ValueError('Saved inference runtime/model audit identity mismatch')
-        if 'model_id' in arguments and private.get('model', {}).get('model_id') != arguments['model_id']:
+        model = body.get('model')
+        if not isinstance(runtime, dict) or detail.get('runtime') != runtime:
+            raise ValueError('Saved inference runtime identity mismatch')
+        if 'model_id' in arguments and (not isinstance(model, dict) or model.get('model_id') != arguments['model_id']):
             raise ValueError('Saved inference model configuration identity mismatch')
-        validate_success(body, result['device_requested'], [private], outputs)
-    elif detail.get('runtime') is not None or private.get('runtime', {}).get('device_actual') != 'cpu':
-        raise ValueError('Saved BasicOperations runtime audit identity mismatch')
+        validate_success(body, result['device_requested'], outputs)
+    else:
+        if not isinstance(runtime, dict) or runtime.get('device_actual') != 'cpu' or body.get('model') is not None or detail.get('runtime') != runtime:
+            raise ValueError('Saved BasicOperations runtime identity mismatch')
     checked = validate_complete_result(body, outputs, expected_tool=tool_id, expected_inputs=arguments.get('inputs'))
     if detail.get('verification') != checked:
         raise ValueError('Saved verification differs from reopened complete call evidence')
@@ -493,19 +482,6 @@ def validate_roofmaterial_derivation(run, case, attempt, session, result):
     return expected
 
 
-def matching_events(root, body, tool_id, arguments):
-    events = [json.loads(line) for p in root.rglob('*.jsonl') for line in p.read_text().splitlines()]
-    returned = [e for e in events if e.get('event') == 'returned'
-                and e.get('response', {}).get('structuredContent', {}).get('run_id') == body['run_id']]
-    if len(returned) != 1 or returned[0]['response']['structuredContent'] != body:
-        raise ValueError('Missing or contradictory completed MCP response audit')
-    selected = [e for e in events if e['attempt_id'] == returned[0]['attempt_id']]
-    starts = [e for e in selected if e['event'] == 'started']
-    if len(starts) != 1 or starts[0]['params']['name'] != tool_id or starts[0]['params']['arguments'] != arguments:
-        raise ValueError('MCP request identity/arguments mismatch')
-    return selected
-
-
 def sample_gpu(expected_uuid):
     owned = process_snapshot(os.getpid())
     result = subprocess.run(['nvidia-smi', '--query-compute-apps=pid,gpu_uuid,used_gpu_memory',
@@ -531,13 +507,12 @@ async def execute_session(repo, run, data, session_file):
     setting = json.loads(session_file.read_text())
     cases = [c for c in manifest['cases'] if c['sample_id'] in setting['attempts']]
     session = session_file.parent
-    outputs, audit_root, mcp_root = (session / n for n in ('outputs', 'tool-audit', 'mcp-audit'))
+    outputs = session / 'outputs'
     outputs.mkdir()
     requested = 'cuda:0' if setting['device'] == 'gpu' else setting['device']
     env = {k: v for k, v in os.environ.items() if not k.startswith(('RS_TOOL_', 'RS_MCP_', 'RS_FORWARD_', 'ERS_'))}
     env.update(ERS_ROOT=str(repo), ERS_DATA_ROOT=str(data),
                ERS_OUTPUT_ROOT=str(outputs), RS_TOOL_DEVICE=requested,
-               RS_TOOL_AUDIT_ROOT=str(audit_root), RS_MCP_AUDIT_ROOT=str(mcp_root),
                CUDA_VISIBLE_DEVICES='' if requested == 'cpu' else str(manifest['gpu_index']),
                CUDA_DEVICE_ORDER='PCI_BUS_ID', OMP_NUM_THREADS='4', MKL_NUM_THREADS='4',
                OPENBLAS_NUM_THREADS='4', RS_TOOL_CPU_THREADS='4', HF_HUB_OFFLINE='1',
@@ -555,16 +530,6 @@ async def execute_session(repo, run, data, session_file):
                 if schema != json.loads((repo / f'tools/contracts/schemas/{name}.{side}.schema.json').read_text()):
                     raise ValueError('Published schema drift: ' + name + '/' + side)
         write_json(session / 'discovery.json', [t.model_dump(mode='json', by_alias=True) for t in listing.values()])
-        resources = []
-        for uri, filename in [('rs://catalogs/task-set', 'TaskSet.json'), ('rs://catalogs/global-element-list', 'GlobalElementList.json'),
-                              ('rs://schemas/data-analysis-result', 'data-analysis-result.schema.json')]:
-            content = (await client.read_resource(uri)).contents[0].text
-            if content.encode() != (repo / 'resources' / filename).read_bytes():
-                raise ValueError('Public resource byte drift')
-            resources.append({'uri': uri, 'sha256': digest(repo / 'resources' / filename)})
-        write_json(session / 'resources.json', resources)
-        guide = await client.get_prompt('rs_data_analysis_guide')
-        write_json(session / 'guide.json', guide.model_dump(mode='json', by_alias=True))
 
         async def call(tool_id, arguments, directory, inference=True):
             directory.mkdir(parents=True, exist_ok=False)
@@ -578,20 +543,17 @@ async def execute_session(repo, run, data, session_file):
             if body is None:
                 raise ValueError('Missing structured MCP response')
             validate(body, listing[tool_id].output_schema)
-            events = matching_events(mcp_root, body, tool_id, arguments)
-            write_json(directory / 'mcp-events.json', events)
             if response.is_error or body.get('status') != 'success':
                 raise ValueError('MCP inner failure: ' + json.dumps(body.get('error'), ensure_ascii=False))
-            runtime = None
-            audit = None
+            runtime = body.get('runtime')
             if inference:
-                audit = json.loads((audit_root / (body['run_id'] + '.json')).read_text())
-                write_json(directory / 'tool-audit.json', audit)
-                validate_success(body, requested, [audit], outputs)
-                runtime = audit['runtime']
+                validate_success(body, requested, outputs)
+            else:
+                if not isinstance(runtime, dict) or runtime.get('device_actual') != 'cpu' or body.get('model') is not None:
+                    raise ValueError('BasicOperations response missing CPU runtime or unexpected model')
             verification = validate_complete_result(body, outputs, expected_tool=tool_id,
                                                     expected_inputs=arguments.get('inputs'))
-            gpu = sample_gpu(manifest['gpu_uuid']) if runtime and runtime['device_actual'].startswith('cuda') else []
+            gpu = sample_gpu(manifest['gpu_uuid']) if inference and runtime and runtime['device_actual'].startswith('cuda') else []
             detail = dict(tool_id=tool_id, run_id=body['run_id'], status='success', call_seconds=elapsed,
                           runtime=runtime, gpu_observations=gpu, verification=verification,
                           response_sha256=digest(directory / 'response.json'))

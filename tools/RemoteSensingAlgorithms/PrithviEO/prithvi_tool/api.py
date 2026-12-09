@@ -153,18 +153,25 @@ def _handler(request, assets, run_id, cancel):
         if device.type == "cuda":
             torch.cuda.synchronize(device)
         _, _, label_set_id = _semantics(request.model_id)
-        run.audit(model=model_descriptor("Prithvi-EO", assets, request.model_id, MODEL_VERSION),
-                  runtime=RuntimeInfo(device_requested=request.device, device_actual=str(device),
-                      gpu_name=torch.cuda.get_device_name(device) if device.type == "cuda" else None,
-                      elapsed_seconds=time.perf_counter() - started, cpu_threads=torch.get_num_threads(),
-                      peak_cuda_memory_bytes=torch.cuda.max_memory_allocated(device) if device.type == "cuda" and observed else None,
-                      model_loads=_MODEL_LOADS))
-        response = PrithviResponse(run_id=run_id, inputs=request.inputs,
+        response = PrithviResponse(
+            run_id=run_id,
+            inputs=request.inputs,
+            model=model_descriptor("Prithvi-EO", assets, request.model_id, MODEL_VERSION),
+            runtime=RuntimeInfo(
+                device_requested=request.device,
+                device_actual=str(device),
+                gpu_name=torch.cuda.get_device_name(device) if device.type == "cuda" else None,
+                elapsed_seconds=time.perf_counter() - started,
+                cpu_threads=torch.get_num_threads(),
+                peak_cuda_memory_bytes=torch.cuda.max_memory_allocated(device) if device.type == "cuda" and observed else None,
+                model_loads=_MODEL_LOADS,
+            ),
             result=PrithviResult(model_id=request.model_id, label_set_id=label_set_id, images=images,
                                  masks=masks, total_count=len(images), returned_count=len(masks)),
             warnings=["Class assignments use argmax of two uncalibrated logits; probabilities are not calibrated.",
                       "Only the fixed flood/non-flood or burn-scar/non-burn-scar closed set is returned.",
-                      *warnings])
+                      *warnings],
+        )
         return run.complete(response, "masks", request.preview_limit, artifacts)
     except Exception as error:
         run.fail(error_info(error, assets))

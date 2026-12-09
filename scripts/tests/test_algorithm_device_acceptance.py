@@ -183,34 +183,42 @@ class AcceptanceEvidenceTests(unittest.TestCase):
 
     def test_outer_success_without_inner_algorithm_success_is_rejected(self):
         with self.assertRaises(ValueError):
-            validate_success({"status": "success", "artifacts": []}, "cpu", [], Path("/tmp"))
+            validate_success({"status": "success", "artifacts": []}, "cpu", Path("/tmp"))
 
     def test_wrong_device_cannot_pass(self):
-        with self.assertRaisesRegex(ValueError, "actual-device audit"):
-            validate_success({"status": "success", "run_id": "run", "artifacts": []}, "cpu",
-                             [{"run_id": "run", "runtime": {"device_actual": "cuda:0"}}], Path("/tmp"))
+        with self.assertRaisesRegex(ValueError, "actual-device runtime"):
+            validate_success({"status": "success", "run_id": "run",
+                              "runtime": {"device_actual": "cuda:0"}, "artifacts": []}, "cpu", Path("/tmp"))
 
     def test_nonfinite_values_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "Nonfinite"):
             validate_success({"status": "success", "result": {"score": float("nan")},
-                              "artifacts": []}, "cpu",
-                             [{"status": "success", "device": "cpu"}], Path("/tmp"))
+                              "artifacts": []}, "cpu", Path("/tmp"))
 
     def test_skipped_model_loading_cannot_count_as_inference(self):
         with self.assertRaisesRegex(ValueError, "weights were not loaded"):
-            validate_success({"status": "success", "run_id": "run", "artifacts": []}, "cpu",
-                             [{"run_id": "run", "runtime": {"device_actual": "cpu", "model_loads": 0}}], Path("/tmp"))
+            validate_success({"status": "success", "run_id": "run",
+                              "runtime": {"device_actual": "cpu", "model_loads": 0},
+                              "model": {"available": True}, "artifacts": []}, "cpu", Path("/tmp"))
+
+    def test_missing_model_metadata_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "available model metadata"):
+            validate_success({"status": "success", "run_id": "run",
+                              "runtime": {"device_actual": "cpu", "model_loads": 1},
+                              "artifacts": []}, "cpu", Path("/tmp"))
 
     def test_matching_runtime_and_complete_artifact_pass(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             artifact = root / "predictions.json"
             artifact.write_text('{"score": 0.2}')
-            response = {"run_id": "real-run", "status": "success", "artifacts": [
-                {"path": "outputs/predictions.json", "size_bytes": artifact.stat().st_size,
-                 "sha256": hashlib.sha256(artifact.read_bytes()).hexdigest()}]}
-            audit = {"run_id": "real-run", "runtime": {"device_actual": "cpu", "model_loads": 1}}
-            self.assertEqual(validate_success(response, "cpu", [audit], root),
+            response = {"run_id": "real-run", "status": "success",
+                        "runtime": {"device_actual": "cpu", "model_loads": 1},
+                        "model": {"available": True},
+                        "artifacts": [{"path": "outputs/predictions.json",
+                                       "size_bytes": artifact.stat().st_size,
+                                       "sha256": hashlib.sha256(artifact.read_bytes()).hexdigest()}]}
+            self.assertEqual(validate_success(response, "cpu", root),
                              ["outputs/predictions.json"])
 
 
@@ -304,10 +312,13 @@ class CompleteResultTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Unregistered'):
                 self.verify(root, response)
 
-    def artifact_response(self, root, name, content):
+    def artifact_response(self, root, name, content, *, model_loads=1, model=None):
         path = root / name
         path.write_bytes(content)
-        return {'run_id': 'run', 'status': 'success', 'artifacts': [{'path': 'outputs/' + name,
+        return {'run_id': 'run', 'status': 'success',
+                'runtime': {'device_actual': 'cpu', 'model_loads': model_loads},
+                'model': model if model is not None else {'available': True},
+                'artifacts': [{'path': 'outputs/' + name,
             'size_bytes': path.stat().st_size, 'sha256': hashlib.sha256(content).hexdigest()}]}
 
     def test_csv_bad_rows_nonfinite_and_bad_numeric_fields_are_rejected(self):
@@ -317,28 +328,25 @@ class CompleteResultTests(unittest.TestCase):
                 root = Path(directory)
                 response = self.artifact_response(root, 'predictions.csv', content)
                 with self.assertRaises(ValueError):
-                    validate_success(response, 'cpu', [{'run_id': 'run', 'runtime': {
-                        'device_actual': 'cpu', 'model_loads': 1}}], root)
+                    validate_success(response, 'cpu', root)
 
     def test_csv_nullable_skipped_predictions_are_readable(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             response = self.artifact_response(root, 'predictions.csv',
                 b'footprint_id,status,confidence,skip_reason\na,skipped,,outside\n')
-            self.assertEqual(validate_success(response, 'auto', [{'run_id': 'run', 'runtime': {
-                'device_actual': 'cpu', 'model_loads': 1}}], root), ['outputs/predictions.csv'])
+            self.assertEqual(validate_success(response, 'auto', root), ['outputs/predictions.csv'])
 
     def test_unknown_model_loads_require_checkpoint_identity(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            response = self.artifact_response(root, 'value.json', b'{}')
-            audit = {'run_id': 'run', 'runtime': {'device_actual': 'cpu', 'model_loads': None}}
+            response = self.artifact_response(root, 'value.json', b'{}', model_loads=None)
             with self.assertRaisesRegex(ValueError, 'weights were not loaded'):
-                validate_success(response, 'cpu', [audit], root)
+                validate_success(response, 'cpu', root)
             response['tool_id'] = 'p2net_classify_ships'
-            audit['model'] = {'available': True, 'checkpoint_sha256': 'a' * 64,
-                              'checkpoint_asset': 'repo/RS-Weights/P2Net/model.pth'}
-            self.assertEqual(validate_success(response, 'auto', [audit], root), ['outputs/value.json'])
+            response['model'] = {'available': True, 'checkpoint_sha256': 'a' * 64,
+                                 'checkpoint_asset': 'repo/RS-Weights/P2Net/model.pth'}
+            self.assertEqual(validate_success(response, 'auto', root), ['outputs/value.json'])
 
     def test_raster_requires_valid_finite_pixels_but_respects_nodata(self):
         try:
@@ -354,15 +362,16 @@ class CompleteResultTests(unittest.TestCase):
                 with rasterio.open(path, 'w', driver='GTiff', width=2, height=1, count=1,
                                    dtype='float32', nodata=float('nan')) as dataset:
                     dataset.write(np.array(values, dtype='float32'), 1)
-                response = {'run_id': 'run', 'status': 'success', 'artifacts': [{'path': 'outputs/map.tif',
+                response = {'run_id': 'run', 'status': 'success',
+                            'runtime': {'device_actual': 'cpu', 'model_loads': 1},
+                            'model': {'available': True},
+                            'artifacts': [{'path': 'outputs/map.tif',
                     'size_bytes': path.stat().st_size, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}]}
                 if accepted:
-                    self.assertEqual(validate_success(response, 'cpu', [{'run_id': 'run', 'runtime': {
-                        'device_actual': 'cpu', 'model_loads': 1}}], root), ['outputs/map.tif'])
+                    self.assertEqual(validate_success(response, 'cpu', root), ['outputs/map.tif'])
                 else:
                     with self.assertRaises(ValueError):
-                        validate_success(response, 'cpu', [{'run_id': 'run', 'runtime': {
-                            'device_actual': 'cpu', 'model_loads': 1}}], root)
+                        validate_success(response, 'cpu', root)
 
 
 class DerivedResultCompatibilityTests(unittest.TestCase):
@@ -411,14 +420,16 @@ class DerivedResultCompatibilityTests(unittest.TestCase):
                         "INSERT INTO gpkg_geometry_columns VALUES ('features', 'geom');")
                     blob = b'GP\x00\x01' + struct.pack('<i', 0) + struct.pack('<BIdd', 1, 1, x, 3.)
                     database.execute('INSERT INTO features VALUES (?,?)', (1, blob))
-                response = {'run_id': 'run', 'status': 'success', 'artifacts': [{'path': 'outputs/features.gpkg',
+                response = {'run_id': 'run', 'status': 'success',
+                            'runtime': {'device_actual': 'cpu', 'model_loads': 1},
+                            'model': {'available': True},
+                            'artifacts': [{'path': 'outputs/features.gpkg',
                     'size_bytes': path.stat().st_size, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}]}
-                audits = [{'run_id': 'run', 'runtime': {'device_actual': 'cpu', 'model_loads': 1}}]
                 if valid:
-                    self.assertEqual(validate_success(response, 'cpu', audits, root), ['outputs/features.gpkg'])
+                    self.assertEqual(validate_success(response, 'cpu', root), ['outputs/features.gpkg'])
                 else:
                     with self.assertRaises(ValueError):
-                        validate_success(response, 'cpu', audits, root)
+                        validate_success(response, 'cpu', root)
 
 
 class ArtifactLinkageTests(unittest.TestCase):

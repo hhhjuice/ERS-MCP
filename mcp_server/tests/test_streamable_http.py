@@ -78,6 +78,8 @@ def test_remote_client_can_upload_process_and_download(tmp_path, monkeypatch):
                     assert (await http.get(old_link["uri"])).status_code == 200
                 result = await client.call_tool(name, arguments)
                 assert not result.is_error, result.content
+                assert result.structured_content["runtime"]["device_actual"] == "cpu"
+                assert result.structured_content["model"] is None
                 validate(result.structured_content, tools[name].output_schema)
                 preview = result.structured_content["result"]["preview"]
                 assert (preview["width"], preview["height"]) == (8, 8)

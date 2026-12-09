@@ -12,6 +12,7 @@ from PIL import Image
 from shapely.geometry import Polygon, box, mapping
 
 from damagetriage_tool import api
+from rs_tool_contracts.models import PublicModelInfo
 from rs_tool_contracts.paths import AssetPaths
 
 
@@ -34,10 +35,23 @@ def assets(tmp_path, monkeypatch):
     root.mkdir(parents=True)
     (root / "manifest.json").write_text("{}")
     monkeypatch.setenv("RS_TOOL_DEVICE", "cpu")
-    monkeypatch.delenv("RS_TOOL_AUDIT_ROOT", raising=False)
     monkeypatch.setattr(api, "verify_weights", lambda *args, **kwargs: {"checkpoint": root / "fake.pth"})
     monkeypatch.setattr(api, "DamageTriageEngine", TinyEngine)
-    monkeypatch.setattr(api, "model_descriptor", lambda *args: {})
+    monkeypatch.setattr(
+        api,
+        "model_descriptor",
+        lambda *args: PublicModelInfo(
+            model_id=api.MODEL_ID,
+            model_version=api.MODEL_VERSION,
+            available=True,
+            checkpoints=[{
+                "role": "checkpoint",
+                "path": "repo/RS-Weights/DamageTriage/fake.pth",
+                "sha256": "0" * 64,
+                "size_bytes": 1,
+            }],
+        ),
+    )
     monkeypatch.setattr(api, "_ENGINES", {})
     return AssetPaths(repo=tmp_path, data=data, outputs=outputs)
 
@@ -67,6 +81,8 @@ def test_png_pixel_layer_scores_and_preserves_frame_and_complete_artifacts(asset
     monkeypatch.setenv("RS_TOOL_PREVIEW_LIMIT", "1")
     response = execute(assets, layer_body([box(10, 10, 20, 20), box(30, 20, 40, 30)]))
     assert response["status"] == "success", response
+    assert response["model"]["model_id"] == api.MODEL_ID
+    assert response["runtime"]["device_actual"] == "cpu"
     result = response["result"]
     assert result["coordinate_space"] == "pixel"
     assert result["reference_path"] == "data/post.png"

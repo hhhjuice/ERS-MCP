@@ -17,7 +17,6 @@ from asd_tool.contracts import AnomalyResponse
 @pytest.fixture
 def assets(tmp_path, monkeypatch):
     monkeypatch.setenv("RS_TOOL_DEVICE", "cpu")
-    monkeypatch.setenv("RS_TOOL_AUDIT_ROOT", str(tmp_path / "audit"))
     data = tmp_path / "data"
     data.mkdir()
     array = np.arange(111 * 9 * 11, dtype=np.float32).reshape(111, 9, 11) / 100000
@@ -60,7 +59,9 @@ def test_preview_retains_all_artifacts_and_model_is_reused(assets, fake_engine, 
         response = api.execute(request(inputs=[{"path": "data/observation.tif"}] * 2), assets=assets)
         AnomalyResponse.model_validate(response)
         assert response["status"] == "success", response
-        assert json.loads((assets.roots["data"].parent / "audit" / (response["run_id"] + ".json")).read_text())["runtime"]["model_loads"] == 1
+        assert response["runtime"]["model_loads"] == 1
+        assert response["runtime"]["device_actual"] == "cpu"
+        assert response["model"]["model_id"] == api.MODEL_ID
         assert response["result"]["total_count"] == 2
         assert response["result"]["returned_count"] == min(limit, 2)
         for artifact in response["artifacts"]:
@@ -147,7 +148,7 @@ def test_first_gpu_request_initializes_context_before_memory_statistics(assets, 
     monkeypatch.setenv("RS_TOOL_DEVICE", "cuda:1")
     response = api.execute(request(), assets=assets)
     assert response["status"] == "success", response
-    assert json.loads((assets.roots["data"].parent / "audit" / (response["run_id"] + ".json")).read_text())["runtime"]["device_actual"] == "cuda:1"
+    assert response["runtime"]["device_actual"] == "cuda:1"
 
 
 def test_real_network_parameters_and_background_remain_frozen():

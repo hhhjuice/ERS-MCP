@@ -131,6 +131,21 @@ class RuntimeInfo(ContractModel):
     model_loads: int | None = None
 
 
+class CheckpointComponent(ContractModel):
+    role: str
+    path: str
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    size_bytes: int = Field(gt=0)
+    _path = field_validator("path")(validate_internal_reference)
+
+
+class PublicModelInfo(ContractModel):
+    model_id: str
+    model_version: str
+    checkpoints: list[CheckpointComponent] = Field(min_length=1)
+    available: bool = True
+
+
 class Artifact(ContractModel):
     role: str
     path: str
@@ -262,6 +277,8 @@ class Envelope(ContractModel, Generic[T]):
     run_id: str
     status: Literal["success", "error", "cancelled"] = "success"
     inputs: list[AssetInput] = Field(default_factory=list)
+    model: ModelInfo | PublicModelInfo | None = None
+    runtime: RuntimeInfo | None = None
     result: T | None = None
     artifacts: list[Artifact] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
@@ -271,8 +288,10 @@ class Envelope(ContractModel, Generic[T]):
     def consistent_status(self):
         if self.status == "success" and (self.result is None or self.error is not None):
             raise ValueError("Successful responses require result and no error")
-        if self.status != "success" and (self.error is None or self.result is not None):
-            raise ValueError("Failed responses require error and no result")
+        if self.status != "success" and (
+            self.error is None or self.result is not None or self.model is not None or self.runtime is not None
+        ):
+            raise ValueError("Failed responses require error and no result, model, or runtime")
         return self
 
 

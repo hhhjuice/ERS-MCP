@@ -98,6 +98,8 @@ def test_all_twelve_python_cli_classified_mcp_and_images(prepared, tmp_path):
     for name, payload in request_map.items():
         python = execute(name, payload, assets=assets).model_dump(mode="json")
         assert python["status"] == "success", python
+        assert python["runtime"]["device_actual"] == "cpu"
+        assert python["model"] is None
         validate(python, OPERATIONS_BY_NAME[name].response.model_json_schema())
         assert_artifacts(python, assets)
         request_path = tmp_path / "request.json"

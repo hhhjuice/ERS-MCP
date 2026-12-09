@@ -99,13 +99,13 @@ def _handler(request, assets, run_id, cancel):
         ]
         device_actual = "cpu" if device.type == "cpu" else f"cuda:{device.index or 0}"
         gpu_name = __import__("torch").cuda.get_device_name(device) if device.type == "cuda" else None
-        run.audit(model=model_descriptor("HiFRD-SegFormer", assets, MODEL_ID, MODEL_VERSION),
-                  runtime=RuntimeInfo(
-                      device_requested=request.device, device_actual=device_actual, gpu_name=gpu_name,
-                      elapsed_seconds=time.perf_counter() - started, model_loads=_MODEL_LOADS,
-                  ))
         response = HiFRDResponse(
             run_id=run_id, inputs=request.inputs,
+            model=model_descriptor("HiFRD-SegFormer", assets, MODEL_ID, MODEL_VERSION),
+            runtime=RuntimeInfo(
+                device_requested=request.device, device_actual=device_actual, gpu_name=gpu_name,
+                elapsed_seconds=time.perf_counter() - started, model_loads=_MODEL_LOADS,
+            ),
             result=HiFRDResult(images=[image_record], segmentations=[segmentation],
                                total_count=1, returned_count=1),
             warnings=[

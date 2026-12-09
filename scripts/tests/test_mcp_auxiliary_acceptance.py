@@ -46,21 +46,11 @@ class AuxiliaryAcceptanceTests(unittest.TestCase):
         self.assertIsNone(geometry['frame']['crs'])
         self.assertTrue(all(feature['feature_id'].startswith('operation-region-') for feature in geometry['features']))
 
-    def test_audit_requires_matching_start_and_successful_return(self):
+    def test_registry_alignment_for_auxiliary_and_model_discovery_tools(self):
         module = self.module()
-        body = {'run_id': 'run', 'tool_id': 'tool', 'status': 'success'}
-        start = {'event': 'started', 'attempt_id': 'a', 'params': {'name': 'tool', 'arguments': {'inputs': []}}}
-        end = {'event': 'returned', 'attempt_id': 'a', 'response': {'structuredContent': body, 'isError': False}}
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            path = root / 'call.jsonl'
-            path.write_text(json.dumps(end) + '\n')
-            with self.assertRaises(ValueError):
-                module.validate_call_audit(root, 'tool', {'inputs': []}, body)
-            path.write_text(json.dumps(start) + '\n' + json.dumps(end) + '\n')
-            evidence = module.validate_call_audit(root, 'tool', {'inputs': []}, body)
-            self.assertEqual(evidence['attempt_id'], 'a')
-            end['response']['structuredContent']['run_id'] = 'wrong'
-            path.write_text(json.dumps(start) + '\n' + json.dumps(end) + '\n')
-            with self.assertRaises(ValueError):
-                module.validate_call_audit(root, 'tool', {'inputs': []}, dict(body, run_id='run'))
+        repo = Path(__file__).resolve().parents[2]
+        registry = json.loads((repo / 'tools/registry.json').read_text())
+        basic = {t['tool_id'] for t in registry['tools'] if t['category'] == 'basic'}
+        discovery = {t['tool_id'] for t in registry['tools'] if t.get('role') == 'model_discovery'}
+        self.assertEqual(set(module.BASIC_TOOLS), basic)
+        self.assertEqual(set(module.MODEL_TOOLS), discovery)

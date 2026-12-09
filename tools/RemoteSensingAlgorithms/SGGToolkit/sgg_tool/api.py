@@ -99,16 +99,23 @@ def predict_handler(request: SceneGraphRequest, assets, run_id, cancel):
         images_meta = [SceneGraphImage(
             path=row["path"], object_id=row["object_id"], width=row["width"], height=row["height"], dtype="uint8",
             georeferenced=False) for row in metadata]
-        run.audit(model=model_descriptor(METHOD_NAME, assets, MODEL_ID, MODEL_VERSION),
-            runtime=RuntimeInfo(device_requested=device_requested, device_actual=str(device),
+        response = SceneGraphResponse(
+            run_id=run_id,
+            inputs=request.inputs,
+            model=model_descriptor(METHOD_NAME, assets, MODEL_ID, MODEL_VERSION),
+            runtime=RuntimeInfo(
+                device_requested=device_requested,
+                device_actual=str(device),
                 gpu_name=torch.cuda.get_device_name(device) if device.type == "cuda" else None,
-                elapsed_seconds=time.perf_counter() - started, model_loads=_LOADS))
-        response = SceneGraphResponse(run_id=run_id, inputs=request.inputs,
+                elapsed_seconds=time.perf_counter() - started,
+                model_loads=_LOADS,
+            ),
             result=SceneGraphResult(images=images_meta, triples=triples, total_count=len(triples),
                                     returned_count=len(triples)),
             warnings=["Object and relation vocabularies are opaque positional names pending acceptance review.",
                       "SGDet scores are uncalibrated; prior-relation bias is not image evidence.",
-                      "Boxes are continuous input-pixel rectangles; they are not footprints or 3-D geometry."])
+                      "Boxes are continuous input-pixel rectangles; they are not footprints or 3-D geometry."],
+        )
         return run.complete(response, "triples", request.preview_limit)
     except Exception as error:
         run.fail(error_info(error, assets))

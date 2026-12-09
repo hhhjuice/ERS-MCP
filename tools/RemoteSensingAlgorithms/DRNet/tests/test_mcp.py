@@ -20,7 +20,7 @@ def test_real_stdio_discovery_validation_reuse_and_recovery(tmp_path):
 
     async def check():
         params = StdioServerParameters(command="bash", args=[str(ROOT / "run.sh")], cwd=str(tmp_path),
-                                       env={"CUDA_VISIBLE_DEVICES": "", "PYTHONPATH": "", "ERS_DATA_ROOT": str(tmp_path), "ERS_OUTPUT_ROOT": str(tmp_path / "results"), "RS_TOOL_DEVICE": "cpu", "RS_TOOL_AUDIT_ROOT": str(tmp_path.parent / (tmp_path.name + "-audit"))})
+                                       env={"CUDA_VISIBLE_DEVICES": "", "PYTHONPATH": "", "ERS_DATA_ROOT": str(tmp_path), "ERS_OUTPUT_ROOT": str(tmp_path / "results"), "RS_TOOL_DEVICE": "cpu"})
         async with Client(params, read_timeout_seconds=120) as client:
             tools = await client.list_tools()
             assert [tool.name for tool in tools.tools] == ["drnet_detect_oriented_objects"]
@@ -32,14 +32,14 @@ def test_real_stdio_discovery_validation_reuse_and_recovery(tmp_path):
             first = await client.call_tool("drnet_detect_oriented_objects", args)
             assert not first.is_error, first.content
             a = first.structured_content
-            assert a["status"] == "success" and "model" not in a
-            assert json.loads((tmp_path.parent / (tmp_path.name + "-audit") / (a["run_id"] + ".json")).read_text())["runtime"]["device_actual"] == "cpu" and a["result"]["total_count"] == 0
+            assert a["status"] == "success" and a["model"]["model_id"] == "drnet-oriented-objects-v1"
+            assert a["runtime"]["device_actual"] == "cpu" and a["runtime"]["model_loads"] == 1 and a["result"]["total_count"] == 0
             assert a["result"]["image"]["georeferenced"]
             assert json.loads((tmp_path / "results" / next(v["path"].removeprefix("outputs/") for v in a["artifacts"] if v["role"] == "geojson")).read_text())["features"] == []
             second = await client.call_tool("drnet_detect_oriented_objects", args)
             assert not second.is_error, second.content
             b = second.structured_content
-            assert a["run_id"] != b["run_id"] and json.loads((tmp_path.parent / (tmp_path.name + "-audit") / (b["run_id"] + ".json")).read_text())["runtime"]["model_loads"] == 1
+            assert a["run_id"] != b["run_id"] and b["runtime"]["model_loads"] == 1
 
     anyio.run(check)
 
@@ -62,7 +62,7 @@ def test_cancelled_stdio_call_recovers_without_publishing_success(tmp_path):
 
     async def check():
         params = StdioServerParameters(command="bash", args=[str(ROOT / "run.sh")], cwd=str(tmp_path),
-                                       env={"CUDA_VISIBLE_DEVICES": "", "PYTHONPATH": "", "ERS_DATA_ROOT": str(tmp_path), "ERS_OUTPUT_ROOT": str(tmp_path / "results"), "RS_TOOL_DEVICE": "cpu", "RS_TOOL_AUDIT_ROOT": str(tmp_path.parent / (tmp_path.name + "-audit"))})
+                                       env={"CUDA_VISIBLE_DEVICES": "", "PYTHONPATH": "", "ERS_DATA_ROOT": str(tmp_path), "ERS_OUTPUT_ROOT": str(tmp_path / "results"), "RS_TOOL_DEVICE": "cpu"})
         async with Client(params, read_timeout_seconds=120) as client:
             args = {"inputs": [{"path": "data/rgb.tif"}], "score_threshold": 1, "visualize": False}
             with anyio.move_on_after(0.1) as scope:
@@ -70,6 +70,6 @@ def test_cancelled_stdio_call_recovers_without_publishing_success(tmp_path):
             assert scope.cancel_called
             result = await client.call_tool("drnet_detect_oriented_objects", args)
             assert not result.is_error, result.content
-            assert json.loads((tmp_path.parent / (tmp_path.name + "-audit") / (result.structured_content["run_id"] + ".json")).read_text())["runtime"]["model_loads"] == 1
+            assert result.structured_content["runtime"]["model_loads"] == 1
             assert len(list((tmp_path / "results").glob("**/summary.json"))) == 1
     anyio.run(check)

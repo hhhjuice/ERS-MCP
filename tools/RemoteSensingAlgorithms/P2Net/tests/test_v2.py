@@ -20,7 +20,7 @@ class PublicContractTests(unittest.TestCase):
         self.env = patch.dict('os.environ', {
             'ERS_DATA_ROOT': str(self.root / 'data'),
             'ERS_OUTPUT_ROOT': str(self.root / 'results'),
-            'RS_TOOL_AUDIT_ROOT': str(self.root / 'audit'), 'RS_TOOL_DEVICE': 'cpu'})
+            'RS_TOOL_DEVICE': 'cpu'})
         self.env.start()
         self.addCleanup(self.env.stop)
         inference._cached_runner = None
@@ -30,6 +30,8 @@ class PublicContractTests(unittest.TestCase):
     def test_catalog_is_complete_fixed_and_rejects_removed_parameters(self):
         result = list_models()
         self.assertEqual(result['schema_version'], '4.0')
+        self.assertIsNone(result['model'])
+        self.assertIsNone(result['runtime'])
         model = result['result']['model']
         self.assertEqual(model['model_id'], 'p2net-ship-set-b-base-v1')
         self.assertEqual(len(model['classes']), 42)
@@ -40,22 +42,21 @@ class PublicContractTests(unittest.TestCase):
             response = classify_ships(inputs=[{'path': 'data/custom.png'}], **{key: 1})
             self.assertEqual(response['error']['code'], 'INVALID_INPUT')
 
-    def test_relative_input_full_artifact_preview_and_private_audit(self):
+    def test_relative_input_full_artifact_preview_and_public_metadata(self):
         with patch.object(inference, 'ModelRunner', FakeRunner), patch.dict('os.environ', {'RS_TOOL_PREVIEW_LIMIT': '0'}):
-            result = classify_ships(inputs=[{'path':'data/custom.png','object_id':'ship-a'}])
+            result = classify_ships(inputs=[{'path': 'data/custom.png', 'object_id': 'ship-a'}])
         self.assertEqual(result['status'], 'success', result['error'])
         self.assertEqual(result['result']['total_count'], 1)
         self.assertEqual(result['result']['predictions'], [])
+        self.assertEqual(result['runtime']['device_actual'], 'cpu')
+        self.assertTrue(result['model']['checkpoint_asset'].startswith('repo/'))
         path = self.root / 'results' / result['artifacts'][0]['path'].removeprefix('outputs/')
         complete = json.loads(path.read_text())
         self.assertEqual(complete['result']['predictions'][0]['object_id'], 'ship-a')
         self.assertNotIn(str(self.root), json.dumps(complete))
-        self.assertNotIn('model', complete)
-        self.assertNotIn('runtime', complete)
-        audit = json.loads((self.root / 'audit' / (result['run_id'] + '.json')).read_text())
-        self.assertEqual(audit['runtime']['device_actual'], 'cpu')
-        self.assertTrue(audit['model']['checkpoint_asset'].startswith('repo/'))
-        self.assertEqual(json.loads((path.parent/'status.json').read_text())['status'], 'success')
+        self.assertEqual(complete['runtime']['device_actual'], 'cpu')
+        self.assertTrue(complete['model']['checkpoint_asset'].startswith('repo/'))
+        self.assertEqual(json.loads((path.parent / 'status.json').read_text())['status'], 'success')
 
     def test_non_rgb_modes_are_explicit_errors(self):
         for mode in ('L', 'RGBA', 'I;16'):

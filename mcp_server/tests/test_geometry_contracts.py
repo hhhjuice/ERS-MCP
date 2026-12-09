@@ -3,9 +3,10 @@ import pytest
 from pydantic import ValidationError
 
 from rs_tool_contracts.geometry import (
-    BuildingPolygonRequest, BuildingPolygonResult, GeometryImage, PolygonInstance,
-    PublicModelInfo, RoofStructureRequest, RoofStructureResult,
+    BuildingPolygonRequest, BuildingPolygonResponse, BuildingPolygonResult, GeometryImage,
+    PolygonInstance, PublicModelInfo, RoofStructureRequest, RoofStructureResponse, RoofStructureResult,
 )
+from rs_tool_contracts.models import PublicModelInfo as ModelsPublicModelInfo, RuntimeInfo
 
 
 @pytest.mark.parametrize("request_type", [BuildingPolygonRequest, RoofStructureRequest])
@@ -79,3 +80,15 @@ def test_public_model_requires_hashed_logical_components_and_no_source():
     for change in ({"path": "/file/secret.pt"}, {"sha256": "bad"}, {"size_bytes": 0}):
         with pytest.raises(ValidationError):
             PublicModelInfo(**{**value, "checkpoints": [{**value["checkpoints"][0], **change}]})
+    assert PublicModelInfo is ModelsPublicModelInfo
+    runtime = RuntimeInfo(device_requested="cpu", device_actual="cpu", elapsed_seconds=0.01)
+    poly_resp = BuildingPolygonResponse(
+        run_id="r", model=PublicModelInfo(**value), runtime=runtime,
+        result=BuildingPolygonResult(images=[GeometryImage(**image())], total_count=0, returned_count=0, instances=[]),
+    )
+    assert poly_resp.model is not None and poly_resp.runtime == runtime
+    roof_resp = RoofStructureResponse(
+        run_id="r", model=PublicModelInfo(**value), runtime=runtime,
+        result=RoofStructureResult(images=[GeometryImage(**image())], total_count=0, returned_count=0, lines=[]),
+    )
+    assert roof_resp.model is not None and roof_resp.runtime == runtime

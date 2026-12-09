@@ -183,17 +183,24 @@ def _handler(request, assets, run_id, cancel):
                 warnings.append(f"NO_CONNECTED_EDGES: input {index} produced nodes but no accepted topology edges.")
         if device.type == "cuda":
             torch.cuda.synchronize(device)
-        run.audit(model=model_descriptor("SAM-Road", assets, request.model_id, MODEL_VERSION),
-                  runtime=RuntimeInfo(device_requested=request.device, device_actual=str(device),
-                      gpu_name=torch.cuda.get_device_name(device) if device.type == "cuda" else None,
-                      elapsed_seconds=time.perf_counter() - started, cpu_threads=torch.get_num_threads(),
-                      peak_cuda_memory_bytes=torch.cuda.max_memory_allocated(device) if device.type == "cuda" and observed else None,
-                      model_loads=_MODEL_LOADS))
-        response = RoadNetworkResponse(run_id=run_id, inputs=request.inputs,
+        response = RoadNetworkResponse(
+            run_id=run_id,
+            inputs=request.inputs,
+            model=model_descriptor("SAM-Road", assets, request.model_id, MODEL_VERSION),
+            runtime=RuntimeInfo(
+                device_requested=request.device,
+                device_actual=str(device),
+                gpu_name=torch.cuda.get_device_name(device) if device.type == "cuda" else None,
+                elapsed_seconds=time.perf_counter() - started,
+                cpu_threads=torch.get_num_threads(),
+                peak_cuda_memory_bytes=torch.cuda.max_memory_allocated(device) if device.type == "cuda" and observed else None,
+                model_loads=_MODEL_LOADS,
+            ),
             result=RoadNetworkResult(images=images, networks=networks, total_count=len(images),
                                      returned_count=len(networks)),
             warnings=["Graph edges are thresholded topology hypotheses, not calibrated probabilities.",
-                      "No road width, surface material, access or legal status is inferred.", *warnings])
+                      "No road width, surface material, access or legal status is inferred.", *warnings],
+        )
         return run.complete(response, "networks", request.preview_limit, artifacts)
     except Exception as error:
         run.fail(error_info(error, assets))

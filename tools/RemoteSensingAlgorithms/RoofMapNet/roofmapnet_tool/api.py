@@ -78,15 +78,23 @@ def extract_handler(request, assets, run_id, cancel):
                         score=float(score)))
         check_cancelled(cancel)
         result = RoofStructureResult(images=images, lines=lines, total_count=len(lines), returned_count=len(lines))
-        run.audit(model=model_descriptor("RoofMapNet", assets, MODEL_ID, MODEL_VERSION), runtime=RuntimeInfo(device_requested=request.device, device_actual=str(device),
+        response = RoofStructureResponse(
+            run_id=run_id,
+            inputs=request.inputs,
+            model=model_descriptor("RoofMapNet", assets, MODEL_ID, MODEL_VERSION),
+            runtime=RuntimeInfo(
+                device_requested=request.device,
+                device_actual=str(device),
                 gpu_name=torch.cuda.get_device_name(device) if device.type == "cuda" else None,
-                elapsed_seconds=time.perf_counter() - started, cpu_threads=torch.get_num_threads(),
+                elapsed_seconds=time.perf_counter() - started,
+                cpu_threads=torch.get_num_threads(),
                 peak_cuda_memory_bytes=torch.cuda.max_memory_allocated(device) if device.type == "cuda" and observed else None,
-                model_loads=_MODEL_LOADS))
-        response = RoofStructureResponse(run_id=run_id, inputs=request.inputs,
+                model_loads=_MODEL_LOADS,
+            ),
             result=result,
             warnings=[f"UNOBSERVABLE_INPUT: input {index} has no valid pixels; inference was skipped."
-                      for index, image in enumerate(images) if image.observation_status == "unobservable"])
+                      for index, image in enumerate(images) if image.observation_status == "unobservable"],
+        )
         return run.complete(response, "lines", request.preview_limit)
     except Exception as error:
         run.fail(error_info(error, assets))

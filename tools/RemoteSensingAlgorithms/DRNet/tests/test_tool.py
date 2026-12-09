@@ -218,7 +218,8 @@ def test_native_json_and_public_contract_preserve_every_prediction(tmp_path, mon
     full = json.loads(assets.resolve(next(a.path for a in body.artifacts if a.role == "predictions")).read_text())
     structured = sorted((d["class_id"], *d["bbox_cxcywha"], d["score"]) for d in full["result"]["detections"])
     assert structured == sorted((label, *row) for label, rows in enumerate(native) for row in rows)
-    assert "model" not in body.model_dump() and "runtime" not in body.model_dump()
+    assert body.model is not None and body.model.model_id == "drnet-oriented-objects-v1"
+    assert body.runtime is not None and body.runtime.device_actual == "cpu"
     assert body.result.label_set_id == "aerial-object-types-v1"
     assert all(row["label_id"].startswith("aerial-object-types-v1.") for row in full["result"]["detections"])
     assert "training_source" not in json.dumps(body.model_dump())

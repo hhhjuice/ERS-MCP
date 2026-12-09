@@ -64,6 +64,37 @@
       "title": "AssetInput",
       "type": "object"
     },
+    "CheckpointComponent": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "exclusiveMinimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "CheckpointComponent",
+      "type": "object"
+    },
     "ErrorInfo": {
       "additionalProperties": false,
       "properties": {
@@ -252,6 +283,194 @@
       "title": "Geometry",
       "type": "object"
     },
+    "ModelInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "model_id": {
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "title": "Model Version",
+          "type": "string"
+        },
+        "label_set_id": {
+          "title": "Label Set Id",
+          "type": "string"
+        },
+        "label_semantics": {
+          "description": "Opaque labels distinguish fixed categories whose real-world semantics are unverified; do not infer a ship type from them.",
+          "enum": [
+            "opaque",
+            "semantic"
+          ],
+          "title": "Label Semantics",
+          "type": "string"
+        },
+        "num_classes": {
+          "minimum": 1,
+          "title": "Num Classes",
+          "type": "integer"
+        },
+        "checkpoint_sha256": {
+          "title": "Checkpoint Sha256",
+          "type": "string"
+        },
+        "labels_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labels Sha256"
+        },
+        "checkpoint_asset": {
+          "title": "Checkpoint Asset",
+          "type": "string"
+        },
+        "available": {
+          "default": true,
+          "title": "Available",
+          "type": "boolean"
+        },
+        "classes": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Classes"
+        }
+      },
+      "required": [
+        "model_id",
+        "model_version",
+        "label_set_id",
+        "label_semantics",
+        "num_classes",
+        "checkpoint_sha256",
+        "checkpoint_asset"
+      ],
+      "title": "ModelInfo",
+      "type": "object"
+    },
+    "PublicModelInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "model_id": {
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "title": "Model Version",
+          "type": "string"
+        },
+        "checkpoints": {
+          "items": {
+            "$ref": "#/$defs/CheckpointComponent"
+          },
+          "minItems": 1,
+          "title": "Checkpoints",
+          "type": "array"
+        },
+        "available": {
+          "default": true,
+          "title": "Available",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "model_id",
+        "model_version",
+        "checkpoints"
+      ],
+      "title": "PublicModelInfo",
+      "type": "object"
+    },
+    "RuntimeInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "device_requested": {
+          "title": "Device Requested",
+          "type": "string"
+        },
+        "device_actual": {
+          "title": "Device Actual",
+          "type": "string"
+        },
+        "gpu_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gpu Name"
+        },
+        "elapsed_seconds": {
+          "minimum": 0,
+          "title": "Elapsed Seconds",
+          "type": "number"
+        },
+        "cpu_threads": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cpu Threads"
+        },
+        "peak_cuda_memory_bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Peak Cuda Memory Bytes"
+        },
+        "model_loads": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Loads"
+        }
+      },
+      "required": [
+        "device_requested",
+        "device_actual",
+        "elapsed_seconds"
+      ],
+      "title": "RuntimeInfo",
+      "type": "object"
+    },
     "TransformResult": {
       "additionalProperties": false,
       "properties": {
@@ -378,6 +597,32 @@
       },
       "title": "Inputs",
       "type": "array"
+    },
+    "model": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ModelInfo"
+        },
+        {
+          "$ref": "#/$defs/PublicModelInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model"
+    },
+    "runtime": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RuntimeInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "result": {
       "anyOf": [

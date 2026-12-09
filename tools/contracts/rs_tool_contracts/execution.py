@@ -3,7 +3,6 @@
 import hashlib
 import json
 import logging
-import os
 from pathlib import Path
 import uuid
 
@@ -80,28 +79,6 @@ class RunFiles:
         self.path = assets.resolve(f"{output_dir}/{method}/{run_id}")
         self.path.mkdir(parents=True, exist_ok=False)
         write_json(self.path / "status.json", {"status": "running", "run_id": run_id})
-
-    def audit(self, **values):
-        """Deployment evidence stays outside the agent-readable asset roots."""
-        setting = os.environ.get("RS_TOOL_AUDIT_ROOT")
-        if not setting:
-            return
-        root = Path(setting).expanduser().resolve()
-        if any(root.is_relative_to(path.resolve()) for alias, path in self.assets.roots.items()
-               if alias in {"data", "outputs"}):
-            raise ValueError("RS_TOOL_AUDIT_ROOT must be outside public data/output roots")
-        case = os.environ.get("RS_FORWARD_CASE_DIR")
-        if case and root.is_relative_to(Path(case).resolve()):
-            raise ValueError("RS_TOOL_AUDIT_ROOT must be outside the agent workspace")
-        try:
-            root.mkdir(parents=True, exist_ok=True)
-            body = {key: value.model_dump(mode="json") if hasattr(value, "model_dump") else value
-                    for key, value in values.items()}
-            write_json(root / f"{self.run_id}.json", {"run_id": self.run_id, **body})
-        except (OSError, ValueError) as error:
-            logging.getLogger("rs_tools").exception("Private deployment audit could not be saved")
-            raise ToolFailure("CONFIGURATION_ERROR", "Private deployment audit could not be saved.",
-                              "Check the maintenance audit directory configuration.") from error
 
     def artifact(self, role, path, media_type):
         path = Path(path)

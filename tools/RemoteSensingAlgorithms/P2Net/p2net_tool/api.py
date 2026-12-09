@@ -50,10 +50,19 @@ def classify_handler(request, assets, run_id, cancel):
                        for row, asset in zip(raw["predictions"], request.inputs)]
         result = ClassificationResult(label_set_id=spec["label_set_id"], total_count=len(predictions),
                                       returned_count=len(predictions), predictions=predictions)
-        run.audit(model=model_info(spec, assets), runtime=RuntimeInfo(device_requested=request.device, device_actual=raw["device"], gpu_name=raw["gpu"],
-                elapsed_seconds=time.perf_counter() - started, cpu_threads=torch.get_num_threads()))
-        response = ShipClassificationResponse(run_id=run_id, inputs=request.inputs,
-             result=result)
+        response = ShipClassificationResponse(
+            run_id=run_id,
+            inputs=request.inputs,
+            model=model_info(spec, assets),
+            runtime=RuntimeInfo(
+                device_requested=request.device,
+                device_actual=raw["device"],
+                gpu_name=raw["gpu"],
+                elapsed_seconds=time.perf_counter() - started,
+                cpu_threads=torch.get_num_threads(),
+            ),
+            result=result,
+        )
         if spec["label_semantics"] == "opaque":
             response.warnings.append("Category semantics are unverified; opaque category names do not identify specific ship types.")
         return run.complete(response, "predictions", request.preview_limit)

@@ -22,11 +22,14 @@ from scripts.algorithm_device_acceptance import validate_complete_result
 
 def save_call_evidence(attempt, session, stage, tool_id, arguments, *, run_id, requested='cpu',
                        inference=True, result=None, artifacts=None):
-    """Build real committed JSON/transport/audit files, without executing a model."""
+    """Build real committed JSON/transport files, without executing a model."""
     outputs = session / 'outputs'; directory = attempt / stage
+    runtime = {'device_requested': requested, 'device_actual': 'cpu', 'model_loads': 1 if inference else 0}
+    model = {'model_id': arguments.get('model_id', 'fixture-model'), 'available': True} if inference else None
     body = {'run_id': run_id, 'tool_id': tool_id, 'status': 'success', 'error': None,
             'inputs': [{key: item[key] for key in ('path', 'object_id') if key in item}
                        for item in arguments.get('inputs', [])], 'artifacts': list(artifacts or []),
+            'model': model, 'runtime': runtime,
             'result': result or {'kind': 'classification', 'total_count': 1, 'returned_count': 1,
                 'preview_truncated': False, 'predictions': [dict(arguments['inputs'][0], class_index=0, confidence=1.)]}}
     committed = outputs / run_id
@@ -40,19 +43,8 @@ def save_call_evidence(attempt, session, stage, tool_id, arguments, *, run_id, r
     acceptance.write_json(directory / 'request.json', {'tool_id': tool_id, 'arguments': arguments, 'device_requested': requested})
     response = {'isError': False, 'structuredContent': body}
     acceptance.write_json(directory / 'response.json', response)
-    events = [{'event': 'started', 'attempt_id': run_id, 'params': {'name': tool_id, 'arguments': arguments}},
-              {'event': 'returned', 'attempt_id': run_id, 'response': response}]
-    acceptance.write_json(directory / 'mcp-events.json', events)
-    audit_dir = session / 'mcp-audit'; audit_dir.mkdir(parents=True, exist_ok=True)
-    with (audit_dir / 'events.jsonl').open('a') as stream:
-        stream.writelines(json.dumps(event) + '\n' for event in events)
-    runtime = {'device_requested': requested, 'device_actual': 'cpu', 'model_loads': 1 if inference else 0}
-    private = {'run_id': run_id, 'runtime': runtime,
-               'model': {'model_id': arguments.get('model_id', 'fixture-model'), 'available': True}}
-    acceptance.write_json(session / 'tool-audit' / f'{run_id}.json', private)
-    if inference: acceptance.write_json(directory / 'tool-audit.json', private)
     detail = {'tool_id': tool_id, 'run_id': run_id, 'status': 'success', 'call_seconds': 0.,
-              'runtime': runtime if inference else None, 'gpu_observations': [],
+              'runtime': runtime, 'gpu_observations': [],
               'verification': validate_complete_result(body, outputs, expected_tool=tool_id,
                                                        expected_inputs=arguments.get('inputs')),
               'response_sha256': acceptance.digest(directory / 'response.json')}
@@ -134,7 +126,7 @@ class DatasetAcceptanceTests(unittest.TestCase):
 
     def test_summary_pass_flag_follows_declared_package_count(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); self.completed_run(root, count=2)
+            root = Path(directory).resolve(); self.completed_run(root, count=2)
             self.assertTrue(acceptance.summarize(root)['all_packages_passed'])
 
     def test_companion_cannot_escape_data_root(self):
@@ -179,16 +171,22 @@ class DatasetAcceptanceTests(unittest.TestCase):
         return manifest
 
     def test_saved_target_evidence_is_required_before_counting_or_skipping(self):
-        for mutation in ('response', 'stage-audit', 'session-audit', 'private-audit', 'artifact-delete',
+        for mutation in ('response', 'model-unavailable', 'response-runtime', 'artifact-delete',
                          'artifact-corrupt', 'run-id', 'runtime', 'verification', 'call-runtime', 'output-root'):
             with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory); manifest = self.completed_run(root, count=1)
+                root = Path(directory).resolve(); manifest = self.completed_run(root, count=1)
                 case = manifest['cases'][0]; attempt = root / 'cases/001/attempt-01'
                 result_path = attempt / 'result.json'; row = json.loads(result_path.read_text())
                 if mutation == 'response': (attempt / '03-target/response.json').unlink()
-                elif mutation == 'stage-audit': (attempt / '03-target/mcp-events.json').unlink()
-                elif mutation == 'session-audit': (root / 'sessions/test/mcp-audit/events.jsonl').unlink()
-                elif mutation == 'private-audit': (root / 'sessions/test/tool-audit/run-001.json').unlink()
+                elif mutation in ('model-unavailable', 'response-runtime'):
+                    resp_path = attempt / '03-target/response.json'
+                    resp = json.loads(resp_path.read_text())
+                    if mutation == 'model-unavailable':
+                        resp['structuredContent']['model']['available'] = False
+                    else:
+                        resp['structuredContent']['runtime']['device_actual'] = 'cuda:0'
+                    acceptance.write_json(resp_path, resp)
+                    row['calls'][0]['response_sha256'] = acceptance.digest(resp_path)
                 elif mutation == 'artifact-delete': (root / 'sessions/test/outputs/run-001/predictions.json').unlink()
                 elif mutation == 'artifact-corrupt': (root / 'sessions/test/outputs/run-001/predictions.json').write_text('{}')
                 elif mutation == 'run-id': row['run_id'] = 'unrelated-run'
@@ -244,13 +242,13 @@ class DatasetAcceptanceTests(unittest.TestCase):
 
     def test_complete_damage_producer_chain_is_reopened(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); case, _, checksum = self.damage_run(root)
+            root = Path(directory).resolve(); case, _, checksum = self.damage_run(root)
             self.assertEqual(acceptance.validated_result(root, case, checksum)['status'], 'success')
 
     def test_damage_support_stub_or_foreign_producer_cannot_count_as_success(self):
         for mutation in ('missing-producer', 'foreign-prediction', 'support-hash', 'support-run', 'support-artifact'):
             with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory); case, attempt, checksum = self.damage_run(root)
+                root = Path(directory).resolve(); case, attempt, checksum = self.damage_run(root)
                 if mutation == 'missing-producer': (attempt / '01-detection/response.json').unlink()
                 elif mutation == 'foreign-prediction':
                     path = attempt / '02-geometry/request.json'; request = json.loads(path.read_text())
@@ -266,7 +264,7 @@ class DatasetAcceptanceTests(unittest.TestCase):
 
     def test_unchanged_legacy_session_and_bound_90_results_still_pass(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); self.completed_run(root)
+            root = Path(directory).resolve(); self.completed_run(root)
             self.assertTrue(acceptance.summarize(root)['all_packages_passed'])
             acceptance.run_cases(root, root, root, resume=True)
             self.assertFalse((root / 'cases/001/attempt-02').exists())
@@ -274,7 +272,7 @@ class DatasetAcceptanceTests(unittest.TestCase):
     def test_summary_and_resume_reject_wrong_digest_and_copied_case(self):
         for change in ('digest', 'copied-result', 'package', 'method', 'tool', 'primary', 'case', 'request'):
             with self.subTest(change=change), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory); self.completed_run(root)
+                root = Path(directory).resolve(); self.completed_run(root)
                 attempt = root / 'cases/002/attempt-01'
                 result_path = attempt / 'result.json'
                 result = json.loads(result_path.read_text())
@@ -300,7 +298,7 @@ class DatasetAcceptanceTests(unittest.TestCase):
     def test_changed_manifest_arguments_and_duplicate_case_ids_are_rejected(self):
         for change in ('arguments', 'duplicate'):
             with self.subTest(change=change), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory); manifest = self.completed_run(root)
+                root = Path(directory).resolve(); manifest = self.completed_run(root)
                 if change == 'arguments': manifest['cases'][0]['arguments']['model_id'] = 'changed'
                 else: manifest['cases'][1]['sample_id'] = '001'
                 acceptance.write_json(root / 'inputs.json', manifest)
@@ -311,7 +309,7 @@ class DatasetAcceptanceTests(unittest.TestCase):
 
     def test_failed_and_newer_interrupted_rows_preserve_latest_status(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); self.completed_run(root, count=2)
+            root = Path(directory).resolve(); self.completed_run(root, count=2)
             path = root / 'cases/001/attempt-01/result.json'
             row = json.loads(path.read_text()); row.update(status='failed', error='original failure')
             acceptance.write_json(path, row)
@@ -323,7 +321,7 @@ class DatasetAcceptanceTests(unittest.TestCase):
 
     def test_optional_preparation_seal_rejects_manifest_drift_without_results(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); manifest = self.completed_run(root, count=1)
+            root = Path(directory).resolve(); manifest = self.completed_run(root, count=1)
             acceptance.write_json(root / 'inputs.sha256.json',
                 {'inputs_sha256': hashlib.sha256((root / 'inputs.json').read_bytes()).hexdigest()})
             manifest['cases'][0]['arguments']['model_id'] = 'changed'
@@ -335,7 +333,7 @@ class DatasetAcceptanceTests(unittest.TestCase):
 
     def test_legacy_manifest_cannot_hide_binding_by_renaming_all_case_ids(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); manifest = self.completed_run(root, count=1)
+            root = Path(directory).resolve(); manifest = self.completed_run(root, count=1)
             manifest['cases'][0]['sample_id'] = 'different'
             acceptance.write_json(root / 'inputs.json', manifest)
             with self.assertRaisesRegex(ValueError, 'manifest|digest'):
@@ -376,10 +374,11 @@ class DatasetAcceptanceTests(unittest.TestCase):
         except FileNotFoundError:
             return False
 
+    @unittest.skipUnless(Path('/proc').is_dir(), 'Linux /proc required')
     def test_interrupt_and_sampling_error_reap_owned_child_and_record_evidence(self):
         for exception in (KeyboardInterrupt, RuntimeError):
             with self.subTest(exception=exception.__name__), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory); self.completed_run(root, count=1)
+                root = Path(directory).resolve(); self.completed_run(root, count=1)
                 child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'], start_new_session=True)
                 unrelated = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'], start_new_session=True)
                 snapshot = acceptance.process_snapshot(child.pid)
@@ -402,9 +401,10 @@ class DatasetAcceptanceTests(unittest.TestCase):
                         if process.poll() is None: process.kill()
                         process.wait(timeout=5)
 
+    @unittest.skipUnless(Path('/proc').is_dir(), 'Linux /proc required')
     def test_cleanup_escalates_owned_descendant_after_parent_exits(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); self.completed_run(root, count=1)
+            root = Path(directory).resolve(); self.completed_run(root, count=1)
             pidfile = root / 'descendant.pid'
             code = ('import os,signal,time; pid=os.fork(); '
                     f'open({str(pidfile)!r},"w").write(str(pid)) if pid else None; '
@@ -426,9 +426,10 @@ class DatasetAcceptanceTests(unittest.TestCase):
                 child.wait(timeout=5)
                 if descendant and self.process_alive(descendant): os.kill(descendant, signal.SIGKILL)
 
+    @unittest.skipUnless(Path('/proc').is_dir(), 'Linux /proc required')
     def test_sampler_failure_cannot_prevent_child_cleanup(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); self.completed_run(root, count=1)
+            root = Path(directory).resolve(); self.completed_run(root, count=1)
             child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'], start_new_session=True)
             try:
                 with patch.object(acceptance.subprocess, 'Popen', return_value=child), \
@@ -442,9 +443,10 @@ class DatasetAcceptanceTests(unittest.TestCase):
                 if child.poll() is None: child.kill()
                 child.wait(timeout=5)
 
+    @unittest.skipUnless(Path('/proc').is_dir(), 'Linux /proc required')
     def test_sigterm_cli_finalizes_cleanup_before_unlocking(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); self.completed_run(root, count=1)
+            root = Path(directory).resolve(); self.completed_run(root, count=1)
             # Run signal delivery in a disposable harness so a missing handler
             # cannot terminate the test runner. Replace only the model process.
             harness = '''import os, signal, subprocess, sys
@@ -627,21 +629,21 @@ class RoofMaterialPreparationTests(unittest.TestCase):
 
     def test_bound_saved_roi_chain_is_accepted(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); case, _, _, _, _, _, _, checksum = self.fixture(root)
+            root = Path(directory).resolve(); case, _, _, _, _, _, _, checksum = self.fixture(root)
             try: result = acceptance.validated_result(root, case, checksum)
             except ValueError as error: self.fail('Valid audited ROI preparation rejected: ' + str(error))
             self.assertEqual(result['status'], 'success')
 
-    def test_forged_roi_foreign_assets_masks_and_missing_audits_are_rejected(self):
+    def test_forged_roi_foreign_assets_masks_and_missing_evidence_are_rejected(self):
         self.raster_dependencies()
         for mutation in ('source-hash', 'crop-window', 'crop-source', 'crop-object', 'resize-source',
-                         'resize-mask', 'resize-method', 'target-object', 'derived-path', 'artifact', 'audit', 'transform'):
+                         'resize-mask', 'resize-method', 'target-object', 'derived-path', 'artifact', 'missing-response', 'transform'):
             with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory); case, _, attempt, outputs, derived, row, _, checksum = self.fixture(root)
                 if mutation == 'source-hash': derived['source']['sha256'] = 'wrong'
                 elif mutation == 'derived-path': derived['path'] = 'outputs/foreign/image.tif'
                 elif mutation == 'artifact': (outputs / 'crop-run/image.tif').write_bytes(b'changed')
-                elif mutation == 'audit': (attempt / '01-valid-roi/mcp-events.json').unlink()
+                elif mutation == 'missing-response': (attempt / '01-valid-roi/response.json').unlink()
                 elif mutation == 'transform': derived['crop']['transform']['source_path'] = 'data/foreign.tif'
                 else:
                     stage = '01-valid-roi' if mutation.startswith('crop') else '03-target' if mutation.startswith('target') else '02-resample'

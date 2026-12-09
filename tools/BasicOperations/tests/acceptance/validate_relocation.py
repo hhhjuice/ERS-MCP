@@ -83,9 +83,7 @@ def fixture(data):
 
 
 async def exercise(repo, data, outputs, cwd, evaluations, values, valid):
-    audit = cwd / "private-audit"
     environment = clean_environment(repo, data, outputs)
-    environment["RS_TOOL_AUDIT_ROOT"] = str(audit)
     params = StdioServerParameters(command=str(repo / "tools/BasicOperations/.venv/bin/python"),
         args=["-B", "-m", "ers_mcp"],
         cwd=str(cwd), env=environment)
@@ -123,9 +121,7 @@ async def exercise(repo, data, outputs, cwd, evaluations, values, valid):
             "window": {"x": 2, "y": 1, "width": 4, "height": 3}})
         assert not window.is_error, window.content
         body = window.structured_content
-        assert "runtime" not in body and "model" not in body
-        runtime_audit = json.loads((audit / f"{body['run_id']}.json").read_text(encoding="utf-8"))
-        assert runtime_audit["runtime"]["device_actual"] == "cpu"
+        assert body["runtime"]["device_actual"] == "cpu" and body["model"] is None
         window_result = body["result"]
         reference = window_result["raster"]["path"]
         assert reference.startswith("outputs/")
@@ -152,7 +148,7 @@ async def exercise(repo, data, outputs, cwd, evaluations, values, valid):
         assert not transformed.is_error, transformed.content
         point = transformed.structured_content["result"]["features"][0]["geometry"]["coordinates"]
         assert point == [2.0, 1.0]
-        evidence["checks"] = {"header_metadata": True, "header_only_io": True, "private_cpu_audit": True,
+        evidence["checks"] = {"header_metadata": True, "header_only_io": True, "public_cpu_runtime": True,
             "native_window_values": True, "native_validity": True,
             "png_asset_reference": True, "output_asset_reuse": True, "exact_statistics": True,
             "crop_to_parent_coordinates": True}
@@ -180,8 +176,6 @@ def main():
                                     "outputs", "build", "dist", "*.egg-info", ".python", ".toolchains")
     for package in PACKAGES:
         shutil.copytree(root / package, repo / package, ignore=ignore)
-    (repo / "resources").mkdir()
-    shutil.copyfile(root / "resources/instructions.md", repo / "resources/instructions.md")
     (repo / "tools/registry.json").write_text(json.dumps(candidate_registry(), ensure_ascii=False, indent=2) + "\n")
     data, outputs, cwd = work / "输入 data", work / "输出 outputs", work / "unrelated cwd"
     cwd.mkdir()
@@ -219,7 +213,6 @@ print(json.dumps({'modules':[str(path.relative_to(root)) for path in paths],'dep
         for path in (repo / package).rglob("*"):
             if ".venv" not in path.parts and path.is_file() and (path.suffix == ".py" or path.name in {"uv.lock", "pyproject.toml", "run.sh"}):
                 source_hashes[str(path.relative_to(repo))] = sha256(path)
-    source_hashes["resources/instructions.md"] = sha256(repo / "resources/instructions.md")
     evidence.update(status="passed", source_sha256=source_hashes,
         rebuilt_environment=json.loads(inspected.stdout), frozen_lock_unchanged=True,
         offline_environment_rebuild=True, environments_rebuilt=1, packages_relocated=list(PACKAGES),

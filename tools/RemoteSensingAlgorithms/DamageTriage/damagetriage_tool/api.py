@@ -270,23 +270,30 @@ def _handler(request, assets, run_id, cancel):
         scored_count = sum(row.status == "scored" for row in buildings)
         if device.type == "cuda":
             torch.cuda.synchronize(device)
-        run.audit(model=model_descriptor("DamageTriage", assets, MODEL_ID, MODEL_VERSION),
-                  runtime=RuntimeInfo(device_requested=request.device, device_actual=str(device),
-                      gpu_name=torch.cuda.get_device_name(device) if device.type == "cuda" else None,
-                      elapsed_seconds=time.perf_counter() - started, cpu_threads=torch.get_num_threads(),
-                      peak_cuda_memory_bytes=torch.cuda.max_memory_allocated(device) if device.type == "cuda" else None,
-                      model_loads=_MODEL_LOADS))
         warnings = ["Classes are a fixed damage typology, not an ordinal severity scale.",
                     "Probabilities are uncalibrated; building footprints and source imagery must be verified independently."]
         if skipped:
             warnings.append(f"SKIPPED_FOOTPRINTS: {len(skipped)} footprint(s) were not scored; see each skip_reason.")
-        response = BuildingDamageResponse(run_id=run_id, inputs=request.inputs,
+        response = BuildingDamageResponse(
+            run_id=run_id,
+            inputs=request.inputs,
+            model=model_descriptor("DamageTriage", assets, MODEL_ID, MODEL_VERSION),
+            runtime=RuntimeInfo(
+                device_requested=request.device,
+                device_actual=str(device),
+                gpu_name=torch.cuda.get_device_name(device) if device.type == "cuda" else None,
+                elapsed_seconds=time.perf_counter() - started,
+                cpu_threads=torch.get_num_threads(),
+                peak_cuda_memory_bytes=torch.cuda.max_memory_allocated(device) if device.type == "cuda" else None,
+                model_loads=_MODEL_LOADS,
+            ),
             result=BuildingDamageResult(image=metadata, coordinate_space=coordinate_space, reference_path=item.path,
                 footprints=FootprintLayer(path=request.footprints.path, total_features=len(layer),
                                           feature_crs=str(layer.crs) if layer.crs is not None else None, supported_geometry_count=supported),
                 buildings=buildings, scored_count=scored_count, skipped_count=len(buildings)-scored_count,
                 total_count=len(buildings), returned_count=len(buildings)),
-            warnings=warnings)
+            warnings=warnings,
+        )
         return run.complete(response, "buildings", request.preview_limit, artifacts)
     except Exception as error:
         run.fail(error_info(error, assets))

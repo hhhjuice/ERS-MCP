@@ -90,12 +90,19 @@ def extract_handler(request, assets, run_id, cancel):
             check_cancelled(cancel)
             if device.type == "cuda":
                 torch.cuda.synchronize(device)
-            run.audit(model=model_descriptor("PolyWorld", assets, MODEL_ID, MODEL_VERSION), runtime=RuntimeInfo(device_requested=request.device, device_actual=str(device),
+            response = BuildingPolygonResponse(
+                run_id=run_id,
+                inputs=request.inputs,
+                model=model_descriptor("PolyWorld", assets, MODEL_ID, MODEL_VERSION),
+                runtime=RuntimeInfo(
+                    device_requested=request.device,
+                    device_actual=str(device),
                     gpu_name=torch.cuda.get_device_name(device) if device.type == "cuda" else None,
-                    elapsed_seconds=time.perf_counter() - started, cpu_threads=torch.get_num_threads(),
+                    elapsed_seconds=time.perf_counter() - started,
+                    cpu_threads=torch.get_num_threads(),
                     peak_cuda_memory_bytes=torch.cuda.max_memory_allocated(device) if device.type == "cuda" else None,
-                    model_loads=_LOADS))
-            response = BuildingPolygonResponse(run_id=run_id, inputs=request.inputs,
+                    model_loads=_LOADS,
+                ),
                 result=BuildingPolygonResult(images=images, instances=instances,
                     total_count=len(instances), returned_count=len(instances)),
                 warnings=["No native instance confidence; polygon holes and occlusion are not resolved.",

@@ -56,7 +56,8 @@ class GeometryOperationsTest(unittest.TestCase):
     def successful(self, name, **arguments):
         response = self.execute(name, **arguments)
         self.assertEqual(response.status, "success", response.error)
-        self.assertNotIn("runtime", response.model_dump())
+        self.assertEqual(response.runtime.device_actual, "cpu")
+        self.assertIsNone(response.model)
         for artifact in response.artifacts:
             path = self.assets.resolve(artifact.path, must_exist=True)
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), artifact.sha256)
@@ -237,6 +238,8 @@ class GeometryOperationsTest(unittest.TestCase):
         response = OPS["shapely_measure_geometries"].execute({"source": source}, assets=self.assets, cancel=event)
         self.assertEqual(response.status, "cancelled")
         self.assertEqual(response.error.code, "CANCELLED")
+        self.assertIsNone(response.runtime)
+        self.assertIsNone(response.model)
 
 
 if __name__ == "__main__":

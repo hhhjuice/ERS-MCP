@@ -148,17 +148,25 @@ def _handler(request, assets, run_id, cancel):
             artifacts.extend(files)
         if device.type == "cuda":
             torch.cuda.synchronize(device)
-        run.audit(model=model_descriptor("ASD", assets, MODEL_ID, MODEL_VERSION), runtime=RuntimeInfo(device_requested=request.device, device_actual=str(device),
+        response = AnomalyResponse(
+            run_id=run_id,
+            inputs=request.inputs,
+            model=model_descriptor("ASD", assets, MODEL_ID, MODEL_VERSION),
+            runtime=RuntimeInfo(
+                device_requested=request.device,
+                device_actual=str(device),
                 gpu_name=torch.cuda.get_device_name(device) if device.type == "cuda" else None,
-                elapsed_seconds=time.perf_counter() - started, cpu_threads=torch.get_num_threads(),
+                elapsed_seconds=time.perf_counter() - started,
+                cpu_threads=torch.get_num_threads(),
                 peak_cuda_memory_bytes=torch.cuda.max_memory_allocated(device) if device.type == "cuda" else None,
-                model_loads=_MODEL_LOADS))
-        response = AnomalyResponse(run_id=run_id, inputs=request.inputs,
+                model_loads=_MODEL_LOADS,
+            ),
             result=AnomalyResult(images=images, maps=maps, normalization=limits,
                                  total_count=len(maps), returned_count=len(maps)),
             warnings=["Scores are relative to a fixed normal reference; they are not probabilities or anomaly-type labels.",
                       "Normalized scores depend on the current request and are not calibrated across requests.",
-                      *[f"Input {index}: {warning}" for index, image in enumerate(images) for warning in image.warnings]])
+                      *[f"Input {index}: {warning}" for index, image in enumerate(images) for warning in image.warnings]],
+        )
         return run.complete(response, "maps", request.preview_limit, artifacts)
     except Exception as error:
         run.fail(error_info(error, assets))

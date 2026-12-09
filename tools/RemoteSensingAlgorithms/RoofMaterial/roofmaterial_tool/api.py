@@ -97,16 +97,25 @@ def _handler(request, assets, run_id, cancel):
             "scientific_limits": "Visible material proxy classification only; no roof detection, material composition assay, condition assessment or calibrated probability.",
         })
         artifact = run.artifact("processing", processing_file, "application/json")
-        run.audit(model=model_descriptor("RoofMaterial", assets, MODEL_ID, MODEL_VERSION),
-                  runtime=RuntimeInfo(device_requested=device_requested, device_actual=device_actual,
-                      gpu_name=getattr(engine, "gpu_name", None), elapsed_seconds=time.perf_counter() - started,
-                      cpu_threads=None, peak_cuda_memory_bytes=None, model_loads=_MODEL_LOADS))
-        response = RoofMaterialResponse(run_id=run_id, inputs=request.inputs,
+        response = RoofMaterialResponse(
+            run_id=run_id,
+            inputs=request.inputs,
+            model=model_descriptor("RoofMaterial", assets, MODEL_ID, MODEL_VERSION),
+            runtime=RuntimeInfo(
+                device_requested=device_requested,
+                device_actual=device_actual,
+                gpu_name=getattr(engine, "gpu_name", None),
+                elapsed_seconds=time.perf_counter() - started,
+                cpu_threads=None,
+                peak_cuda_memory_bytes=None,
+                model_loads=_MODEL_LOADS,
+            ),
             result=RoofMaterialResult(images=images, predictions=predictions,
                                       total_count=len(images), returned_count=len(predictions)),
             warnings=["Scores are uncalibrated softmax outputs from a fixed 12-class closed set.",
                       "Material labels describe visible roofing appearance, not verified chemical composition.",
-                      *warnings])
+                      *warnings],
+        )
         return run.complete(response, "predictions", request.preview_limit, [artifact])
     except Exception as error:
         run.fail(error_info(error, assets))

@@ -20,7 +20,6 @@ REPO = TOOL_DIR.parents[2]
 @pytest.fixture
 def assets(tmp_path, monkeypatch):
     monkeypatch.setenv("RS_TOOL_DEVICE", "cpu")
-    monkeypatch.setenv("RS_TOOL_AUDIT_ROOT", str(tmp_path / "audit"))
     data = tmp_path / "data"
     data.mkdir()
     Image.fromarray(np.full((40, 60, 3), 90, np.uint8), "RGB").save(data / "a.png")
@@ -62,6 +61,8 @@ def test_complete_artifacts_and_preview(assets, fake_model, limit, monkeypatch):
     response = call(assets)
     assert response["status"] == "success", response["error"]
     BuildingPolygonResponse.model_validate(response)
+    assert response["model"]["model_id"] == api.MODEL_ID
+    assert response["runtime"]["device_actual"] == "cpu"
     result = response["result"]
     assert result["total_count"] == 2
     assert result["returned_count"] == min(limit, 2)

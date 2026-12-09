@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from .execution import ToolFailure, digest
-from .geometry import CheckpointComponent, PublicModelInfo
+from .models import CheckpointComponent, PublicModelInfo
 from .paths import method_weights_dir
 
 

@@ -4,22 +4,16 @@ from typing import Literal
 
 from pydantic import Field, StrictInt, field_validator, model_validator
 
-from .models import ContractModel, Envelope, InferenceRequest, XY, validate_reference, validate_internal_reference, runtime_integer
-
-
-class CheckpointComponent(ContractModel):
-    role: str
-    path: str
-    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    size_bytes: int = Field(gt=0)
-    _path = field_validator("path")(validate_internal_reference)
-
-
-class PublicModelInfo(ContractModel):
-    model_id: str
-    model_version: str
-    checkpoints: list[CheckpointComponent] = Field(min_length=1)
-    available: bool = True
+from .models import (
+    CheckpointComponent,
+    ContractModel,
+    Envelope,
+    InferenceRequest,
+    PublicModelInfo,
+    XY,
+    runtime_integer,
+    validate_reference,
+)
 
 
 class GeometryImage(ContractModel):

@@ -67,7 +67,8 @@ def values_of(assets, info):
 def assert_success(response):
     assert response.status == "success", response.model_dump(mode="json")
     assert response.tool_version == "4.0.0"
-    assert "runtime" not in response.model_dump()
+    assert response.runtime is not None and response.runtime.device_actual == "cpu"
+    assert response.model is None
 
 
 def test_statistics_combines_native_finite_and_external_npz_validity(assets):

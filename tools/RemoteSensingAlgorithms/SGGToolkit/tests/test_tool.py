@@ -75,6 +75,7 @@ def test_strict_request(assets, invalid):
 def test_model_catalog():
     response = api.list_models()
     assert response["status"] == "success"
+    assert response["model"] is None and response["runtime"] is None
     SggModelListResponse.model_validate(response)
     result = response["result"]
     assert result["total_count"] == 1
@@ -137,6 +138,8 @@ def test_success_shape_with_fake_predictor(assets, monkeypatch, tmp_path):
     monkeypatch.setenv("RS_TOOL_PREVIEW_LIMIT", "0")
     response = call(assets)
     assert response["status"] == "success", response["error"]
+    assert response["model"]["model_id"] == "sgg-fake"
+    assert response["runtime"]["device_requested"] == "cpu"
     SceneGraphResponse.model_validate(response)
     prediction = next(a for a in response["artifacts"] if a["role"] == "predictions")
     full = json.loads(assets.resolve(prediction["path"]).read_text())

@@ -43,6 +43,8 @@ async def check_geometry_call(client, listing, data_dir):
     result = await client.call_tool(name, {"source": source})
     assert not result.is_error, result.content
     validate(result.structured_content, listing[name].output_schema)
+    assert result.structured_content["runtime"]["device_actual"] == "cpu"
+    assert result.structured_content["model"] is None
     measurement = result.structured_content["result"]
     assert measurement["length_unit"] == "px"
     assert measurement["measurements"][0]["length"] == 5
